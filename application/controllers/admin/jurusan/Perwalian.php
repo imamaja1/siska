@@ -2,7 +2,7 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Perwalian extends CI_Controller {
+class Perwalian extends Admin_Controller {
 
     public function __construct() {
         parent::__construct();
@@ -17,16 +17,6 @@ class Perwalian extends CI_Controller {
 
         $this->load->service('PerwalianService');
 
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        }else{
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
     public function add_perwalian() {
@@ -42,11 +32,10 @@ class Perwalian extends CI_Controller {
         foreach ($homebase as $row) {
             $jumlah_dosen = $row->jumlah_dosen;
             $data_dosen = $this->Perwalian_model->get_dosen_by_homebase($row->homebase);
-//            $data['data_mahasiswa'][$i] = $this->Perwalian_model->get_mahasiswa_by_homebase($row->homebase, $ta, $limit, $offset);
+
             $cek_mahasiswa_baru = $this->Mahasiswa_model->cek_mahasiswa_baru($row->homebase, $ta);
             $jumlah_mahasiswa = count($cek_mahasiswa_baru);
-//            print_r($cek_mahasiswa_baru);
-//            die();
+
             $i++;
 //            Percobaa
             if ((count($cek_mahasiswa_baru) > 0) && ($tahun_akademik->semester == 1) && (count($cek_perwalian_baru) == 0)) {
@@ -143,16 +132,12 @@ class Perwalian extends CI_Controller {
         $kode_program_studi = $this->input->post('kode_program_studi');
         $angkatan = $this->input->post('tahun_angkatan');
         $kode_dosen = $this->input->post('kode_dosen');
-//        $prodi = $this->Nama_jurusan_model->get_kode_jurusan_and_jenjang($kode_program_studi);
-//        $kode_jurusan = $prodi->kode_jurusan;
-//        $kode_jenjang = $prodi->kode_jenjang;
 
         $filter_session = array(
             'perwalian_kode_dosen' => $kode_dosen,
             'perwalian_angkatan' => $angkatan,
             'perwalian_kode_program_studi' => $kode_program_studi,
-//            'perwalian_kode_jurusan' => $kode_jurusan,
-//            'perwalian_kode_jenjang' => $kode_jenjang,
+
         );
 
         $this->session->set_userdata($filter_session);
@@ -168,21 +153,10 @@ class Perwalian extends CI_Controller {
         $angkatan = $this->session->userdata('perwalian_angkatan');
         $kode_dosen = $this->session->userdata('perwalian_kode_dosen');
         $kode_program_studi = $this->session->userdata('perwalian_kode_program_studi');
-//        $kode_jurusan = $this->session->userdata('perwalian_kode_jurusan');
-//        $kode_jenjang = $this->session->userdata('perwalian_kode_jenjang');
-
-//        $data['content'] = 'admin/jurusan/perwalian/V_data_perwalian';
-//        $data['judul'] = 'Perwalian';
-//        $data['sub_judul'] = 'Data Perwalian Mahasiswa';
-//        $data['dosen_pengganti'] = $this->m_dosen->get_dosen_pengganti($kode_dosen);
-//        $data['nama_dosen'] = $this->m_dosen->get_nama($kode_dosen);
-//        $data['data'] = $this->Perwalian_model->filter($angkatan, $kode_dosen, $kode_jurusan, $kode_jenjang);
-
 
         $data_dosen_perwalian = $this->perwalianservice->getDosenPerwalian();
         $data = array(
-//            'content' => 'admin/jurusan/perwalian/V_data_perwalian',
-//            'judul' => 'Jurusan',
+
             'sub_judul' => 'Data Perwalian Mahasiswa',
             'title_h1' => '<i class="fa fa-map"></i> <li>Jurusan</li>',
             'title_h2' => '<li>Perwalian</li>',
@@ -192,7 +166,6 @@ class Perwalian extends CI_Controller {
             'dosen_perwalian' => $data_dosen_perwalian,
             'data' => $this->Perwalian_model->filter($angkatan, $kode_dosen, $kode_program_studi),
         );
-
 
         $this->load->view('admin/jurusan/perwalian/V_data_perwalian', $data);
     }
@@ -204,7 +177,6 @@ class Perwalian extends CI_Controller {
         $data = array(
             'kode_dosen' => $kode_dosen_perwakilan,
         );
-
 
         if ($this->Perwalian_model->ubah($data, $param)) {
             $perwalian = $this->perwalianservice->getPerwalianById($param);
@@ -249,14 +221,7 @@ class Perwalian extends CI_Controller {
                 $this->perwalianservice->syncKonsultasiPerwalian($perwalian->nim, $kode_dosen);
             }
         }
-//        if ($this->Perwalian_model->ubah($data, $param)) {
-//            $this->session->set_flashdata('info', '<script>swal("Berhasil", "Data Berhasil di Ubah", "success");</script>'
-//            );
-//
-//            redirect(site_url('admin/jurusan/perwalian/get_perwalian'));
-//        } else {
-//            $this->session->set_flashdata('info', '<script>swal("gagal", "Data gagal diubah", "error");</script>'
-//            );
+
         if ($jenis == 'filter'){
             redirect(site_url('admin/jurusan/perwalian/get_perwalian'));
         }else{
@@ -273,20 +238,19 @@ class Perwalian extends CI_Controller {
 
             echo json_encode($data);
         }
-//        }
+
     }
 
-    public function autocomplate() {
+    public function autocomplete() {
         $keyword = $this->input->post('keyword');
-        $result = $this->Perwalian_model->autocomplate($keyword);
-//        echo json_encode($result);
+        $result = $this->Perwalian_model->autocomplete($keyword);
+
         if ($keyword !== "") {
             if (!empty($result)) {
                 echo '<ul id="nim-list" class="list-group">';
                 foreach ($result as $nim) {
 
-
-                    echo '<li onClick="selectNim(' . e($nim->nim) . ')" class="list-group-item">' . e($nim->nim) . '</li>';
+                    echo '<li onClick="selectNim(' . e(json_encode($nim->nim)) . ')" class="list-group-item">' . e($nim->nim) . '</li>';
                 }
                 echo '</ul>';
             } else {
@@ -295,11 +259,15 @@ class Perwalian extends CI_Controller {
         }
     }
 
-    public function autocomplatedosen() {
+    public function autocomplate() {
+        $this->autocomplete();
+    }
+
+    public function autocomplete_dosen() {
         $keyword = $this->input->post('keyword');
-//        $result = $this->Perwalian_model->autocomplate($keyword);
+
         $result = $this->perwalianservice->searchDosen($keyword);
-//        echo json_encode($result);
+
         if ($keyword !== "") {
             if (!empty($result)) {
                 echo '<ul id="nim-list" class="list-group">';
@@ -313,13 +281,16 @@ class Perwalian extends CI_Controller {
         }
     }
 
+    public function autocomplatedosen() {
+        $this->autocomplete_dosen();
+    }
+
     public function edit_dosen_wali_perdosen($kode_dosen){
         $data_perwalian = $this->perwalianservice->getPerwalianByDosen($kode_dosen);
         $data_dosen_perwalian = $this->perwalianservice->getDosenPerwalian();
 
         $data = array(
-//            'content' => 'admin/jurusan/perwalian/V_data_perwalian',
-//            'judul' => 'Jurusan',
+
                 'sub_judul' => 'Data Perwalian Mahasiswa',
                 'title_h1' => '<i class="fa fa-map"></i> <li>Jurusan</li>',
                 'title_h2' => '<li>Perwalian</li>',
@@ -346,10 +317,15 @@ class Perwalian extends CI_Controller {
         $data['nama_dosen_perwakilan'] = $this->m_dosen->get_nama($datas->kode_dosen_perwakilan);
 
         $this->load->view('admin/jurusan/perwalian/V_edit_dosen_wali', $data);
-//        echo json_encode($data);
+
     }
 
     public function hapus_perwakilan($kode_perwalian){
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            echo json_encode(array('status' => false));
+            return;
+        }
         $hapus = $this->perwalianservice->hapusPerwakilan($kode_perwalian);
         if ($hapus){
             $res['status'] = true;
@@ -412,7 +388,7 @@ class Perwalian extends CI_Controller {
         $kode_dosen = $this->input->post('kode_dosen');
         $nim_mahasiswa = $this->input->post('nim');
         $kode_tahun_akademik = $this->m_tahun_akademik->get_aktif();
-        if (isset($nim_mahasiswa)) {
+        if (is_array($nim_mahasiswa) && !empty($nim_mahasiswa)) {
             foreach ($nim_mahasiswa as $row => $value) {
                 $data_perwalian = array(
                     'kode_dosen' => $kode_dosen,
@@ -448,7 +424,7 @@ class Perwalian extends CI_Controller {
         $kode_perwalian = $this->input->post('kode_perwalian');
         $kode_dosen = $this->input->post('kode_dosen');
         $jenis_ubah = $this->input->post('jenis_ubah');
-        if (isset($kode_perwalian))
+        if (is_array($kode_perwalian) && !empty($kode_perwalian))
         {
             if ($jenis_ubah == 1)
             {

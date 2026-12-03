@@ -17,8 +17,14 @@ class FeederService extends MY_Service {
         $this->load->helper('laravel_crypt');
     }
 
+    private $config_cache = null;
+
     public function getConfig()
     {
+        if ($this->config_cache !== null) {
+            return $this->config_cache;
+        }
+
         $config = [];
         foreach (array_keys($this->fields) as $key) {
             $row = $this->feeder_model->get_credential($key);
@@ -29,7 +35,7 @@ class FeederService extends MY_Service {
             $config['feeder_endpoint'] = '/ws/live2.php';
         }
 
-        return $config;
+        return $this->config_cache = $config;
     }
 
     public function diagnostics()
@@ -118,7 +124,7 @@ class FeederService extends MY_Service {
                 $error = TRUE;
                 return TRUE;
             });
-            $unserialized = unserialize($plain);
+            $unserialized = unserialize($plain, ['allowed_classes' => FALSE]);
             restore_error_handler();
 
             if (!$error && $unserialized !== FALSE) {
@@ -181,6 +187,7 @@ class FeederService extends MY_Service {
             'password' => $config['feeder_password'],
         ]);
 
+        $verify_ssl = getenv('FEEDER_SSL_INSECURE') !== '1';
         $ch = curl_init($endpoint);
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => TRUE,
@@ -189,8 +196,8 @@ class FeederService extends MY_Service {
             CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
             CURLOPT_CONNECTTIMEOUT => 10,
             CURLOPT_TIMEOUT        => 30,
-            CURLOPT_SSL_VERIFYPEER => FALSE,
-            CURLOPT_SSL_VERIFYHOST => FALSE,
+            CURLOPT_SSL_VERIFYPEER => $verify_ssl,
+            CURLOPT_SSL_VERIFYHOST => $verify_ssl ? 2 : 0,
         ]);
 
         $response = curl_exec($ch);
@@ -801,6 +808,7 @@ class FeederService extends MY_Service {
 
     private function httpPost($endpoint, $payload)
     {
+        $verify_ssl = getenv('FEEDER_SSL_INSECURE') !== '1';
         $ch = curl_init($endpoint);
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => TRUE,
@@ -809,8 +817,8 @@ class FeederService extends MY_Service {
             CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
             CURLOPT_CONNECTTIMEOUT => 10,
             CURLOPT_TIMEOUT        => 60,
-            CURLOPT_SSL_VERIFYPEER => FALSE,
-            CURLOPT_SSL_VERIFYHOST => FALSE,
+            CURLOPT_SSL_VERIFYPEER => $verify_ssl,
+            CURLOPT_SSL_VERIFYHOST => $verify_ssl ? 2 : 0,
         ]);
 
         $response = curl_exec($ch);

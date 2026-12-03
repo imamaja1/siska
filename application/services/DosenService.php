@@ -285,11 +285,12 @@ class DosenService extends MY_Service {
     }
 
     public function getBidangIlmuByProdiDistinct($kode_program_studi) {
-        return $this->db->select('distinct(nama_bidang) as nama_bidang, nama_program_studi, bidang_ilmu_detail.id_bidang_ilmu')
+        return $this->db->select('bidang_ilmu.nama_bidang, program_studi.nama_program_studi, bidang_ilmu_detail.id_bidang_ilmu, COUNT(bidang_ilmu_detail.id_bidang_ilmu) as jumlah_dosen')
             ->from('bidang_ilmu')
             ->join('bidang_ilmu_detail', 'bidang_ilmu_detail.id_bidang_ilmu=bidang_ilmu.id_bidang_ilmu')
             ->join('program_studi', 'program_studi.kode_program_studi=bidang_ilmu.kode_program_studi')
             ->where('bidang_ilmu.kode_program_studi', $kode_program_studi)
+            ->group_by('bidang_ilmu.id_bidang_ilmu, bidang_ilmu.nama_bidang, program_studi.nama_program_studi, bidang_ilmu_detail.id_bidang_ilmu')
             ->get()
             ->result();
     }
@@ -326,7 +327,7 @@ class DosenService extends MY_Service {
         return $this->db->select('*')
             ->from('dosen')
             ->where('homebase', $kode_program_studi)
-            ->where_not_in('kode_dosen', '(select bidang_ilmu_detail.kode_dosen from bidang_ilmu join bidang_ilmu_detail on bidang_ilmu_detail.id_bidang_ilmu=bidang_ilmu.id_bidang_ilmu where bidang_ilmu.kode_program_studi=' . $kode_program_studi . ')', false)
+            ->where_not_in('kode_dosen', '(select bidang_ilmu_detail.kode_dosen from bidang_ilmu join bidang_ilmu_detail on bidang_ilmu_detail.id_bidang_ilmu=bidang_ilmu.id_bidang_ilmu where bidang_ilmu.kode_program_studi=' . $this->db->escape($kode_program_studi) . ')', false)
             ->get()
             ->result();
     }
@@ -340,11 +341,12 @@ class DosenService extends MY_Service {
     }
 
     public function getBidangIlmuByProdiSub($kode_dosen) {
-        return $this->db->select('distinct(nama_bidang) as nama_bidang, nama_program_studi, bidang_ilmu_detail.id_bidang_ilmu')
+        return $this->db->select('bidang_ilmu.nama_bidang, program_studi.nama_program_studi, bidang_ilmu_detail.id_bidang_ilmu, COUNT(bidang_ilmu_detail.id_bidang_ilmu) as jumlah_dosen')
             ->from('bidang_ilmu')
             ->join('bidang_ilmu_detail', 'bidang_ilmu_detail.id_bidang_ilmu=bidang_ilmu.id_bidang_ilmu')
             ->join('program_studi', 'program_studi.kode_program_studi=bidang_ilmu.kode_program_studi')
-            ->where('bidang_ilmu.kode_program_studi in', '(select program_studi.kode_program_studi from fakultas join program_studi on program_studi.kode_fakultas=fakultas.kode_fakultas where dekan =' . $kode_dosen . ')', false)
+            ->where('bidang_ilmu.kode_program_studi in', '(select program_studi.kode_program_studi from fakultas join program_studi on program_studi.kode_fakultas=fakultas.kode_fakultas where dekan =' . $this->db->escape($kode_dosen) . ')', false)
+            ->group_by('bidang_ilmu.id_bidang_ilmu, bidang_ilmu.nama_bidang, program_studi.nama_program_studi, bidang_ilmu_detail.id_bidang_ilmu')
             ->get()
             ->result();
     }
@@ -355,7 +357,7 @@ class DosenService extends MY_Service {
             ->join('bidang_ilmu_detail', 'bidang_ilmu_detail.id_bidang_ilmu=bidang_ilmu.id_bidang_ilmu')
             ->join('program_studi', 'program_studi.kode_program_studi=bidang_ilmu.kode_program_studi')
             ->join('dosen', 'dosen.kode_dosen=bidang_ilmu_detail.kode_dosen')
-            ->where('bidang_ilmu.kode_program_studi in', '(select program_studi.kode_program_studi from fakultas join program_studi on program_studi.kode_fakultas=fakultas.kode_fakultas where dekan =' . $kode_dosen . ')', false)
+            ->where('bidang_ilmu.kode_program_studi in', '(select program_studi.kode_program_studi from fakultas join program_studi on program_studi.kode_fakultas=fakultas.kode_fakultas where dekan =' . $this->db->escape($kode_dosen) . ')', false)
             ->get()
             ->result();
     }
@@ -363,7 +365,7 @@ class DosenService extends MY_Service {
     public function getDosenByHomebaseSub($kode_dosen) {
         return $this->db->select('*')
             ->from('dosen')
-            ->where('homebase in', '(select program_studi.kode_program_studi from fakultas join program_studi on program_studi.kode_fakultas=fakultas.kode_fakultas where dekan =' . $kode_dosen . ')', false)
+            ->where('homebase in', '(select program_studi.kode_program_studi from fakultas join program_studi on program_studi.kode_fakultas=fakultas.kode_fakultas where dekan =' . $this->db->escape($kode_dosen) . ')', false)
             ->get()
             ->result();
     }
@@ -372,7 +374,7 @@ class DosenService extends MY_Service {
         return $this->db->select('distinct(bidang_ilmu_detail.kode_dosen), nama_dosen')
             ->from('dosen')
             ->join('bidang_ilmu_detail', 'bidang_ilmu_detail.kode_dosen=dosen.kode_dosen')
-            ->where('dosen.homebase in', '(select program_studi.kode_program_studi from fakultas join program_studi on program_studi.kode_fakultas=fakultas.kode_fakultas where dekan =' . $kode_dosen . ')', false)
+            ->where('dosen.homebase in', '(select program_studi.kode_program_studi from fakultas join program_studi on program_studi.kode_fakultas=fakultas.kode_fakultas where dekan =' . $this->db->escape($kode_dosen) . ')', false)
             ->get()
             ->result();
     }
@@ -380,7 +382,7 @@ class DosenService extends MY_Service {
     public function getDosenBelumBidangSub($kode_dosen) {
         return $this->db->select('*')
             ->from('dosen')
-            ->where('dosen.homebase in', '(select program_studi.kode_program_studi from fakultas join program_studi on program_studi.kode_fakultas=fakultas.kode_fakultas where dekan =' . $kode_dosen . ')', false)
+            ->where('dosen.homebase in', '(select program_studi.kode_program_studi from fakultas join program_studi on program_studi.kode_fakultas=fakultas.kode_fakultas where dekan =' . $this->db->escape($kode_dosen) . ')', false)
             ->get()
             ->result();
     }
@@ -551,6 +553,7 @@ class DosenService extends MY_Service {
     // ========== KONSULTASI PERWALIAN ==========
 
     public function getKonsultasiMahasiswa($kode_dosen, $kode_tahun_akademik) {
+        $esc_dosen = $this->db->escape($kode_dosen);
         return $this->db->select('krs.kode_krs,p.kode_dosen_perwakilan, m.telepon, m.nama_mahasiswa, m.nim, kode_perwalian, d.nama_dosen, d.kode_dosen, kp.status_cetak, kp.kode_konsultasi_perwalian')
             ->from('perwalian as p')
             ->join('dosen as d', 'p.kode_dosen=d.kode_dosen')
@@ -558,13 +561,14 @@ class DosenService extends MY_Service {
             ->join('konsultasi_perwalian as kp', 'kp.nim=p.nim')
             ->join('krs', "m.nim=krs.nim and krs.kode_tahun_akademik=".$this->db->escape($kode_tahun_akademik), 'left')
             ->where('kp.kode_tahun_akademik', $kode_tahun_akademik)
-            ->where("(p.kode_dosen_perwakilan='" . $kode_dosen . "'or p.kode_dosen='" . $kode_dosen . "')")
+            ->where("(p.kode_dosen_perwakilan=" . $esc_dosen . " OR p.kode_dosen=" . $esc_dosen . ")")
             ->where('kp.status_cetak', 'N')
             ->group_by('p.nim')
             ->get()->result();
     }
 
     public function getKonsultasiMahasiswaAktif($kode_dosen, $kode_tahun_akademik) {
+        $esc_dosen = $this->db->escape($kode_dosen);
         return $this->db->select('krs.kode_krs,p.kode_dosen_perwakilan, m.telepon, m.nama_mahasiswa, m.nim, kode_perwalian, d.nama_dosen, d.kode_dosen, kp.status_cetak, kp.kode_konsultasi_perwalian')
             ->from('perwalian as p')
             ->join('dosen as d', 'p.kode_dosen=d.kode_dosen')
@@ -572,13 +576,14 @@ class DosenService extends MY_Service {
             ->join('konsultasi_perwalian as kp', 'kp.nim=p.nim')
             ->join('krs', "m.nim=krs.nim and krs.kode_tahun_akademik=".$this->db->escape($kode_tahun_akademik), 'left')
             ->where('kp.kode_tahun_akademik', $kode_tahun_akademik)
-            ->where("(p.kode_dosen_perwakilan='" . $kode_dosen . "'or p.kode_dosen='" . $kode_dosen . "')")
+            ->where("(p.kode_dosen_perwakilan=" . $esc_dosen . " OR p.kode_dosen=" . $esc_dosen . ")")
             ->where('kp.status_cetak', 'A')
             ->group_by('p.nim')
             ->get()->result();
     }
 
     public function getPerwalianTidakAktif($kode_dosen, $kode_tahun_akademik) {
+        $esc_dosen = $this->db->escape($kode_dosen);
         return $this->db->select('*,krs.kode_krs,p.kode_dosen_perwakilan, m.telepon, m.nama_mahasiswa, m.nim, kode_perwalian, d.nama_dosen, d.kode_dosen, kp.status_cetak, kp.kode_konsultasi_perwalian')
             ->from('perwalian as p')
             ->join('status_perkuliahan as sp', 'sp.nim=p.nim')
@@ -587,7 +592,7 @@ class DosenService extends MY_Service {
             ->join('konsultasi_perwalian as kp', 'kp.nim=p.nim')
             ->join('krs', "m.nim=krs.nim and krs.kode_tahun_akademik=".$this->db->escape($kode_tahun_akademik), 'left')
             ->where('kp.kode_tahun_akademik', $kode_tahun_akademik)
-            ->where("(p.kode_dosen_perwakilan='" . $kode_dosen . "'or p.kode_dosen='" . $kode_dosen . "')")
+            ->where("(p.kode_dosen_perwakilan=" . $esc_dosen . " OR p.kode_dosen=" . $esc_dosen . ")")
             ->where('kp.status_cetak', 'N')
             ->group_by('p.nim')
             ->get()->result();
@@ -644,5 +649,69 @@ class DosenService extends MY_Service {
 
     public function getCekKrsAktif($nim, $kode_tahun_akademik) {
         return $this->db->get_where('krs', array('nim' => $nim, 'kode_tahun_akademik' => $kode_tahun_akademik))->row();
+    }
+
+    public function hasPerwalianAccess($kode_dosen, $nim) {
+        $row = $this->db->select('kode_perwalian')
+            ->from('perwalian')
+            ->where('nim', $nim)
+            ->group_start()
+                ->where('kode_dosen', $kode_dosen)
+                ->or_where('kode_dosen_perwakilan', $kode_dosen)
+            ->group_end()
+            ->limit(1)
+            ->get()->row();
+        return !empty($row);
+    }
+
+    public function hasKonsultasiAccess($kode_dosen, $kode_konsultasi) {
+        $row = $this->db->select('kp.kode_konsultasi_perwalian')
+            ->from('konsultasi_perwalian kp')
+            ->join('perwalian p', 'p.nim = kp.nim')
+            ->where('kp.kode_konsultasi_perwalian', $kode_konsultasi)
+            ->group_start()
+                ->where('p.kode_dosen', $kode_dosen)
+                ->or_where('p.kode_dosen_perwakilan', $kode_dosen)
+            ->group_end()
+            ->limit(1)
+            ->get()->row();
+        return !empty($row);
+    }
+
+    public function hasKonsultasiDetailAccess($kode_dosen, $kode_detail, $umum = false) {
+        $this->db->select('kpd.kode_konsultasi_perwalian_detail')
+            ->from('konsultasi_perwalian_detail kpd')
+            ->join('konsultasi_perwalian kp', 'kp.kode_konsultasi_perwalian = kpd.kode_konsultasi_perwalian')
+            ->where('kpd.kode_konsultasi_perwalian_detail', $kode_detail);
+        if ($umum) {
+            $this->db->where('kp.kode_dosen', $kode_dosen);
+        } else {
+            $this->db->join('perwalian p', 'p.nim = kp.nim')
+                ->group_start()
+                    ->where('p.kode_dosen', $kode_dosen)
+                    ->or_where('p.kode_dosen_perwakilan', $kode_dosen)
+                ->group_end();
+        }
+        $row = $this->db->limit(1)->get()->row();
+        return !empty($row);
+    }
+
+    public function hasBimbinganKkpAccess($kode_dosen, $id_pembimbing_kkp) {
+        $row = $this->db->select('id_pembimbing_kkp')
+            ->from('pembimbing_kkp')
+            ->where('id_pembimbing_kkp', $id_pembimbing_kkp)
+            ->where('kode_dosen', $kode_dosen)
+            ->get()->row();
+        return !empty($row);
+    }
+
+    public function hasBidangIlmuDetailAccess($kode_dosen, $id_bidang_ilmu_detail) {
+        $row = $this->db->select('id_bidang_ilmu_detail')
+            ->from('bidang_ilmu_detail')
+            ->where('id_bidang_ilmu_detail', $id_bidang_ilmu_detail)
+            ->where('kode_dosen', $kode_dosen)
+            ->limit(1)
+            ->get()->row();
+        return !empty($row);
     }
 }

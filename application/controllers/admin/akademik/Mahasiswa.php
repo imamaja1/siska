@@ -1,7 +1,7 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Mahasiswa extends CI_Controller {
+class Mahasiswa extends Admin_Controller {
     
     var $limit = 50;
 
@@ -10,16 +10,6 @@ class Mahasiswa extends CI_Controller {
         $this->load->service('MahasiswaService');
         $this->load->library(array('pagination', 'form_validation'));
 
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        } else {
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
     public function index() {

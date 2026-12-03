@@ -11,7 +11,7 @@ class Status_perkuliahan_model extends CI_Model {
     }
 
     public function ubah($data, $id) {
-        # code...
+
         return $this->db->where('kode_status_perkuliahan', $id)->update($this->table, $data);
     }
 
@@ -67,44 +67,31 @@ class Status_perkuliahan_model extends CI_Model {
         return $this->db->get_where($this->table, array('nim' => $nim, 'kode_tahun_akademik' => $kode_tahun_akademik))->num_rows();
     }
 
-    public function autocomplate($keyword) {
-//        return $this->db->query("SELECT * FROM mahasiswa WHERE nim like '" . $keyword . "%' ORDER BY nim LIMIT 6")->result();
+    public function autocomplete($keyword) {
+
         $tahun_akademik = $this->db->select('kode_tahun_akademik')
                 ->from('tahun_akademik')
                 ->where('status', 'A')
                 ->get()->row_object();
         if (is_null(get_cookie('kode_tahun_akademik'))){
-            $kode_tahun_akademik = $tahun_akademik->kode_tahun_akademik;
+            $kode_tahun_akademik = $tahun_akademik ? $tahun_akademik->kode_tahun_akademik : 0;
         }else{
-            $kode_tahun_akademik = get_cookie('kode_tahun_akademik');
+            $kode_tahun_akademik = (int) get_cookie('kode_tahun_akademik');
         }
 
-//        $cek = $this->db->select('nim')
-//            ->where('kode_tahun_akademik', $kode_tahun_akademik)
-//            ->get($this->table)->result_object();
-//        foreach ($cek as $row)
-//        {
-//            $nim[] = $row->nim;
-//        }
-
-//        if (isset($nim) ) :
             $query = $this->db->select('*')
                 ->from('mahasiswa')
                 ->like('nim', $keyword, 'after')
-//                ->where_not_in('nim', $nim)
-                ->where_not_in('nim', "select `nim` from status_perkuliahan where kode_tahun_akademik='$kode_tahun_akademik'", false)
+                ->where_not_in('nim', "select `nim` from status_perkuliahan where kode_tahun_akademik=" . $this->db->escape($kode_tahun_akademik), false)
                 ->order_by('nim ASC')
                 ->limit(6)
                 ->get()->result();
-//        else:
-//            $query = $this->db->select('*')
-//                ->from('mahasiswa')
-//                ->like('nim', $keyword, 'after')
-//                ->order_by('nim ASC')
-//                ->limit(6)
-//                ->get()->result();
-//        endif;
+
         return $query;
+    }
+
+    public function autocomplate($keyword) {
+        return $this->autocomplete($keyword);
     }
 
     public function cek_status_aktif_mahasiswa($nim, $kode_tahun_akademik)

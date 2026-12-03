@@ -123,6 +123,11 @@
 </div>
 
 <script>
+function escHtml(str) {
+    return String(str == null ? '' : str).replace(/[&<>"']/g, function(m) {
+        return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];
+    });
+}
 $(document).ready(function() {
     $('#select-kategori').on('change', function() {
         var katId = $(this).val();
@@ -138,7 +143,7 @@ $(document).ready(function() {
             dataType: 'json',
             success: function(res) {
                 if (res.deskripsi) {
-                    $('#kat-deskripsi-info').html('<i class="fa fa-info-circle"></i> ' + res.deskripsi);
+                    $('#kat-deskripsi-info').html('<i class="fa fa-info-circle"></i> ' + escHtml(res.deskripsi));
                 } else {
                     $('#kat-deskripsi-info').empty();
                 }
@@ -148,17 +153,20 @@ $(document).ready(function() {
                     $.each(res.fields, function(i, f) {
                         var reqAttr = f.required ? 'required' : '';
                         var reqStar = f.required ? ' <span class="text-danger">*</span>' : '';
+                        var safeName = escHtml(f.name);
+                        var safeLabel = escHtml(f.label);
+                        var safePh = escHtml(f.placeholder || '');
 
                         html += '<div class="form-group">' +
-                                '<label class="control-label col-sm-3">' + f.label + reqStar + ' :</label>' +
+                                '<label class="control-label col-sm-3">' + safeLabel + reqStar + ' :</label>' +
                                 '<div class="col-sm-7">';
 
                         if (f.type === 'textarea') {
-                            html += '<textarea name="custom_' + f.name + '" rows="3" class="form-control" placeholder="' + (f.placeholder || '') + '" ' + reqAttr + '></textarea>';
+                            html += '<textarea name="custom_' + safeName + '" rows="3" class="form-control" placeholder="' + safePh + '" ' + reqAttr + '></textarea>';
                         } else if (f.type === 'number') {
-                            html += '<input type="number" name="custom_' + f.name + '" class="form-control" placeholder="' + (f.placeholder || '') + '" ' + reqAttr + '>';
+                            html += '<input type="number" name="custom_' + safeName + '" class="form-control" placeholder="' + safePh + '" ' + reqAttr + '>';
                         } else {
-                            html += '<input type="text" name="custom_' + f.name + '" class="form-control" placeholder="' + (f.placeholder || '') + '" ' + reqAttr + '>';
+                            html += '<input type="text" name="custom_' + safeName + '" class="form-control" placeholder="' + safePh + '" ' + reqAttr + '>';
                         }
 
                         html += '</div></div>';

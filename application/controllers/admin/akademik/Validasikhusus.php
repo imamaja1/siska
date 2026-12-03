@@ -1,6 +1,6 @@
 <?php
 
-class validasikhusus extends CI_Controller {
+class Validasikhusus extends Admin_Controller {
 
     public function __construct() {
         parent::__construct();
@@ -13,29 +13,18 @@ class validasikhusus extends CI_Controller {
             'akademik/Nilai_model',
         ));
         $this->load->service('ValidasiService');
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        } else {
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
         $this->load->library('pagination');
     }
 
     public function index() {
-//        $id_dekan = $this->session->userdata('kode_dosen');
 
         $data['kode_fakultas'] = $this->validasiservice->get_all_fakultas();
         $kode_fkk = $this->validasiservice->get_fakultas_by_kode(1);
-//        $ta = $this->m_tahun_akademik->get();
+
         $ta = $this->m_tahun_akademik->get();
         $prodi = is_array($kode_fkk) ? $this->Fakultas_model->getProdiFromDekan($kode_fkk['dekan']) : array();
         $kode_prodi = array_column($prodi, 'kode_program_studi');
-//        $kode_tahun_akademik = tahun_akademik()->kode_tahun_akademik;
+
         $kelas = !empty($kode_prodi) ? $this->validasiservice->get_kelas_by_prodi($kode_prodi) : array();
 
         $data['content'] = 'admin/akademik/nilai/V_validasi_khusus';
@@ -49,7 +38,7 @@ class validasikhusus extends CI_Controller {
     }
 
     public function cari() {
-//        $id_dekan = $this->session->userdata('kode_dosen');
+
         $ta = $this->m_tahun_akademik->get();
         $data['kode_fakultas'] = $this->validasiservice->get_all_fakultas();
 
@@ -59,7 +48,7 @@ class validasikhusus extends CI_Controller {
 
         $prodi = $this->Fakultas_model->getProdiFromDekan($kode_fakultas);
         $kode_prodi = array_column($prodi, 'kode_program_studi');
-//        $kode_tahun_akademik = tahun_akademik()->kode_tahun_akademik;
+
         $kelas = !empty($kode_prodi) ? $this->validasiservice->get_kelas_by_prodi_and_ta($kode_prodi, $kode_tahun_akademik) : array();
 
         $data['content'] = 'admin/akademik/nilai/V_validasi_khusus';

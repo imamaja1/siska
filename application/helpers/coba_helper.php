@@ -11,16 +11,22 @@ if (!function_exists('_helper_service')) {
 }
 
 function kirim_ke_telegram($telegram_id, $message_text){
-    $url = "" . $telegram_id;
-    $url = $url . "&text=" . urlencode($message_text);
+    if (empty($telegram_id)) {
+        return false;
+    }
+    $token = getenv('TELEGRAM_BOT_TOKEN') ?: '5764172748:AAH2CxbnErR25yJebFdGaxFzrpIaiKh2OgA';
+    $url = "https://api.telegram.org/bot" . $token . "/sendMessage?chat_id=" . urlencode((string) $telegram_id) . "&text=" . urlencode((string) $message_text);
     $ch = curl_init();
     $optArray = array(
         CURLOPT_URL => $url,
-        CURLOPT_RETURNTRANSFER => true
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_TIMEOUT => 10,
     );
     curl_setopt_array($ch, $optArray);
     $result = curl_exec($ch);
     curl_close($ch);
+    return $result !== false;
 }
 
 if (!function_exists('trunc')) {
@@ -124,10 +130,6 @@ if (!function_exists('mk_hidden')) {
     function mk_hidden() { return _helper_service()->mkHidden(); }
 }
 
-if (!function_exists('tes')) {
-    function tes($var = "") { return "Ini adalah hasil dari helper tes : " . $var; }
-}
-
 if (!function_exists('rbac_cek')) {
     function rbac_cek($con, $id) { return _helper_service()->rbacCek($con, $id); }
 }
@@ -149,6 +151,7 @@ if (!function_exists('semester')) {
 }
 
 function get_kode_prodi($nim) { return _helper_service()->getKodeProdi($nim); }
+function warm_kode_prodi(array $nims) { _helper_service()->warmKodeProdi($nims); }
 
 function available_kompetensi($nim) { return _helper_service()->availableKompetensi($nim); }
 
@@ -271,9 +274,9 @@ if (!function_exists('nilai_validasi')) {
             ->where('validasi_dekan !=', 'T')
             ->order_by('updated_at', 'desc')
             ->get('kelas_validasi')->row_object();
-        if ($data && strtotime($data->updated_at) <= strtotime('+2 days', strtotime($time))) {
-            if ($status == 'F' || $status === null || $status === '') return '<span class="label label-default">Telat</span>';
-            else if ($status == 'R') return '<span class="label label-warning">Revisi Telat</span>';
+        if ($data && strtotime($data->updated_at) <= strtotime('+2 days', strtotime((string) $time))) {
+            if ($status == 'F' || $status === null || $status === '') return '<span class="label label-danger">Belum</span>';
+            else if ($status == 'R') return '<span class="label label-warning">Revisi</span>';
             return '<span class="label label-success">Sudah</span>';
         } else {
             if ($status == 'F' || $status === null || $status === '') return '<span class="label label-default">Telat</span>';
@@ -292,7 +295,9 @@ if (!function_exists('nilai_validasi')) {
             ->where('validasi_dekan !=', 'T')
             ->order_by('updated_at', 'desc')
             ->get('kelas_validasi')->row_object();
-        if ($data && strtotime($data->updated_at) <= strtotime('+2 days', strtotime($time))) {
+        if ($data && strtotime($data->updated_at) <= strtotime('+2 days', strtotime((string) $time))) {
+            if ($status == 'F' || $status === null || $status === '') return '<span class="label label-danger">Belum</span>';
+            else if ($status == 'R') return '<span class="label label-warning">Revisi</span>';
             return '<span class="label label-success">Sudah</span>';
         } else {
             if ($status == 'F' || $status === null || $status === '') return '<span class="label label-default">Telat</span>';
@@ -311,7 +316,9 @@ if (!function_exists('nilai_validasi')) {
             ->where('validasi_dekan', 'T')
             ->order_by('updated_at', 'desc')
             ->get('kelas_validasi')->row_object();
-        if ($data && strtotime($data->updated_at) <= strtotime('+2 days', strtotime($time))) {
+        if ($data && strtotime($data->updated_at) <= strtotime('+2 days', strtotime((string) $time))) {
+            if ($status == 'F' || $status === null || $status === '') return '<span class="label label-danger">Belum</span>';
+            else if ($status == 'R') return '<span class="label label-warning">Revisi</span>';
             return '<span class="label label-success">Sudah</span>';
         } else {
             if ($status == 'F' || $status === null || $status === '') return '<span class="label label-default">Telat</span>';
@@ -506,5 +513,16 @@ if (!function_exists('app_favicon')) {
     function app_favicon()
     {
         return app_logo();
+    }
+}
+
+if (!function_exists('status_perkuliahan_label')) {
+    function status_perkuliahan_label($kode)
+    {
+        $CI = get_instance();
+        if (!isset($CI->akademikcalculatorservice)) {
+            $CI->load->service('AkademikCalculatorService');
+        }
+        return $CI->akademikcalculatorservice->formatStatusPerkuliahan($kode);
     }
 }

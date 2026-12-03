@@ -7,92 +7,6 @@ class DekanService extends MY_Service {
         parent::__construct();
     }
 
-    // ===================== GENERIC HELPERS =====================
-
-    public function get_result($select, $from, $joins = [], $where = [], $group_by = null, $order_by = null) {
-        $this->db->select($select)->from($from);
-        foreach ($joins as $j) {
-            $this->db->join($j[0], $j[1], isset($j[2]) ? $j[2] : '');
-        }
-        if (!empty($where)) $this->db->where($where);
-        if ($group_by) $this->db->group_by($group_by);
-        if ($order_by) $this->db->order_by($order_by);
-        return $this->db->get()->result();
-    }
-
-    public function get_result_object($select, $from, $joins = [], $where = [], $group_by = null, $order_by = null) {
-        $this->db->select($select)->from($from);
-        foreach ($joins as $j) {
-            $this->db->join($j[0], $j[1], isset($j[2]) ? $j[2] : '');
-        }
-        if (!empty($where)) $this->db->where($where);
-        if ($group_by) $this->db->group_by($group_by);
-        if ($order_by) $this->db->order_by($order_by);
-        return $this->db->get()->result_object();
-    }
-
-    public function get_row_object($select, $from, $joins = [], $where = []) {
-        $this->db->select($select)->from($from);
-        foreach ($joins as $j) {
-            $this->db->join($j[0], $j[1], isset($j[2]) ? $j[2] : '');
-        }
-        if (!empty($where)) $this->db->where($where);
-        return $this->db->get()->row_object();
-    }
-
-    public function get_row_array($select, $from, $joins = [], $where = []) {
-        $this->db->select($select)->from($from);
-        foreach ($joins as $j) {
-            $this->db->join($j[0], $j[1], isset($j[2]) ? $j[2] : '');
-        }
-        if (!empty($where)) $this->db->where($where);
-        return $this->db->get()->row_array();
-    }
-
-    public function get_result_array($select, $from, $joins = [], $where = [], $group_by = null, $order_by = null) {
-        $this->db->select($select)->from($from);
-        foreach ($joins as $j) {
-            $this->db->join($j[0], $j[1], isset($j[2]) ? $j[2] : '');
-        }
-        if (!empty($where)) $this->db->where($where);
-        if ($group_by) $this->db->group_by($group_by);
-        if ($order_by) $this->db->order_by($order_by);
-        return $this->db->get()->result_array();
-    }
-
-    public function get_all($table) {
-        return $this->db->get($table)->result_object();
-    }
-
-    public function get_where_row($table, $where) {
-        return $this->db->get_where($table, $where)->row_object();
-    }
-
-    public function get_where_row_array($table, $where) {
-        return $this->db->get_where($table, $where)->row_array();
-    }
-
-    public function update($table, $data, $where) {
-        return $this->db->where($where)->update($table, $data);
-    }
-
-    public function insert($table, $data) {
-        return $this->db->insert($table, $data);
-    }
-
-    public function delete($table, $where) {
-        return $this->db->where($where)->delete($table);
-    }
-
-    public function num_rows($select, $from, $joins = [], $where = []) {
-        $this->db->select($select)->from($from);
-        foreach ($joins as $j) {
-            $this->db->join($j[0], $j[1], isset($j[2]) ? $j[2] : '');
-        }
-        if (!empty($where)) $this->db->where($where);
-        return $this->db->get()->num_rows();
-    }
-
     // ===================== DEKAN-SPECIFIC =====================
 
     public function get_dekan_prodi($kode_dosen) {
@@ -206,7 +120,7 @@ class DekanService extends MY_Service {
             ->join('mahasiswa as mah', 'mah.nim=krs.nim')
             ->join('khs_detail as khd', 'kd.kode_krs_detail=khd.kode_krs_detail')
             ->join('dummy_nilai as dumm', 'dumm.kode_khs_detail=khd.kode_khs_detail', 'left')
-            ->where('spd.kode_sistem_penilaian', 1)
+            ->where('spd.kode_sistem_penilaian', self::KODE_SISTEM_PENILAIAN_AKTIF)
             ->where('dummy_na >= spd.nilai_minimum AND dummy_na <= spd.nilai_maksimum')
             ->where('km.kelas_id', $kelas_id)
             ->order_by('dummy_na','asc')
@@ -357,14 +271,15 @@ class DekanService extends MY_Service {
     }
 
     public function get_dummy_update_kelas_row($kelas_id, $num, $num2) {
+        $num = (int) $num;
         $this->db->select('*');
         $this->db->from('dummy_update_kelas as duk');
         $this->db->where('id_kelas',$kelas_id);
         if ($num2 > 0) {
             $this->db->where('status','2');
         }
-        return $this->db->order_by("CASE WHEN $num > '0' THEN status END", "ASC")
-            ->order_by("CASE WHEN $num = '0' THEN level END", "DESC")
+        return $this->db->order_by("CASE WHEN {$num} > 0 THEN status END", "ASC")
+            ->order_by("CASE WHEN {$num} = 0 THEN level END", "DESC")
             ->get()->row_object();
     }
 
@@ -386,7 +301,7 @@ class DekanService extends MY_Service {
             ->join('block', 'block.nim = mah.nim', 'left')
             ->join('khs_detail as khd', 'kd.kode_krs_detail=khd.kode_krs_detail')
             ->join('dummy_update_nilai as dumm', 'dumm.kode_khs_detail=khd.kode_khs_detail', 'left')
-            ->where('spd.kode_sistem_penilaian', 1)
+            ->where('spd.kode_sistem_penilaian', self::KODE_SISTEM_PENILAIAN_AKTIF)
             ->where('na >= spd.nilai_minimum AND na <= spd.nilai_maksimum')
             ->where('km.kelas_id', $id)
             ->order_by('mah.nim')
@@ -412,7 +327,7 @@ class DekanService extends MY_Service {
             ->join('mahasiswa as mah', 'mah.nim=krs.nim')
             ->join('mbkm', 'mbkm.nim = mah.nim AND mbkm.kode_ta = '.$this->db->escape($kode_ta),'left')
             ->join('block', 'block.nim = mah.nim', 'left')
-            ->where('spd.kode_sistem_penilaian', 1)
+            ->where('spd.kode_sistem_penilaian', self::KODE_SISTEM_PENILAIAN_AKTIF)
             ->where('dun.kelas_id',$kelas)
             ->where('level',$level)
             ->where('na >= spd.nilai_minimum AND na <= spd.nilai_maksimum')
@@ -445,7 +360,7 @@ class DekanService extends MY_Service {
             ->join('mahasiswa as mah', 'mah.nim=krs.nim')
             ->join('mbkm', 'mbkm.nim = mah.nim AND mbkm.kode_ta = '.$this->db->escape($kode_ta),'left')
             ->join('block', 'block.nim = mah.nim', 'left')
-            ->where('spd.kode_sistem_penilaian', 1)
+            ->where('spd.kode_sistem_penilaian', self::KODE_SISTEM_PENILAIAN_AKTIF)
             ->where('dun.kelas_id',$kelas)
             ->where('level',$level)
             ->where('na >= spd.nilai_minimum AND na <= spd.nilai_maksimum')
@@ -478,7 +393,7 @@ class DekanService extends MY_Service {
             ->join('mahasiswa as mah', 'mah.nim=krs.nim')
             ->join('mbkm', 'mbkm.nim = mah.nim','left')
             ->join('block', 'block.nim = mah.nim', 'left')
-            ->where('spd.kode_sistem_penilaian', 1)
+            ->where('spd.kode_sistem_penilaian', self::KODE_SISTEM_PENILAIAN_AKTIF)
             ->where('dun.kelas_id',$kelas)
             ->where('level',$level)
             ->where('na >= spd.nilai_minimum AND na <= spd.nilai_maksimum')
@@ -546,14 +461,15 @@ class DekanService extends MY_Service {
     }
 
     public function get_dummy_update_kelas_kpat_row($kelas_id, $num, $num2) {
+        $num = (int) $num;
         $this->db->select('*');
         $this->db->from('dummy_update_kelas_kpat as duk');
         $this->db->where('id_kelas',$kelas_id);
         if ($num2 > 0) {
             $this->db->where('status','2');
         }
-        return $this->db->order_by("CASE WHEN $num > '0' THEN status END", "ASC")
-            ->order_by("CASE WHEN $num = '0' THEN level END", "DESC")
+        return $this->db->order_by("CASE WHEN {$num} > 0 THEN status END", "ASC")
+            ->order_by("CASE WHEN {$num} = 0 THEN level END", "DESC")
             ->get()->row_object();
     }
 
@@ -574,7 +490,7 @@ class DekanService extends MY_Service {
             ->join('mahasiswa as mah', 'mah.nim=krs.nim')
             ->join('mbkm', 'mbkm.nim = mah.nim AND mbkm.kode_ta = '.$this->db->escape($kode_ta),'left')
             ->join('block', 'block.nim = mah.nim', 'left')
-            ->where('spd.kode_sistem_penilaian', 1)
+            ->where('spd.kode_sistem_penilaian', self::KODE_SISTEM_PENILAIAN_AKTIF)
             ->where('dun.kelas_id',$kelas)
             ->where('level',$level)
             ->where('na >= spd.nilai_minimum AND na <= spd.nilai_maksimum')
@@ -607,7 +523,7 @@ class DekanService extends MY_Service {
             ->join('mahasiswa as mah', 'mah.nim=krs.nim')
             ->join('mbkm', 'mbkm.nim = mah.nim AND mbkm.kode_ta = '.$this->db->escape($kode_ta),'left')
             ->join('block', 'block.nim = mah.nim', 'left')
-            ->where('spd.kode_sistem_penilaian', 1)
+            ->where('spd.kode_sistem_penilaian', self::KODE_SISTEM_PENILAIAN_AKTIF)
             ->where('dun.kelas_id',$kelas)
             ->where('level',$level)
             ->where('na >= spd.nilai_minimum AND na <= spd.nilai_maksimum')
@@ -644,7 +560,7 @@ class DekanService extends MY_Service {
             ->join('mahasiswa as mah', 'mah.nim=krs.nim')
             ->join('mbkm', 'mbkm.nim = mah.nim','left')
             ->join('block', 'block.nim = mah.nim', 'left')
-            ->where('spd.kode_sistem_penilaian', 1)
+            ->where('spd.kode_sistem_penilaian', self::KODE_SISTEM_PENILAIAN_AKTIF)
             ->where('dun.kelas_id',$kelas)
             ->where('level',$level)
             ->where('na >= spd.nilai_minimum AND na <= spd.nilai_maksimum')
@@ -669,7 +585,7 @@ class DekanService extends MY_Service {
             ->join('mahasiswa as mah', 'mah.nim=krs.nim')
             ->join('mbkm', 'mbkm.nim = mah.nim AND mbkm.kode_ta = '.$this->db->escape($kode_ta),'left')
             ->join('block', 'block.nim = mah.nim', 'left')
-            ->where('spd.kode_sistem_penilaian', 1)
+            ->where('spd.kode_sistem_penilaian', self::KODE_SISTEM_PENILAIAN_AKTIF)
             ->where('dun.kelas_id',$kelas)
             ->where('level',$level)
             ->where('na >= spd.nilai_minimum AND na <= spd.nilai_maksimum')
@@ -758,6 +674,16 @@ class DekanService extends MY_Service {
             ->join('dummy_nilai as dn', 'dn.kode_krs_detail=km.kode_krs_detail')
             ->where('kelas_id', $kelas_id)
             ->get()->result();
+    }
+
+    public function canAccessKelas($kode_dosen, $kelas_id, $table = 'kelas') {
+        if (empty($kelas_id) || !in_array($table, array('kelas', 'kelas_kpat'), true)) {
+            return false;
+        }
+        $dekan = $this->get_dekan_prodi($kode_dosen);
+        $kode_prodi = array_column($dekan, 'kode_program_studi');
+        $kelas = $this->db->select('kode_program_studi')->where('kelas_id', $kelas_id)->limit(1)->get($table)->row();
+        return ($kelas && !empty($kode_prodi) && in_array($kelas->kode_program_studi, $kode_prodi));
     }
 
 }

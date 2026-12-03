@@ -1,23 +1,15 @@
 <?php
 $fs  = isset($font_size) ? (float) $font_size : 8;
 
-// Pastikan data Dekan tersedia secara mandiri tanpa kop helper
+// Pastikan data Dekan tersedia dari controller/service
 if (empty($nama_dekan) && !empty($dekan->nama_dosen)) {
     $nama_dekan = $dekan->nama_dosen;
 }
 if (empty($nik_dekan) && !empty($dekan->nik)) {
     $nik_dekan = $dekan->nik;
 }
-if (empty($nama_dekan) && !empty($prodi->dekan)) {
-    $ci =& get_instance();
-    $dosen_dekan = $ci->db->select('nama_dosen, nik, signature')->from('dosen')->where('kode_dosen', $prodi->dekan)->get()->row_object();
-    if ($dosen_dekan) {
-        $nama_dekan = $dosen_dekan->nama_dosen;
-        $nik_dekan  = $dosen_dekan->nik;
-        if (empty($ttd) && !empty($dosen_dekan->signature)) {
-            $ttd = $dosen_dekan->signature;
-        }
-    }
+if (empty($ttd) && !empty($dekan->signature)) {
+    $ttd = $dekan->signature;
 }
 $nama_dekan = $nama_dekan ?? '';
 $nik_dekan  = $nik_dekan ?? '';

@@ -1,6 +1,6 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
-class Kkp extends CI_Controller {
+class Kkp extends Admin_Controller {
 
     var $limit = 50;
 
@@ -12,16 +12,6 @@ class Kkp extends CI_Controller {
             'jurusan/program_studi/nama_jurusan_model'
         ));
         $this->load->library(array('form_validation', 'pagination'));
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        }else{
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
     function index() {
@@ -54,19 +44,11 @@ class Kkp extends CI_Controller {
         } else {
             $kode_program_studi = $this->input->post('kode_program_studi');
             $nama_jurusan = $this->nama_jurusan_model->get_all_byid($kode_program_studi);
-//            $kode_jurusan = substr($this->input->post('jurusan'), 0, 2);
-//            $kode_jenjang = substr($this->input->post('jurusan'), 2, 2);
-//
-//            $nama_jurusan = $this->nama_jurusan_model->get_kode_nama_jurusan($kode_jurusan, $kode_jenjang);
-//            $kode_angkatan_and_jurusan = $this->input->post('angkatan') . '' . $kode_jurusan . $kode_jenjang;
 
             $this->session->set_userdata('singkatan_program_studi', $nama_jurusan->singkatan_program_studi);
             $this->session->set_userdata('kode_program_studi', $kode_program_studi);
             $this->session->set_userdata('semester', $this->input->post('semester'));
-//            $this->session->set_userdata('kode_angkatan_and_jurusan', $kode_angkatan_and_jurusan);
-//            $this->session->set_userdata('kode_jurusan', $kode_jurusan);
-//            $this->session->set_userdata('kode_jenjang', $kode_jenjang);
-//            $this->session->set_userdata('angkatan', "20" . $this->input->post('angkatan'));
+
             $this->session->set_userdata('angkatan', $this->input->post('angkatan'));
 
             redirect('admin/akademik/kkp/get_all_nilai_kkp_by_angkatan_and_jurusan_semester');
@@ -87,27 +69,12 @@ class Kkp extends CI_Controller {
 
         $kode_nama_kurikulum = get_kode_nama_kurikulum_by_prodi_angkatan($kode_program_studi, $angkatan);
         $matakuliah = get_makul_kkp_by_kode_nama_kurikulum($kode_nama_kurikulum);
-//        $kode_nama_jurusan = $this->session->userdata('kode_nama_jurusan');
-//        switch ($kode_nama_jurusan) {
-//            # 003 kode untuk program studi D3MI
-//            case '003':
-////                $kode_matakuliah = 'MDKB240123';
-//                $kode_matakuliah = 'MDKB240123,MDBB340015';
-//                break;
-//            # 103 kode untuk program studi D3TI
-//            case '103':
-////                $kode_matakuliah = 'TDBB350020';
-//                $kode_matakuliah = 'TDBB350020';
-//                break;
-//            # 105 kode untuk program studi S1TI
-//            case '105':
-////                $kode_matakuliah = 'TSBB370068';
-//                $kode_matakuliah = 'TSBB370068';
-//                break;
-//        }
+        if (!$matakuliah) {
+            $this->session->set_flashdata('info', '<script>swal("Info!", "Matakuliah KKP pada kurikulum ini tidak ditemukan.", "info");</script>');
+            redirect(site_url('admin/akademik/kkp'));
+            return;
+        }
 
-//        $data_count = count($this->Kkp_model->count_all_results_nilai_kkp_by_kode_angkatan_and_jurusan_matakuliah_semester($this->session->userdata('kode_angkatan_and_jurusan'), $kode_matakuliah, $this->session->userdata('semester')));
-//        $data_count = count($this->Kkp_model->count_all_nilai_kkp_by_fileter($this->session->userdata('kode_angkatan_and_jurusan'), $kode_matakuliah, $this->session->userdata('semester')));
         $data_count = count($this->Kkp_model->count_all_nilai_kkp_by_fileter($kode_program_studi, $angkatan, $matakuliah->kode_matakuliah, $semester));
         $config = array(
             'base_url' => site_url('admin/akademik/kkp/get_all_nilai_kkp_by_angkatan_and_jurusan_semester'),
@@ -123,9 +90,7 @@ class Kkp extends CI_Controller {
 
         $this->pagination->initialize($config);
         $nilai_kkp = $this->Kkp_model->get_all_nilai_kkp_by_fileter($kode_program_studi, $angkatan, $matakuliah->kode_matakuliah, $semester, $this->limit, $offset);
-//        echo "<pre>";
-//        print_r($nilai_kkp);
-//        die();
+
         $data = array(
             'content' => 'admin/akademik/kkp/V_nilai_kkp',
             'judul' => 'Akademik',
@@ -161,7 +126,7 @@ class Kkp extends CI_Controller {
 
         if ($this->form_validation->run() == TRUE) {
             $nim = $this->input->post('kata_kunci');
-//            if ($this->mahasiswa_model->valid_nim($nim)) {
+
             if ($berdasarkan == 'nim'){
                 $this->session->set_userdata('search', true);
                 $data['data'] = $this->Kkp_model->get_nilai_kkp_by_nim($kata_kunci);
@@ -182,9 +147,8 @@ class Kkp extends CI_Controller {
                 $this->load->view('admin/template/V_main',$data);
             }
 
-//            } else {
 //
-//            }
+
         } else {
             $data_a = array(
                 'content' => 'admin/akademik/kkp/V_search',

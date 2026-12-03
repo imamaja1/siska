@@ -1,21 +1,11 @@
 <?php
 
-class Kurikulum_angkatan extends CI_Controller
+class Kurikulum_angkatan extends Admin_Controller
 {
     public function __construct() {
         parent::__construct();
         $this->load->service('KurikulumService');
         
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        }else{
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
     public function index()

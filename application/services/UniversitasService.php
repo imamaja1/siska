@@ -81,7 +81,7 @@ class UniversitasService extends MY_Service {
     private function uploadInstitusiLogo($file_name) {
         $config = array(
             'upload_path'   => './assets/institusi/',
-            'allowed_types' => 'jpg|jpeg|png|gif|svg|webp',
+            'allowed_types' => 'jpg|jpeg|png|gif|webp',
             'file_name'     => $file_name,
             'overwrite'     => true,
             'max_size'      => 2048,

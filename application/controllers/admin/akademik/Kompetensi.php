@@ -1,7 +1,7 @@
 <?php
 defined('BASEPATH') or exit('No direct script access allowed');
 
-class Kompetensi extends CI_Controller
+class Kompetensi extends Admin_Controller
 {
     var $limit = 50;
 
@@ -10,16 +10,6 @@ class Kompetensi extends CI_Controller
         parent::__construct();
         $this->load->service('PerkuliahanService');
         $this->load->library('pagination');
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        } else {
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
   	public function update($nim, $prodi)
@@ -53,9 +43,7 @@ class Kompetensi extends CI_Controller
         $kata_kunci = $this->input->post('kata_kunci');
         $data_mahasiswa = $this->perkuliahanservice->get_kompetensi_jurusan_mahasiswa($kata_kunci)->result();
         $jml = count($data_mahasiswa);
-//        echo '<pre>';
-//        var_dump($data_mahasiswa);
-//        die();
+
         if ($jml > 0) {
             $no = 1;
             $table = '<div class="box box-primary flat" >';
@@ -93,8 +81,6 @@ class Kompetensi extends CI_Controller
         $this->load->view('admin/template/V_main', $data);
 
     }
-
-    
 
     public function proses_update()
     {

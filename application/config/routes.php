@@ -53,6 +53,9 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 $route['default_controller'] = 'Login';
 $route['404_override'] = 'Maintance/notfound';
 $route['translate_uri_dashes'] = FALSE;
+$route['error'] = 'Error_page/index';
+$route['maintenance'] = 'Maintance/index';
+$route['maintenance/(:any)'] = 'Maintance/$1';
 
 $route['admin'] = "login/admin";
 $route['dosen'] = "login";

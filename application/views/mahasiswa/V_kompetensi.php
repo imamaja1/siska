@@ -132,8 +132,8 @@
                                         - <?= e($row->nama_kompetensi) ?></option>
                                 <?php endforeach; ?>
                             </select>
-                            <small class="text-info"><i class="fa fa-info-circle"></i> Pilih kompetensi anda. pilih salah satu kompetensi di atas untuk mengecek matakulah konsentrasi dan
-                            untuk mengecek ketersediaan konsntrasi pada kurikulum anda.</small>
+                            <small class="text-info"><i class="fa fa-info-circle"></i> Pilih kompetensi anda. pilih salah satu kompetensi di atas untuk mengecek matakuliah konsentrasi dan
+                            untuk mengecek ketersediaan konsentrasi pada kurikulum anda.</small>
                         </div>
                         <div id="landing">
 

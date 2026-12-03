@@ -1,7 +1,7 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Khs extends CI_Controller {
+class Khs extends Admin_Controller {
     var $limit = 50;
     
     public function __construct() {
@@ -14,16 +14,6 @@ class Khs extends CI_Controller {
         ));
         $this->load->library('pagination');
         
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        } else {
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
     public function index() {
@@ -65,7 +55,7 @@ class Khs extends CI_Controller {
         $offset = $this->uri->segment($uri_segment) ? $this->uri->segment($uri_segment) : 0;
         
         $data['data'] = $this->Khs_model->filter($angkatan, $kode_porgram_studi, $semester, $this->limit, $offset);
-        $data_count = count($this->Khs_model->count_data_filter($angkatan, $kode_porgram_studi, $semester));
+        $data_count = $this->Khs_model->count_data_filter($angkatan, $kode_porgram_studi, $semester);
 
         if ($data_count > 0) {
             $config['base_url'] = site_url('admin/akademik/khs/data_mahasiswa_khs');
@@ -133,11 +123,15 @@ class Khs extends CI_Controller {
         return $res['beban_sks'];
     }
 
-    public function serch() {
+    public function search() {
         $data['content'] = 'admin/akademik/khs/V_serch';
         $data['judul'] = 'Akademik';
         $data['sub_judul'] = 'Search';
         $this->load->view('admin/template/V_main', $data);
+    }
+
+    public function serch() {
+        $this->search();
     }
 
     public function find($keyword = null) {

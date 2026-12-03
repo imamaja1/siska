@@ -1,20 +1,10 @@
 <?php
 
-class Double extends CI_Controller
+class Double extends Admin_Controller
 {
     public function __construct() {
         parent::__construct();
         $this->load->service('DoubleService');
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        }else{
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
     public function index($ta = null)
@@ -35,6 +25,10 @@ class Double extends CI_Controller
 
     function update_nilai($kode_khs_detail)
     {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            return;
+        }
         $input_name = $this->input->post('input_name');
         $nilai = $this->input->post('nilai');
         $fields = array(
@@ -56,7 +50,10 @@ class Double extends CI_Controller
 
     public function hapus_krs($kode_krs)
     {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            return redirect(safe_referer(site_url('admin/double')));
+        }
         $this->doubleservice->deleteKrs($kode_krs);
-        return redirect($_SERVER['HTTP_REFERER']);
+        return redirect(safe_referer(site_url('admin/double')));
     }
 }

@@ -30,6 +30,9 @@ $(document).ready(function() {
 
 $.ajaxPrefilter(function(options, originalOptions, jqXHR) {
     if (options.type && options.type.toUpperCase() !== 'GET' && options.type.toUpperCase() !== 'HEAD') {
+        if (options.processData === false && !(originalOptions.data instanceof FormData)) {
+            return;
+        }
         if (typeof originalOptions.data === 'string') {
             if (originalOptions.data.indexOf(csrfName + '=') === -1) {
                 options.data = (originalOptions.data ? originalOptions.data + '&' : '') + csrfName + '=' + encodeURIComponent(csrfHash);
@@ -39,11 +42,9 @@ $.ajaxPrefilter(function(options, originalOptions, jqXHR) {
                 originalOptions.data.append(csrfName, csrfHash);
             }
         } else {
-            options.data = $.param($.extend(originalOptions.data || {}, (function() {
-                var d = {};
-                d[csrfName] = csrfHash;
-                return d;
-            })()));
+            var clonedData = $.extend({}, originalOptions.data || {});
+            clonedData[csrfName] = csrfHash;
+            options.data = $.param(clonedData);
         }
     }
 });

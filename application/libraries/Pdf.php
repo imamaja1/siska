@@ -80,7 +80,7 @@ class Pdf
         $tempDir = $this->resolveTempDir();
 
         $options = new Options();
-        $options->set('isRemoteEnabled', true);
+        $options->set('isRemoteEnabled', false);
         $options->set('isHtml5ParserEnabled', true);
         $options->set('isPhpEnabled', false);
         $options->set('defaultFont', 'Helvetica');
@@ -238,8 +238,8 @@ class Pdf
         // Normalize image src: convert http://domain/assets/... to local file path for chroot reliability
         // Dompdf isRemoteEnabled allows http, but file path avoids network/DNS and is faster
         $convertAssets = function($html) {
-            return preg_replace_callback('#src=["\']https?://[^"\']+/assets/([^"\']+)["\']#i', function($m) {
-                $local = FCPATH . 'assets/' . $m[1];
+            return preg_replace_callback('#src=["\']https?://[^"\']+/(assets|qrcodeimage)/([^"\']+)["\']#i', function($m) {
+                $local = FCPATH . strtolower($m[1]) . '/' . $m[2];
                 // keep as file path inside chroot; dompdf will resolve it
                 return 'src="' . $local . '"';
             }, $html);

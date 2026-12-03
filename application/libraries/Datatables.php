@@ -246,7 +246,7 @@
             if(preg_match("/(<=|>=|=|<|>)(\s*)(.+)/i", trim($val), $matches))
               $this->ci->db->where($this->select[$mColArray[$i]].' '.$matches[1], $matches[3]);
             else
-              $this->ci->db->where($this->select[$mColArray[$i]].' LIKE', '%'.$val.'%');
+              $this->ci->db->where($this->select[$mColArray[$i]] . ' LIKE ' . $this->ci->db->escape('%' . $this->ci->db->escape_like_str($val) . '%') . " ESCAPE '!'", NULL, FALSE);
           }
         }
       }

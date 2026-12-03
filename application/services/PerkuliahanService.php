@@ -22,42 +22,37 @@ class PerkuliahanService extends MY_Service {
                 ->limit(7)
                 ->get()->result_object();
                 
+        // Satu query agregat untuk seluruh angkatan (sebelumnya 3 query per angkatan).
+        $angkatan_list = array();
+        foreach ($tahun as $row) {
+            $angkatan_list[] = $row->tahun_angkatan;
+        }
+        $agregat = array();
+        if (!empty($angkatan_list)) {
+            $rows = $this->db->select("mid(sp.nim,1,2) AS th, COUNT(*) AS total, SUM(mah.jenis_kelamin = 'L') AS laki, SUM(mah.jenis_kelamin = 'P') AS perempuan", false)
+                    ->from('status_perkuliahan as sp')
+                    ->join('mahasiswa as mah','sp.nim=mah.nim')
+                    ->where('kode_tahun_akademik', $kode_tahun_akademik)
+                    ->where('pengumpulan_krs', '1')
+                    ->where('mah.program_studi_kode', $kode_program_studi)
+                    ->where_in('mid(sp.nim,1,2)', array_values(array_unique($angkatan_list)))
+                    ->group_by('mid(sp.nim,1,2)', false)
+                    ->get()->result();
+            foreach ($rows as $r) {
+                $agregat[(string) $r->th] = $r;
+            }
+        }
+
         $i=0;
         $data = array();
         foreach ($tahun as $row){
-                $data[$i]['angkatan'] = $row->angkatan;
-                $data[$i]['total'] = $this->db->select('*')
-                        ->from('status_perkuliahan as sp')
-                        ->join('mahasiswa as mah','sp.nim=mah.nim')
-                        ->where('kode_tahun_akademik', $kode_tahun_akademik)
-                        ->where('pengumpulan_krs', '1')
-                        ->where('mah.program_studi_kode', $kode_program_studi)
-                        ->where('mid(sp.nim,1,2)', $row->tahun_angkatan)
-                        ->get()->num_rows();
-                        
-                $data[$i]['laki'] = $this->db->select('*')
-                        ->from('status_perkuliahan as sp')
-                        ->join('mahasiswa as mah','sp.nim=mah.nim')
-                        ->where('kode_tahun_akademik', $kode_tahun_akademik)
-                        ->where('pengumpulan_krs', '1')
-                        ->where('mah.program_studi_kode', $kode_program_studi)
-                        ->where('mid(sp.nim,1,2)', $row->tahun_angkatan)
-                        ->where('jenis_kelamin', 'L')
-                        ->get()->num_rows();
-                        
-                $data[$i]['perempuan'] = $this->db->select('*')
-                        ->from('status_perkuliahan as sp')
-                        ->join('mahasiswa as mah','sp.nim=mah.nim')
-                        ->where('kode_tahun_akademik', $kode_tahun_akademik)
-                        ->where('pengumpulan_krs', '1')
-                        ->where('mah.program_studi_kode', $kode_program_studi)
-                        ->where('mid(sp.nim,1,2)', $row->tahun_angkatan)
-                        ->where('jenis_kelamin', 'P')
-                        ->get()->num_rows();
-
+            $a = isset($agregat[(string) $row->tahun_angkatan]) ? $agregat[(string) $row->tahun_angkatan] : null;
+            $data[$i]['angkatan'] = $row->angkatan;
+            $data[$i]['total'] = $a ? (int) $a->total : 0;
+            $data[$i]['laki'] = $a ? (int) $a->laki : 0;
+            $data[$i]['perempuan'] = $a ? (int) $a->perempuan : 0;
             $i++;
         }
-        
         return array('data' => $data, 'prodi' => $prodi);
     }
 
@@ -183,11 +178,12 @@ class PerkuliahanService extends MY_Service {
             $i = 0;
             $data_konversi = [];
             foreach ($id_matakuliah as $key => $value) {
+                $na_val = isset($nilai_akhir[$key]) ? (float) $nilai_akhir[$key] : (isset($nilai_akhir[$i]) ? (float) $nilai_akhir[$i] : 0);
                 $data_konversi[$i]['id_matakuliah'] = $value;
-                $data_konversi[$i]['nilai_harian'] = $nilai_akhir[$i] * 0.2;
-                $data_konversi[$i]['nilai_uts'] = $nilai_akhir[$i] * 0.3;
-                $data_konversi[$i]['nilai_uas'] = $nilai_akhir[$i] * 0.5;
-                $data_konversi[$i]['nilai_akhir'] = $nilai_akhir[$i];
+                $data_konversi[$i]['nilai_harian'] = $na_val * 0.2;
+                $data_konversi[$i]['nilai_uts'] = $na_val * 0.3;
+                $data_konversi[$i]['nilai_uas'] = $na_val * 0.5;
+                $data_konversi[$i]['nilai_akhir'] = $na_val;
                 $i++;
             }
             foreach ($data_konversi as $row) {
@@ -244,18 +240,21 @@ class PerkuliahanService extends MY_Service {
             $khs['data_nilai'][$i]['nilai_uas'] = $row->nilai_uas;
             $khs['data_nilai'][$i]['sks'] = $row->sks_teori + $row->sks_praktek + $row->sks_praktikum;
             $khs['data_nilai'][$i]['tb'] = $row->tidak_berhak;
-            $nilai_akhir = $row->nilai_akhir* 1;
+            $nilai_akhir = $row->nilai_akhir * 1;
             $khs['data_nilai'][$i]['nilai_akhir'] = $nilai_akhir;
             $khs['data_nilai'][$i]['grade'] = '-';
+            $khs['data_nilai'][$i]['sksn'] = 0;
             $data_penilaian = data_penilaian($nim, $row->semester);
             foreach ($data_penilaian as $key) {
                 if (($key['nilai_minimum'] <= $nilai_akhir) && ($nilai_akhir <= $key['nilai_maksimum'])) {
                     $khs['data_nilai'][$i]['grade'] = $key['grade'];
                     $khs['data_nilai'][$i]['sksn'] = $key['bobot_nilai'] * ($row->sks_teori + $row->sks_praktek + $row->sks_praktikum);
+                    break;
                 }
             }
-            $khs['sksn'] = $khs['sksn'] + $khs['data_nilai'][$i]['sks'];
-            $khs['kaprodi'] = $this->Ketua_jurusan_model->get_kaprodi($program_studi->kode_program_studi);
+            $khs['total_sks'] += $khs['data_nilai'][$i]['sks'];
+            $khs['sksn'] = $khs['sksn'] + $khs['data_nilai'][$i]['sksn'];
+            $khs['kaprodi'] = $program_studi ? $this->Ketua_jurusan_model->get_kaprodi($program_studi->kode_program_studi) : null;
 
             $i++;
         }

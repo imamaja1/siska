@@ -85,7 +85,7 @@
                                 </div>
                             </div>
                         </div>
-                        <a class="btn btn-info btn-xs btn-flat" href="<?= site_url('dosen/penilaian/isi_default/' . $row->kelas_id) ?>">
+                        <a class="btn btn-info btn-xs btn-flat" href="#" onclick="siskaPostAction('<?= site_url('dosen/penilaian/isi_default/' . $row->kelas_id) ?>'); return false;">
                             <i class="fa fa-arrow-circle-right"></i>
                             Isi Default
                         </a>

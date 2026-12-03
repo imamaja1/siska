@@ -1,7 +1,7 @@
 <?php
 defined('BASEPATH') or exit('No direct script access allowed');
 
-class Matakuliah extends CI_Controller
+class Matakuliah extends Admin_Controller
 {
     var $limit = 500;
 
@@ -10,16 +10,6 @@ class Matakuliah extends CI_Controller
         parent::__construct();
         $this->load->service('MatakuliahService');
         
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        } else {
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
         $this->load->library('pagination');
     }
 

@@ -186,6 +186,7 @@
         if (conf) {
             $.ajax({
                 url: url,
+                type: 'POST',
                 success: function () {
                     load_data();
                 }

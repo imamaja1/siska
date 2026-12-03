@@ -21,22 +21,22 @@ class Kompetensi_model extends CI_Model {
                         ->where('kode_program_studi',$kode_program_studi)
                         ->where('kurikulum.kode_nama_kurikulum', $kode_nama_kurikulum)
                         ->get()->result();
-            //return $this->db->get_where($this->table, array('kode_program_studi'=>$kode_program_studi))->result();
+
         }
     }
 
     public function simpan($data) {
-        # code...
+
         return $this->db->insert($this->table, $data);
     }
 
     public function ubah($data, $id) {
-        # code...
+
         return $this->db->where('kode_kompetensi', $id)->update($this->table, $data);
     }
 
     public function hapus($id) {
-        # code...
+
         return $this->db->where('kode_kompetensi', $id)->delete($this->table);
     }
 
@@ -50,8 +50,7 @@ class Kompetensi_model extends CI_Model {
 
         return $query;
     }
-  
-  
+
     public function get_kompetensi_jurusan_mahasiswa($nim)
     {
         return $this->db->select('km.kode_kompetensi_mahasiswa, km.kode_kompetensi,mhs.nim, mhs.nama_mahasiswa, ps.kode_program_studi, ps.nama_program_studi, mhs.status_pendaftaran, k.nama_kompetensi')
@@ -67,7 +66,6 @@ class Kompetensi_model extends CI_Model {
     {
         return $this->db->where('kode_kompetensi_mahasiswa', $kode_kompetensi_mahasiswa)->update('kompetensi_mahasiswa', $data);
     }
-
 
     public function simpan_kompetensi_mahasiswa($data)
     {

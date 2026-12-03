@@ -1,20 +1,11 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Log_nilai extends CI_Controller {
+class Log_nilai extends Admin_Controller {
 
     public function __construct() {
         parent::__construct();
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        } else {
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
+        $this->load->service('NilaiService');
     }
 
     public function index() {
@@ -27,18 +18,9 @@ class Log_nilai extends CI_Controller {
     }
 
     public function hasil($nim) {
-        $this->db->select('l.*, mak.nama_matakuliah, mak.kode_matakuliah');
-        $this->db->from('log_aktivitas_nilai as l');
-        $this->db->join('matakuliah as mak', 'mak.id_matakuliah=l.id_matakuliah', 'left');
-        $this->db->where('l.nim', $nim);
-        $this->db->order_by('l.id', 'DESC');
         $data['nim'] = $nim;
-        $data['data'] = $this->db->get()->result();
-        $data['mahasiswa'] = $this->db->select('mhs.nim, mhs.nama_mahasiswa, ps.nama_program_studi')
-            ->from('mahasiswa as mhs')
-            ->join('program_studi as ps', 'ps.kode_program_studi=mhs.program_studi_kode', 'left')
-            ->where('mhs.nim', $nim)
-            ->get()->row_object();
+        $data['data'] = $this->nilaiservice->getLogAktivitasByNim($nim);
+        $data['mahasiswa'] = $this->nilaiservice->getMahasiswaWithProdiByNim($nim);
         $this->load->view('admin/akademik/perubahan/log_nilai/V_hasil', $data);
     }
 

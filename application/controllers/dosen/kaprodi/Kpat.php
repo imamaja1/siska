@@ -1,5 +1,5 @@
 <?php
-class Kpat extends CI_Controller
+class Kpat extends Kaprodi_Controller
 {
     public function __construct()
     {
@@ -13,13 +13,7 @@ class Kpat extends CI_Controller
             'laporan/laporan_model',
         ));
         $this->load->service('KaprodiService');
-        if (!$this->session->userdata('alamat_email')) {
-            redirect('login/dosen');
-        }
 
-        if (!isKaprodi($this->session->userdata('kode_dosen'))) {
-            redirect('denied');
-        }
         $this->load->library('pagination');
     }
 
@@ -30,7 +24,7 @@ class Kpat extends CI_Controller
         $data = $this->kaprodiservice->get_matakuliah_kpat_by_prodi($kode_tahun_akademik, $kode_program_studi);
         if($data){
             foreach ($data as $row) {
-                echo "<option value='" . $row->id_matakuliah . "'>".e($row->kode_matakuliah) ." - ". e($row->nama_matakuliah) . "</option>";
+                echo "<option value='" . e($row->id_matakuliah) . "'>".e($row->kode_matakuliah) ." - ". e($row->nama_matakuliah) . "</option>";
             }
         }else{
             echo "<option value='' onlyread>Tidak Ada Matakuliah</option>";
@@ -53,6 +47,16 @@ class Kpat extends CI_Controller
     public function get_mahasiswa($ta = null, $angkatan = null, $kode_matakuliah = null) {
         if (!$ta) {
             $ta = ta_kode();
+        }
+        if (!empty($kode_matakuliah)) {
+            $prodi = $this->kaprodiservice->get_kaprodi_prodi_array($this->session->userdata('kode_dosen'));
+            $allowed_prodi = array_column($prodi, 'kode_program_studi');
+            $allowed_mk = $this->kaprodiservice->get_matakuliah_by_prodi($allowed_prodi);
+            $allowed_mk_ids = array_column($allowed_mk, 'id_matakuliah');
+            if (!in_array($kode_matakuliah, $allowed_mk_ids)) {
+                show_error('Anda tidak memiliki akses ke matakuliah program studi ini.', 403, 'Akses Ditolak');
+                return;
+            }
         }
         $data['data'] = $this->kaprodiservice->get_mahasiswa_kpat($ta, $kode_matakuliah, $angkatan);
         $this->load->view('dosen/kaprodi/Kpat/v_data_mhs',$data);

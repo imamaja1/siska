@@ -1,7 +1,7 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Konsentrasi extends CI_Controller {
+class Konsentrasi extends Admin_Controller {
 
     var $limit = 20;
 
@@ -10,15 +10,6 @@ class Konsentrasi extends CI_Controller {
         $this->load->service('ProgramStudiService');
         $this->load->library(array('pagination', 'form_validation'));
         
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        }
-        $class = $this->router->fetch_class();
-        $id_user = $this->session->userdata('id');
-        if (!rbac_cek($class, $id_user)) {
-            redirect(site_url('denied'));
-        }
     }
 
     public function index() {

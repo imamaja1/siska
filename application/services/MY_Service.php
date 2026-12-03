@@ -9,6 +9,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 class MY_Service {
 
+    public const KODE_SISTEM_PENILAIAN_AKTIF = 1;
+
     public function __construct() {
         log_message('info', 'Service Class Initialized');
     }

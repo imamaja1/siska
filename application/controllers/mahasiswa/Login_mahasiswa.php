@@ -25,7 +25,6 @@ class Login_mahasiswa extends CI_Controller
     {
               redirect(site_url('login'));
 
-//        $this->load->view("mahasiswa/V_login_mahasiswa");
     }
 
     public function cek_login()
@@ -40,26 +39,23 @@ class Login_mahasiswa extends CI_Controller
 
             $nim = $this->input->post('nim');
             $input = $this->input->post('sandi');
-//            $ilokm = substr($nim, 2,4);
+
 ////                        sementara
-//            if ($ilokm == '0102'){
-//                $this->session->set_flashdata('pesan', 'Maaf, Untuk sementara mahasiswa dengan Prodi S1 Ilkom belum bisa mengakses SISKA, kareana masih ada penyesuaian kurikulum');
-//                redirect(site_url('login'));
-//            }else{
+
                 $jurusan = substr($nim, 2, 2);
                 $jenjang = substr($nim, 4, 1);
                 $cek = $this->Login_model->login_mahasiswa($nim, $input);
 
                 if (!empty($cek)) {
-//                    $kode_program_studi = $this->Nama_jurusan_model->get_id($jurusan, $jenjang);
+
                     $prodi = get_kode_prodi($nim);
                     $kode_program_studi = $prodi ? $prodi->kode_program_studi : null;
-//                    $nama_kurikulum = $this->m_data_kurikulum->get_nama_kurikulum($nim);
+
                     $data_user = array(
                             'nim' => $cek->nim,
                             'nama_mahasiswa' => $cek->nama_mahasiswa,
                             'kode_program_studi' => $kode_program_studi,
-//                        'kode_nama_kurikulum' => $nama_kurikulum->kode_nama_kurikulum,
+
                             'kode_nama_kurikulum' => kode_nama_kurikulum($nim),
                             'status' => 'login_mahasiswa',
                             'foto' => $cek->foto,
@@ -73,7 +69,7 @@ class Login_mahasiswa extends CI_Controller
                     $this->session->set_flashdata('pesan', 'Maaf, NIM dan atau Sandi anda salah');
                     redirect(site_url('login'));
                 }
-//            }
+
         }
     }
 

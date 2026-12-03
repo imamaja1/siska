@@ -473,7 +473,7 @@
             </div>
         </form>
         <form id="form-file-<?= e($data_mahasiswa->nim) ?>" action="" enctype="multipart/form-data" method="post">
-            <input id="upload-<?= e($data_mahasiswa->nim) ?>" name="foto" type="file" style="display: none" onchange="readURL(this,<?= e($data_mahasiswa->nim) ?>);">
+            <input id="upload-<?= e($data_mahasiswa->nim) ?>" name="foto" type="file" style="display: none" onchange="readURL(this,<?= e(json_encode($data_mahasiswa->nim)) ?>);">
         </form>
     </div>
 </div>

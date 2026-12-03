@@ -1,7 +1,7 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Khs extends CI_Controller {
+class Khs extends Admin_Controller {
 
     public function __construct() {
         parent::__construct();
@@ -19,16 +19,6 @@ class Khs extends CI_Controller {
 
         $this->load->service('KPATService');
 
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        }else{
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
     public function index() {
@@ -39,7 +29,6 @@ class Khs extends CI_Controller {
         $data['tahun_akademik'] = $this->m_tahun_akademik->get();
         $data['tahun_angkatan'] = $this->m_tahun_akademik->tahun_angkatan();
         $data['nama_jurusan'] = $this->Nama_jurusan_model->get();
-
 
         $this->load->view('admin/template/V_main', $data);
     }
@@ -69,8 +58,7 @@ class Khs extends CI_Controller {
         $kode_tahun_akademik = $this->session->userdata('sess_kode_tahun_akademik');
         $tahun_angkatan = $this->session->userdata('sess_tahun_angkatan');
         $kode_program_studi = $this->session->userdata('sess_kode_program_studi');
-//        $kode_jenjang = $this->session->userdata('sess_kode_jenjang');
-//        $kode_jurusan = $this->session->userdata('sess_kode_jurusan');
+
         $data['data'] = $this->Khs_kpat_model->filter($kode_tahun_akademik, $tahun_angkatan, $kode_program_studi);
 
         $this->load->view('admin/template/V_main', $data);
@@ -133,7 +121,6 @@ class Khs extends CI_Controller {
         $sem = $this->kpatservice->getKrsByKode($kode_krs);
         $data_penilaian = data_penilaian($nim, $sem->semester);
 
-
         //Generate
         $program_studi = get_kode_prodi($nim);
         $data_krs = $this->Khs_kpat_model->khs($kode_krs);
@@ -169,7 +156,6 @@ class Khs extends CI_Controller {
         $tahun = $this->m_tahun_akademik->get_semester();
         $data['tahun_akademik'] = $tahun->tahun_akademik;
         $data['prodi'] = $program_studi;
-
 
         $namafile = $nim . "-KHS_KPAT.pdf";
         $this->load->library('pdf');

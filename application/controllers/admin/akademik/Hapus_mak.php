@@ -1,17 +1,9 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Hapus_mak extends CI_Controller {
+class Hapus_mak extends Admin_Controller {
     public function __construct() {
         parent::__construct();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        }
-        $class = $this->router->fetch_class();
-        $id_user = $this->session->userdata('id');
-        if (!rbac_cek($class, $id_user)) {
-            redirect(site_url('denied'));
-        }
         $this->load->service('NilaiService');
     }
 

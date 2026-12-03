@@ -172,7 +172,6 @@ class Auth extends CI_Controller {
             $this->form_validation->set_rules('identity', $this->lang->line('forgot_password_validation_email_label'), 'required|valid_email');
         }
 
-
         if ($this->form_validation->run() == false) {
             $this->data['type'] = $this->config->item('identity', 'ion_auth');
             // setup the input
@@ -255,7 +254,7 @@ class Auth extends CI_Controller {
                     'name' => 'id_user',
                     'id_user' => 'id_user',
                     'type' => 'hidden',
-                    'value' => $user->id,
+                    'value' => $user->id_user,
                 );
                 $this->data['csrf'] = $this->_get_csrf_nonce();
                 $this->data['code'] = $code;
@@ -264,7 +263,8 @@ class Auth extends CI_Controller {
                 $this->_render_page('auth/reset_password', $this->data);
             } else {
                 // do we have a valid request?
-                if ($this->_valid_csrf_nonce() === FALSE || $user->id != $this->input->post('user_id')) {
+                $posted_uid = $this->input->post('id_user') ?: $this->input->post('user_id');
+                if ($this->_valid_csrf_nonce() === FALSE || $user->id_user != $posted_uid) {
 
                     // something fishy might be up
                     $this->ion_auth->clear_forgotten_password_code($code);
@@ -295,6 +295,7 @@ class Auth extends CI_Controller {
 
     // activate the user
     public function activate($id, $code = false) {
+        $activation = false;
         if ($code !== false) {
             $activation = $this->ion_auth->activate($id, $code);
         } else if ($this->ion_auth->is_admin()) {
@@ -323,7 +324,7 @@ class Auth extends CI_Controller {
 
         $this->load->library('form_validation');
         $this->form_validation->set_rules('confirm', $this->lang->line('deactivate_validation_confirm_label'), 'required');
-        $this->form_validation->set_rules('id', $this->lang->line('deactivate_validation_user_id_label'), 'required|alpha_numeric');
+        $this->form_validation->set_rules('id_user', $this->lang->line('deactivate_validation_user_id_label'), 'required|alpha_numeric');
 
         if ($this->form_validation->run() == FALSE) {
             // insert csrf check
@@ -335,7 +336,8 @@ class Auth extends CI_Controller {
             // do we really want to deactivate?
             if ($this->input->post('confirm') == 'yes') {
                 // do we have a valid request?
-                if ($this->_valid_csrf_nonce() === FALSE || $id != $this->input->post('id_user')) {
+                $posted_id = $this->input->post('id_user') ?: $this->input->post('id');
+                if ($this->_valid_csrf_nonce() === FALSE || $id != $posted_id) {
                     show_error($this->lang->line('error_csrf'));
                 }
 
@@ -474,7 +476,6 @@ class Auth extends CI_Controller {
                 show_error($this->lang->line('error_csrf'));
             }
 
-            // update the password if it was posted
             if ($this->input->post('password')) {
                 $this->form_validation->set_rules('password', $this->lang->line('edit_user_validation_password_label'), 'required|min_length[' . $this->config->item('min_password_length', 'ion_auth') . ']|max_length[' . $this->config->item('max_password_length', 'ion_auth') . ']|matches[password_confirm]');
                 $this->form_validation->set_rules('password_confirm', $this->lang->line('edit_user_validation_password_confirm_label'), 'required');
@@ -488,16 +489,13 @@ class Auth extends CI_Controller {
                     'phone' => $this->input->post('phone'),
                 );
 
-                // update the password if it was posted
                 if ($this->input->post('password')) {
                     $data['password'] = $this->input->post('password');
                 }
 
-
-
                 // Only allow updating groups if user is admin
                 if ($this->ion_auth->is_admin()) {
-                    //Update the groups user belongs to
+
                     $groupData = $this->input->post('groups');
 
                     if (isset($groupData) && !empty($groupData)) {
@@ -645,7 +643,7 @@ class Auth extends CI_Controller {
 
         if (isset($_POST) && !empty($_POST)) {
             if ($this->form_validation->run() === TRUE) {
-                $group_update = $this->ion_auth->update_group($id, $_POST['group_name'], $_POST['group_description']);
+                $group_update = $this->ion_auth->update_group($id, $this->input->post('group_name'), $this->input->post('group_description'));
 
                 if ($group_update) {
                     $this->session->set_flashdata('message', $this->lang->line('edit_group_saved'));

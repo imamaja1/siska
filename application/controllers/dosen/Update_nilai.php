@@ -1,16 +1,15 @@
 <?php
 
-class Update_nilai extends CI_Controller {
+class Update_nilai extends Dosen_Controller {
 
     public function __construct() {
         parent::__construct();
-        if (!$this->session->userdata('alamat_email')) {
-            redirect('login/dosen');
-        }
         $this->load->model(array(
             'jurusan/m_tahun_akademik',
         ));
         $this->load->service('DosenAkademikService');
+        $this->load->service('PenilaianRevisiService');
+        $this->load->service('AkademikCalculatorService');
     }
 
     private function _authorize_kelas($kelas_id, $is_json = false) {
@@ -45,7 +44,7 @@ class Update_nilai extends CI_Controller {
         $data['get_kode_ta'] = $tahun_akademik->kode_tahun_akademik;
         $this->load->view('dosen/template/V_main', $data);
     }
-    // update uts
+
     public function update_nilai_uts(){
         if ($this->input->post('kode_nilai_akademik')) {
             $kode_tahun_akademik = $this->input->post('kode_nilai_akademik');
@@ -57,10 +56,10 @@ class Update_nilai extends CI_Controller {
             show_error('Data aktivasi nilai belum tersedia.');
         }
         $kode_dosen = $this->session->userdata('kode_dosen');
-        
-        $data['data'] = $this->dosenakademikservice->getMengajarWithUpdate($kode_dosen, $kode_tahun_akademik);
-        $data1['data'] = $this->dosenakademikservice->getMengajarWithUpdateProdi($kode_dosen, $kode_tahun_akademik);
-        
+
+        $data['data'] = $this->penilaianrevisiservice->getMengajarWithUpdate($kode_dosen, $kode_tahun_akademik);
+        $data1['data'] = $this->penilaianrevisiservice->getMengajarWithUpdateProdi($kode_dosen, $kode_tahun_akademik);
+
         $pesan_prodi = array();
         $pesan_dekan = array();
         foreach ($data['data'] as $key => $value) {
@@ -113,7 +112,6 @@ class Update_nilai extends CI_Controller {
                 $where_in = array('F', 'R');
                 $this->dosenakademikservice->updateKelasParamUts($kode_tahun_akademik);
 
-               
                 $this->load->view('dosen/penilaian/V_choose_update_nilai_uts', $data1);
             }
         }
@@ -122,13 +120,13 @@ class Update_nilai extends CI_Controller {
         if (!$this->_authorize_kelas($kelas_id)) return;
         $data_kelas = $this->dosenakademikservice->getKelasByIdWithUpdate($kelas_id);
 
-        $cek = $this->dosenakademikservice->checkDummyUpdateKelas($kelas_id);
+        $cek = $this->penilaianrevisiservice->checkDummyUpdateKelas($kelas_id);
 
         if(!$cek){
-            $this->dosenakademikservice->insertDummyUpdateKelas(array('id_kelas'=>$kelas_id));
+            $this->penilaianrevisiservice->insertDummyUpdateKelas(array('id_kelas'=>$kelas_id));
         }
 
-        $kelas_mahasiswa = $this->dosenakademikservice->getNilaiMahasiswaUpdateUts($kelas_id);
+        $kelas_mahasiswa = $this->penilaianrevisiservice->getNilaiMahasiswaUpdateUts($kelas_id);
 
         $data['content'] = 'dosen/penilaian/V_update_input_penilaian_uts';
         $data['judul'] = 'Penilaian Mahasiswa';
@@ -143,15 +141,15 @@ class Update_nilai extends CI_Controller {
         $this->load->view('dosen/template/V_main', $data);
     }
     public function exis($kode_khs_detail) {
-        $cek = $this->dosenakademikservice->exisDummyUpdateNilai($kode_khs_detail);
+        $cek = $this->penilaianrevisiservice->exisDummyUpdateNilai($kode_khs_detail);
         return !empty($cek);
     }
     public function addOrUpdate($kode_khs_detail, array $data_add, array $data_update) {
-        return $this->dosenakademikservice->addOrUpdateDummyUpdateNilai($kode_khs_detail, $data_add, $data_update);
+        return $this->penilaianrevisiservice->addOrUpdateDummyUpdateNilai($kode_khs_detail, $data_add, $data_update);
     }
     public function uts($kode_khs_detail, $kode_krs_detail){
-        $km = $this->db->select('kelas_id')->where('kode_krs_detail', $kode_krs_detail)->limit(1)->get('kelas_mahasiswa')->row();
-        $kelas_id_cek = $km ? $km->kelas_id : $this->session->userdata('sess_kelas_id');
+        $kelas_id_db = $this->dosenakademikservice->getKelasIdByKrsDetail($kode_krs_detail);
+        $kelas_id_cek = $kelas_id_db ?: $this->session->userdata('sess_kelas_id');
         if (!$this->_authorize_kelas($kelas_id_cek, true)) return;
         $nilai_uts = $this->input->post('nilai_uts');
         $data_add = array(
@@ -167,9 +165,9 @@ class Update_nilai extends CI_Controller {
             $ubah = $this->addOrUpdate($kode_khs_detail, $data_add, $data_update);
         }
         $persentasi_nilai = $this->dosenakademikservice->getPersentasiNilai($this->session->userdata('sess_kelas_id'));
-        $nil = $this->dosenakademikservice->getDummyUpdateNilai($kode_khs_detail);
-        $nilai_akhir = ($nil->harian * $persentasi_nilai->nilai_harian / 100) + ($nil->uts * $persentasi_nilai->nilai_uts / 100) + ($nil->uas * $persentasi_nilai->nilai_uas / 100);
-        $this->dosenakademikservice->updateDummyUpdateNilaiNa($kode_khs_detail, $nilai_akhir);
+        $nil = $this->penilaianrevisiservice->getDummyUpdateNilai($kode_khs_detail);
+        $nilai_akhir = $nil ? $this->akademikcalculatorservice->hitungNilaiAkhir($nil->harian, $nil->uts, $nil->uas, $persentasi_nilai, null) : 0;
+        $this->penilaianrevisiservice->updateDummyUpdateNilaiNa($kode_khs_detail, $nilai_akhir);
         if ($ubah) {
             $res['status'] = 'true';
         } else {
@@ -178,11 +176,15 @@ class Update_nilai extends CI_Controller {
         echo json_encode($res);
     }
     public function selesai_uts($kelas_id) {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            redirect('dosen/update_nilai/nilai_mahasiswa_uts/'.$kelas_id);
+            return;
+        }
         if (!$this->_authorize_kelas($kelas_id)) return;
-        $query_dosen_kelas = $this->dosenakademikservice->getSelesaiUtsQueryDosenKelas($kelas_id);
-        $query_prodi = $this->dosenakademikservice->getSelesaiUtsQueryProdi($kelas_id);
-        
-        $this->dosenakademikservice->updateDummyKelasStatusUts($kelas_id);
+        $query_dosen_kelas = $this->penilaianrevisiservice->getSelesaiUtsQueryDosenKelas($kelas_id);
+        $query_prodi = $this->penilaianrevisiservice->getSelesaiUtsQueryProdi($kelas_id);
+
+        $this->penilaianrevisiservice->updateDummyKelasStatusUts($kelas_id);
         try {
             $message_text2 = "*SIAKAD UBG* - Nilai UTS " . $query_dosen_kelas['kdmk'] . " - " . $query_dosen_kelas['nama_matakuliah'] . " Kelas " . $query_dosen_kelas['nama_kelas'] . " Semester " . $query_dosen_kelas['semester'] . ", sudah selesai diinputkan oleh " . $query_dosen_kelas['nama_dosen'] . " selaku dosen pengampu dan menunggu validasi dari " . $query_prodi['nama_dosen'] . " selaku Ketua Program Studi " . $query_prodi['nama_program_studi'] . ", Kode Kelas *[" . $query_dosen_kelas['kelas_id'] . "]*";
             kirim_ke_telegram($query_prodi['chatid'], $message_text2);
@@ -192,35 +194,11 @@ class Update_nilai extends CI_Controller {
         }
         redirect('dosen/update_nilai/nilai_mahasiswa_uts/'.$kelas_id);
     }
-    
+
     // pesan uts
     public function pesan_uts($kelas_id, $user1, $user2) {
         if (!$this->_authorize_kelas($kelas_id)) return;
-        if ($user1 == 'dosen' && $user2 == 'prodi') {
-            $pesan = $this->dosenakademikservice->getUpdateCatatanRevisi($kelas_id, 'update_catatan_revisi', $user1, $user2);
-            $this->dosenakademikservice->updateCatatanRevisiDosenBatch($kelas_id, 'update_catatan_revisi');
-        } elseif ($user2 == 'dosen' && $user1 == 'prodi') {
-            $pesan = $this->dosenakademikservice->getUpdateCatatanRevisi($kelas_id, 'update_catatan_revisi', $user1, $user2);
-            $this->dosenakademikservice->updateCatatanRevisiProdiBatch($kelas_id, 'update_catatan_revisi');
-        } elseif ($user1 == 'dosen' && $user2 == 'dekan') {
-            $pesan = $this->dosenakademikservice->getUpdateCatatanRevisi($kelas_id, 'update_catatan_revisi', $user1, $user2);
-            $this->dosenakademikservice->updateCatatanRevisiDosenDekanBatch($kelas_id, 'update_catatan_revisi');
-        } elseif ($user2 == 'dosen' && $user1 == 'dekan') {
-            $pesan = $this->dosenakademikservice->getUpdateCatatanRevisi($kelas_id, 'update_catatan_revisi', $user1, $user2);
-            $this->dosenakademikservice->updateCatatanRevisiDekanBatch($kelas_id, 'update_catatan_revisi');
-        }
-
-        $dosen = $this->dosenakademikservice->getDosenPengampu($kelas_id);
-        $prodi = $this->dosenakademikservice->getKaprodiFromKelas($kelas_id);
-        $dekan = $this->dosenakademikservice->getDekanFromKelas($kelas_id);
-        $data = [
-            'pesan' => $pesan,
-            'param' => 'uts',
-            'target' => $user2,
-            'dosen' => $dosen ? $dosen->nama_dosen : '',
-            'prodi' => $prodi ? $prodi->nama_dosen : '',
-            'dekan' => $dekan ? $dekan->nama_dosen : '',
-        ];
+        $data = $this->penilaianrevisiservice->buildPesanRevisiData($kelas_id, $user1, $user2, 'update_catatan_revisi', 'uts', true);
 
         if ($user1 == 'dosen') {
             return $this->load->view("dosen/penilaian/V_update_catatan_revisi_dosen", $data);
@@ -234,58 +212,15 @@ class Update_nilai extends CI_Controller {
         if (!$this->_authorize_kelas($kelas_id, true)) return;
         $pesan = $this->input->post('pesan');
         if (!empty($pesan)) {
-            $tgl = $this->input->post('tgl');
-            if (empty($tgl)) {
-                $tgl = date('Y-m-d H:i:s');
-            }
-
-            $data = array();
-            if ($user1 == 'dosen') {
-                if ($user2 == 'prodi') {
-                    $data = array(
-                        'kelas_id' => $kelas_id,
-                        'kode_dosen' => 1,
-                        'kode_prodi' => 1,
-                        'param_dosen' => 1,
-                        'pesan_dosen' => $pesan,
-                        'tgl_dosen' => $tgl
-                    );
-                } else {
-                    $data = array(
-                        'kelas_id' => $kelas_id,
-                        'kode_dosen' => 1,
-                        'kode_dekan' => 1,
-                        'param_dosen' => 1,
-                        'pesan_dosen' => $pesan,
-                        'tgl_dosen' => $tgl
-                    );
-                }
-            } else if ($user1 == 'koprodi') {
-                $data = array(
-                    'kelas_id' => $kelas_id,
-                    'kode_dosen' => 1,
-                    'kode_prodi' => 1,
-                    'param_prodi' => 1,
-                    'pesan_prodi' => $pesan,
-                    'tgl_prodi' => $tgl
-                );
-            } else if ($user1 == 'dekan') {
-                $data = array(
-                    'kelas_id' => $kelas_id,
-                    'kode_dosen' => 1,
-                    'kode_dekan' => 1,
-                    'param_dekan' => 1,
-                    'pesan_dekan' => $pesan,
-                    'tgl_prodi' => $tgl
-                );
-            }
+            $tgl = $this->input->post('tgl') ?: date('Y-m-d H:i:s');
+            $data = $this->penilaianrevisiservice->buildPesanPayload($kelas_id, $user1, $user2, $pesan, $tgl);
 
             $resutl = false;
             if (!empty($data)) {
                 if ($param == 'uts') {
-                    $resutl = $this->dosenakademikservice->insertUpdateCatatanRevisi('update_catatan_revisi', $data);
+                    $resutl = $this->penilaianrevisiservice->insertUpdateCatatanRevisi('update_catatan_revisi', $data);
                 } else if ($param == 'uas') {
-                    $resutl = $this->dosenakademikservice->insertUpdateCatatanRevisi('update_catatan_revisi_uas', $data);
+                    $resutl = $this->penilaianrevisiservice->insertUpdateCatatanRevisi('update_catatan_revisi_uas', $data);
                 }
             }
 
@@ -296,11 +231,11 @@ class Update_nilai extends CI_Controller {
     public function uts_final($kelas_id) {
         if (!$this->_authorize_kelas($kelas_id)) return;
         $data_kelas = $this->dosenakademikservice->getKelasByIdWithUpdate($kelas_id);
-        $cek = $this->dosenakademikservice->checkDummyUpdateKelas($kelas_id);
+        $cek = $this->penilaianrevisiservice->checkDummyUpdateKelas($kelas_id);
         if (!$cek) {
-            $this->dosenakademikservice->insertDummyUpdateKelas(array('id_kelas' => $kelas_id));
+            $this->penilaianrevisiservice->insertDummyUpdateKelas(array('id_kelas' => $kelas_id));
         }
-        $kelas_mahasiswa = $this->dosenakademikservice->getNilaiMahasiswaUpdateUts($kelas_id);
+        $kelas_mahasiswa = $this->penilaianrevisiservice->getNilaiMahasiswaUpdateUts($kelas_id);
         $data['content'] = 'dosen/penilaian/V_update_input_penilaian_uts_final';
         $data['judul'] = 'Penilaian Mahasiswa';
         $data['a_update_penilaian'] = 'active';

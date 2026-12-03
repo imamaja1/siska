@@ -2,7 +2,7 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class institusi_model extends CI_Model {
+class Institusi_model extends CI_Model {
 
     private $table = 'institusi';
 

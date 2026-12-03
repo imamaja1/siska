@@ -69,6 +69,14 @@ class ApiService extends MY_Service {
         }
 
         $base_url = rtrim($token->api_url, '?&');
+        if (!$this->isSafeExternalUrl($base_url)) {
+            $this->logSync($token_id, $base_url, 'GET', 0, 'URL API tidak diizinkan (SSRF protection)', 0, 'failed', 'Blocked internal/invalid URL');
+            return [
+                'status' => false,
+                'message' => 'URL API tidak valid atau mengarah ke alamat internal yang diblokir.',
+                'total_data' => 0,
+            ];
+        }
         $insert_count = 0;
         $update_count = 0;
         $skip_count = 0;
@@ -85,12 +93,14 @@ class ApiService extends MY_Service {
             curl_setopt_array($ch, [
                 CURLOPT_URL => $url,
                 CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_FOLLOWLOCATION => false,
                 CURLOPT_HTTPHEADER => [
                     'Authorization: Bearer ' . $token->bearer_token,
                     'Accept: application/json',
                 ],
                 CURLOPT_TIMEOUT => 60,
                 CURLOPT_SSL_VERIFYPEER => true,
+                CURLOPT_SSL_VERIFYHOST => 2,
             ]);
 
             $response = curl_exec($ch);
@@ -247,6 +257,39 @@ class ApiService extends MY_Service {
 
     // ─── Per-Page Sync Methods ───────────────────────────────────────
 
+    public function isSafeExternalUrl($url)
+    {
+        $url = trim((string) $url);
+        if (!filter_var($url, FILTER_VALIDATE_URL)) {
+            return false;
+        }
+        $parts = parse_url($url);
+        if (!$parts || empty($parts['scheme']) || empty($parts['host'])) {
+            return false;
+        }
+        $scheme = strtolower($parts['scheme']);
+        if (!in_array($scheme, ['http', 'https'], true)) {
+            return false;
+        }
+        $host = strtolower(trim($parts['host'], '[]'));
+        if ($host === 'localhost' || preg_match('/\.(localhost|local|internal|arpa)$/i', $host)) {
+            return false;
+        }
+        if (filter_var($host, FILTER_VALIDATE_IP)) {
+            return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
+        }
+        $ips = @gethostbynamel($host);
+        if (!is_array($ips) || count($ips) === 0) {
+            return false;
+        }
+        foreach ($ips as $ip) {
+            if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private function buildPageUrl($api_url, $page)
     {
         $base_url = rtrim($api_url, '?&');
@@ -256,16 +299,21 @@ class ApiService extends MY_Service {
 
     private function fetchApi($url, $bearer_token)
     {
+        if (!$this->isSafeExternalUrl($url)) {
+            return ['success' => false, 'error' => 'URL API tidak valid atau diblokir oleh kebijakan keamanan.', 'http_code' => 0];
+        }
         $ch = curl_init();
         curl_setopt_array($ch, [
             CURLOPT_URL => $url,
             CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_HTTPHEADER => [
                 'Authorization: Bearer ' . $bearer_token,
                 'Accept: application/json',
             ],
             CURLOPT_TIMEOUT => 60,
             CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
         ]);
 
         $response = curl_exec($ch);

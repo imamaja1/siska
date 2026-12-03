@@ -1,7 +1,7 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Khs extends CI_Controller
+class Khs extends Mahasiswa_Controller
 {
 
     public function __construct()
@@ -19,9 +19,7 @@ class Khs extends CI_Controller
                 'kuisioner/kuisioner_model',
         ));
         $this->load->service('MahasiswaService');
-        if ($this->session->userdata('status') !== 'login_mahasiswa') {
-            redirect('mahasiswa/Login_mahasiswa');
-        }
+        $this->load->service('AkademikCalculatorService');
 
         if ($this->semester_saat_ini() == 1) {
             $this->session->set_flashdata('info', '<div class="callout callout-info">
@@ -55,7 +53,7 @@ class Khs extends CI_Controller
 
             redirect('home/Access_denied');
         }
-  		
+
     }
     function index($semester = null)
     {
@@ -91,7 +89,7 @@ class Khs extends CI_Controller
             $khs['total_bobot'] = 0;
             $i = 0;
             foreach ($data_krs as $row) {
-                $khs['krs'] = $row->kode_krs; 
+                $khs['krs'] = $row->kode_krs;
                 $khs['nim'] = $row->nim;
                 $khs['nama_mahasiswa'] = $row->nama_mahasiswa;
                 $khs['tahun_akademik'] = $this->m_tahun_akademik->get_byid($row->kode_tahun_akademik);
@@ -100,14 +98,11 @@ class Khs extends CI_Controller
                 $khs['data_nilai'][$i]['kode_matakuliah'] = $row->kode_matakuliah;
                 $khs['data_nilai'][$i]['nama_matakuliah'] = $row->nama_matakuliah;
                 $khs['data_nilai'][$i]['sks'] = $row->sks;
-                $nilai_akhir = $row->nilai_akhir * 1;
-                foreach ($data_penilaian as $key) {
-                    if (($key['nilai_minimum'] <= $nilai_akhir) && ($nilai_akhir <= $key['nilai_maksimum'])) {
-                        $khs['data_nilai'][$i]['grade'] = $key['grade'];
-                        $khs['data_nilai'][$i]['sksn'] = $key['bobot_nilai'] * $row->sks;
-                    }
-                }
-                $khs['sksn'] = $khs['sksn'] + $khs['data_nilai'][$i]['sks'];
+                $calc = $this->akademikcalculatorservice->hitungSksn($row->nilai_akhir, $row->sks, (array) $data_penilaian, '-', true);
+                $khs['data_nilai'][$i]['grade'] = $calc['grade'];
+                $khs['data_nilai'][$i]['sksn'] = $calc['sksn'];
+                $khs['total_sks'] += $khs['data_nilai'][$i]['sks'];
+                $khs['sksn'] = $khs['sksn'] + $khs['data_nilai'][$i]['sksn'];
                 $khs['nama_jenjang'] = $this->Jenjang_model->get_nama_bykode($kode_jenjang);
                 $khs['nama_jurusan'] = $this->Kode_jurusan_model->get_nama_bykode($kode_jurusan);
                 $khs['kaprodi'] = $this->Ketua_jurusan_model->get_kaprodi($kode_program_studi);
@@ -118,35 +113,19 @@ class Khs extends CI_Controller
         } else {
             $khs = [];
         }
-        $data['conten'] = "mahasiswa/V_Khs";
+        $data['content'] = "mahasiswa/V_Khs";
         $data['data'] = $khs;
         $data['prodi'] = $this->Nama_jurusan_model->get_prodi_by_nim($nim);
         $dosen_wali = $this->Perwalian_model->get_perwalian_by_nim($nim);
         $data['dosen_wali'] = !empty($dosen_wali) && is_object($dosen_wali) ? $dosen_wali->nama_dosen : '-';
         $data['hide_page_header'] = true;
-        // echo json_encode($khs);break;
+
         $this->load->view("mahasiswa/template/V_main", $data);
     }
 
     function semester_saat_ini()
     {
-        $nim = $this->session->userdata('nim');
-        $tahun_angkatan = substr($nim, 0, 2);
-        $tahun = $this->m_tahun_akademik->get_semester();
-        $sem = $tahun->semester;
-        $tahun_akademik = $tahun->tahun_akademik;
-        $kode_tahun_akademik = $tahun->kode_tahun_akademik;
-
-        if ($sem == 0) {
-
-            $semester = ($tahun_akademik - $tahun_angkatan) * 2 + 2;
-        } else {
-            $semester = ($tahun_akademik - $tahun_angkatan) * 2 + 1;
-        }
-		if (semester_masuk_genap($nim)) {
-            return $semester - 1;
-        }
-        return $semester;
+        return $this->akademikcalculatorservice->hitungSemesterAktif($this->session->userdata('nim'));
     }
 
     public function cek_kuisioner()
@@ -155,13 +134,13 @@ class Khs extends CI_Controller
         $nim = $this->session->userdata('nim');
         $status_kuisioner = $this->kuisioner_model->get_setting();
         $cek_pengisian = $this->kuisioner_model->get_matakuliah_kuisioner($nim, $kode_tahun_akademik);
-//        $cek_pengisian = $this->kuisioner_model->get_matakuliah_kuisioner($nim);
+
         $axis = $this->kuisioner_model->layanan_axis($nim);
         if ($status_kuisioner == 'A' && !$this->mahasiswaservice->isMahasiswaBaru($nim)) {
 //            sementara
-       //if ($status_kuisioner == 'A') {
+
             if (count($cek_pengisian) > 0 || !$axis){
-//            if (count($cek_pengisian) > 0) {
+
                 $this->session->set_flashdata('info',
                         '<div class="callout callout-info">
                     <h4><i class="fa fa-info-circle"></i> Information!</h4>
@@ -181,56 +160,41 @@ class Khs extends CI_Controller
         if (!$get_semester) { redirect('home/access_denied'); }
       	$ta = $this->mahasiswaservice->getTahunAkademikById($get_semester->kode_tahun_akademik);
         if (!$ta) { redirect('home/access_denied'); }
-//        $semester = $this->session->userdata('input_semester');
+
         $semester = $get_semester->semester;
-//        $kode_nama_kurikulum = kode_nama_kurikulum($nim);
-//        $kode_program_studi = $this->Nama_jurusan_model->get_id($kode_jurusan, $kode_jenjang);
+
         $program_studi = get_kode_prodi($nim);
         if (!$program_studi) { redirect('home/access_denied'); }
-//        $data_penilaian = $this->Khs_model->kurikulum_penilaian($angkatan, $kode_program_studi);
+
         $data_krs = $this->Khs_model->khs($kode_krs);
         $data_penilaian = data_penilaian($nim, $semester);
-//        if (stup_grade($kode_kurikulum_angkatan, $semester))
-//        {
-//            $data_penilaian = stup_grade($kode_kurikulum_angkatan, $semester);
-//        }else{
-//            $data_penilaian = sistem_penilaian($nim);
-//        }
+
         $khs['sksn'] = 0;
         $khs['total_sks'] = 0;
         $khs['total_bobot'] = 0;
         $khs['kaprodi'] = null;
         $khs['maksimum_sks'] = 0;
-      
+
        	$khs['nim'] = $nim;
         $khs['nama_mahasiswa'] = $this->mahasiswaservice->getNamaMahasiswa($nim);
         $khs['tahun_akademik'] = $ta->tahun_akademik;
         $khs['semester'] = $semester;
-      
+
         $i = 0;
         foreach ($data_krs as $row) {
             $khs['nim'] = $nim;
-            //$khs['nama_mahasiswa'] = $row->nama_mahasiswa;
-            //$khs['tahun_akademik'] = $this->m_tahun_akademik->get_byid($row->kode_tahun_akademik);
-            //$khs['semester'] = $row->semester;
-          	//$khs['tahun_akademik'] = $ta->tahun_akademik;
-            //$khs['semester'] = $semester;
+
             $khs['kurikulum'] = nama_kurikulum_nama($nim);
             $khs['data_nilai'][$i]['kode_matakuliah'] = $row->kode_matakuliah;
             $khs['data_nilai'][$i]['nama_matakuliah'] = $row->nama_matakuliah;
             $khs['data_nilai'][$i]['sks'] = $row->sks;
             $khs['data_nilai'][$i]['tb'] = $row->tidak_berhak;
-//            $nilai_akhir = ($row->nilai_harian * 20 / 100) + ($row->nilai_uts * 30 / 100) + ($row->nilai_uas * 50 / 100);
-            $nilai_akhir = $row->nilai_akhir * 1;
-            foreach ($data_penilaian as $key) {
-                if (($key['nilai_minimum'] <= $nilai_akhir) && ($nilai_akhir <= $key['nilai_maksimum'])) {
-                    $khs['data_nilai'][$i]['grade'] = $key['grade'];
-                    $khs['data_nilai'][$i]['sksn'] = $key['bobot_nilai'] * $row->sks;
-                }
-            }
-            $khs['sksn'] = $khs['sksn'] + $khs['data_nilai'][$i]['sks'];
-//            $khs['nama_jenjang'] = $this->Jenjang_model->get_nama_bykode($kode_jenjang);
-//            $khs['nama_jurusan'] = $this->Kode_jurusan_model->get_nama_bykode($kode_jurusan);
+            $calc = $this->akademikcalculatorservice->hitungSksn($row->nilai_akhir, $row->sks, (array) $data_penilaian, '-', true);
+            $khs['data_nilai'][$i]['grade'] = $calc['grade'];
+            $khs['data_nilai'][$i]['sksn'] = $calc['sksn'];
+            $khs['total_sks'] += $khs['data_nilai'][$i]['sks'];
+            $khs['sksn'] = $khs['sksn'] + $khs['data_nilai'][$i]['sksn'];
+
             $khs['kaprodi'] = $this->Ketua_jurusan_model->get_kaprodi($program_studi->kode_program_studi);
             $khs['maksimum_sks'] = $this->maksimum_sks($nim, $row->kode_tahun_akademik, $program_studi->kode_program_studi);
 
@@ -241,7 +205,7 @@ class Khs extends CI_Controller
         $data['prodi'] = $program_studi;
         $khsssssss = $this->mahasiswaservice->getDosenByNik($nik);
         $data['signature'] = $khsssssss ? $khsssssss->signature : null;
-        // $this->load->view('akademik/cetak_khs', $data);
+
         $namafile = $nim . "-KHS.pdf";
         $this->load->library('pdf');
         $this->pdf->reinitialize(['mode' => 'win-1252', 'format' => 'Folio', 'margin_left' => 15, 'margin_right' => 15, 'margin_top' => 38, 'margin_bottom' => 20, 'margin_header' => 5, 'margin_footer' => 5]);
@@ -253,92 +217,16 @@ class Khs extends CI_Controller
         $mpdf->Output($namafile, "D");
     }
     public function maksimum_sks($nim, $tahun_akademik, $kode_program_studi) {
-//        $kode_jenjang = substr($nim, 4, 1);
-//        $kode_jurusan = substr($nim, 2, 2);
-//        $angkatan = substr($nim, 0, 2);
+
         $kode_krs = $this->Krs_model->get_kode_krs($nim, $tahun_akademik);
-//        $semester = $this->session->userdata('input_semester');
+
         $get_semester = $this->mahasiswaservice->getSemesterByKodeKrs($kode_krs);
         if (!$get_semester) { redirect('home/access_denied'); }
-        $ta = $this->mahasiswaservice->getTahunAkademikById($get_semester->kode_tahun_akademik);
-//        $semester = $this->session->userdata('input_semester');
-        $semester = $get_semester->semester;
-//        $kode_nama_kurikulum = kode_nama_kurikulum($nim);
-//        $kode_kurikulum_angkatan = nama_kurikulum($nim)->kode_kurikulum_angkatan;
 
-        //Generate
-//        $data_penilaian = $this->Khs_model->kurikulum_penilaian($angkatan, $kode_program_studi);
-        $data_penilaian = data_penilaian($nim, $semester);
-//        if (stup_grade($kode_kurikulum_angkatan, $semester))
-//        {
-//            $data_penilaian = stup_grade($kode_kurikulum_angkatan, $semester);
-//        }else{
-//            $data_penilaian = sistem_penilaian($nim);
-//        }
+        $data_penilaian = data_penilaian($nim, $get_semester->semester);
         $data_krs = $this->Khs_model->khs($kode_krs);
-
-
-
-        $khs['sksn'] = 0;
-        $khs['total_sks'] = 0;
-        $khs['total_bobot'] = 0;
-        $sksn = 0;
-        $sks = 0;
-        $i = 0;
-        foreach ($data_krs as $row) {
-            $khs['nim'] = $row->nim;
-            $khs['nama_mahasiswa'] = $row->nama_mahasiswa;
-            $khs['tahun_akademik'] = $this->m_tahun_akademik->get_byid($row->kode_tahun_akademik);
-            $khs['semester'] = $row->semester;
-            $khs['kurikulum'] = nama_kurikulum_nama($nim);
-            $khs['data_nilai'][$i]['kode_matakuliah'] = $row->kode_matakuliah;
-            $khs['data_nilai'][$i]['nama_matakuliah'] = $row->nama_matakuliah;
-            $khs['data_nilai'][$i]['sks'] = $row->sks;
-//            $nilai_akhir = ($row->nilai_harian * 20 / 100) + ($row->nilai_uts * 30 / 100) + ($row->nilai_uas * 50 / 100);
-            $nilai_akhir = $row->nilai_akhir * 1;
-            foreach ($data_penilaian as $key) {
-                if (($key['nilai_minimum'] <= $nilai_akhir) && ($nilai_akhir <= $key['nilai_maksimum'])) {
-                    $khs['data_nilai'][$i]['grade'] = $key['grade'];
-                    $khs['data_nilai'][$i]['sksn'] = $key['bobot_nilai'] * $row->sks;
-                }
-            }
-            $sksn = $sksn + $khs['data_nilai'][$i]['sksn'];
-            $sks = $sks + $khs['data_nilai'][$i]['sks'];
-            $khs['sksn'] = $khs['sksn'] + $khs['data_nilai'][$i]['sks'];
-//            $khs['nama_jenjang'] = $this->Jenjang_model->get_nama_bykode($kode_jenjang);
-//            $khs['nama_jurusan'] = $this->Kode_jurusan_model->get_nama_bykode($kode_jurusan);
-//            $khs['kaprodi'] = $this->Ketua_jurusan_model->get_kaprodi($kode_program_studi);
-
-            $i++;
-        }
-        if ($sks == 0) {
-            $ipk_semester_lalu = 0;
-        } else {
-            $ipk_semester_lalu = $sksn / $sks;
-        }
-        if ($ipk_semester_lalu >= 3.5) {
-            $jumlah_maksimum_sks = 24;
-        } elseif ($ipk_semester_lalu >= 3.25) {
-            $jumlah_maksimum_sks = 23;
-        } elseif ($ipk_semester_lalu >= 3) {
-            $jumlah_maksimum_sks = 22;
-        } elseif ($ipk_semester_lalu >= 2.75) {
-            $jumlah_maksimum_sks = 21;
-        } elseif ($ipk_semester_lalu >= 2.5) {
-            $jumlah_maksimum_sks = 20;
-        } elseif ($ipk_semester_lalu >= 2.25) {
-            $jumlah_maksimum_sks = 19;
-        } elseif ($ipk_semester_lalu >= 2) {
-            $jumlah_maksimum_sks = 18;
-        } elseif ($ipk_semester_lalu >= 1.75) {
-            $jumlah_maksimum_sks = 16;
-        } elseif ($ipk_semester_lalu >= 1.5) {
-            $jumlah_maksimum_sks = 14;
-        } else {
-            $jumlah_maksimum_sks = 12;
-        }
-
-        return $jumlah_maksimum_sks;
+        $ips = $this->akademikcalculatorservice->hitungIpsDariDataKrs((array) $data_krs, (array) $data_penilaian, true);
+        return $this->akademikcalculatorservice->getBebanSksDariIps($ips);
     }
     public function print_view($kode_krs, $nim) {
         if ($nim != $this->session->userdata('nim')) {
@@ -361,33 +249,26 @@ class Khs extends CI_Controller
         $khs['total_bobot'] = 0;
         $khs['kaprodi'] = null;
         $khs['maksimum_sks'] = 0;
-      
+
        	$khs['nim'] = $nim;
         $khs['nama_mahasiswa'] = $this->mahasiswaservice->getNamaMahasiswa($nim);
         $khs['tahun_akademik'] = $ta->tahun_akademik;
         $khs['semester'] = $semester;
-      
+
         $i = 0;
         foreach ($data_krs as $row) {
             $khs['nim'] = $nim;
-            //$khs['nama_mahasiswa'] = $row->nama_mahasiswa;
-            //$khs['tahun_akademik'] = $this->m_tahun_akademik->get_byid($row->kode_tahun_akademik);
-            //$khs['semester'] = $row->semester;
-          	//$khs['tahun_akademik'] = $ta->tahun_akademik;
-            //$khs['semester'] = $semester;
+
             $khs['kurikulum'] = nama_kurikulum_nama($nim);
             $khs['data_nilai'][$i]['kode_matakuliah'] = $row->kode_matakuliah;
             $khs['data_nilai'][$i]['nama_matakuliah'] = $row->nama_matakuliah;
             $khs['data_nilai'][$i]['sks'] = $row->sks;
             $khs['data_nilai'][$i]['tb'] = $row->tidak_berhak;
-            $nilai_akhir = $row->nilai_akhir * 1;
-            foreach ($data_penilaian as $key) {
-                if (($key['nilai_minimum'] <= $nilai_akhir) && ($nilai_akhir <= $key['nilai_maksimum'])) {
-                    $khs['data_nilai'][$i]['grade'] = $key['grade'];
-                    $khs['data_nilai'][$i]['sksn'] = $key['bobot_nilai'] * $row->sks;
-                }
-            }
-            $khs['sksn'] = $khs['sksn'] + $khs['data_nilai'][$i]['sks'];
+            $calc = $this->akademikcalculatorservice->hitungSksn($row->nilai_akhir, $row->sks, (array) $data_penilaian, '-', true);
+            $khs['data_nilai'][$i]['grade'] = $calc['grade'];
+            $khs['data_nilai'][$i]['sksn'] = $calc['sksn'];
+            $khs['total_sks'] += $khs['data_nilai'][$i]['sks'];
+            $khs['sksn'] = $khs['sksn'] + $khs['data_nilai'][$i]['sksn'];
             $khs['kaprodi'] = $this->Ketua_jurusan_model->get_kaprodi($program_studi->kode_program_studi);
             $khs['maksimum_sks'] = $this->maksimum_sks($nim, $row->kode_tahun_akademik, $program_studi->kode_program_studi);
 

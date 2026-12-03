@@ -1,6 +1,6 @@
 <?php
 
-class Update_penilaian extends CI_Controller {
+class Update_penilaian extends Dekan_Controller {
 
     public function __construct() {
         parent::__construct();
@@ -13,14 +13,21 @@ class Update_penilaian extends CI_Controller {
             'akademik/Nilai_model'
         ));
         $this->load->service('DekanService');
-        if (!$this->session->userdata('alamat_email')) {
-            redirect('login/dosen');
-        }
 
-        if (!isDekan($this->session->userdata('kode_dosen'))) {
-            redirect('denied');
-        }
         $this->load->library('pagination');
+    }
+
+    private function _authorize_kelas($kelas_id, $is_json = false) {
+        if ($this->dekanservice->canAccessKelas($this->session->userdata('kode_dosen'), $kelas_id, 'kelas')) {
+            return true;
+        }
+        if ($is_json) {
+            $this->output->set_status_header(403);
+            echo json_encode(array('status' => false, 'msg' => 'Akses ditolak untuk kelas ini.'));
+            return false;
+        }
+        show_error('Anda tidak memiliki wewenang untuk mengakses kelas ini.', 403);
+        return false;
     }
 
     public function index() {
@@ -64,9 +71,11 @@ class Update_penilaian extends CI_Controller {
         $kelas = $this->dekanservice->get_kelas_update_uas_dekan($kode_prodi, $kode_tahun_akademik);
 
         $data['kelas'] = $kelas;
+        $this->load->view('dosen/dekan/V_kelas_uas', $data);
     }
 
     public function data_mahasiswa_uts($kelas_id) {
+        if (!$this->_authorize_kelas($kelas_id)) return;
         $kelas_mahasiswa = $this->dekanservice->get_mahasiswa_update_uts_dekan($kelas_id);
 
         $data_kelas = $this->dekanservice->get_kelas_update_detail_dekan($kelas_id);
@@ -80,6 +89,7 @@ class Update_penilaian extends CI_Controller {
     }
 
     public function data_mahasiswa_uas($kelas_id) {
+        if (!$this->_authorize_kelas($kelas_id)) return;
         $kelas_mahasiswa = $this->dekanservice->get_mahasiswa_uas_dekan($kelas_id);
         $data_kelas = $this->dekanservice->get_data_kelas_dekan($kelas_id);
         if (!$data_kelas) {
@@ -92,11 +102,12 @@ class Update_penilaian extends CI_Controller {
     }
 
     public function revisi_uas() {
-        $note = htmlspecialchars($this->input->post('catatan_prodi'));
-        $kelas_id = htmlspecialchars($this->input->post('kelas_id'));
+        $note = htmlspecialchars((string) $this->input->post('catatan_prodi'));
+        $kelas_id = htmlspecialchars((string) $this->input->post('kelas_id'));
+        if (!$this->_authorize_kelas($kelas_id)) return;
         
-        $this->dekanservice->update('kelas', array('catatan_dekan' => $note, 'status_nilai' => 'R', 'validasi_dekan' => 'R', 'validasi_nilai' => 'R'), array('kelas_id' => $kelas_id));
-        $this->dekanservice->insert('kelas_validasi', ['kelas_id' => $kelas_id, 'isian' => 'R', 'validasi_dekan' => 'R', 'validasi_prodi' => 'R']);
+        $this->dekanservice->update_kelas(array('kelas_id' => $kelas_id), array('catatan_dekan' => $note, 'status_nilai' => 'R', 'validasi_dekan' => 'R', 'validasi_nilai' => 'R'));
+        $this->dekanservice->insert_kelas_validasi(['kelas_id' => $kelas_id, 'isian' => 'R', 'validasi_dekan' => 'R', 'validasi_prodi' => 'R']);
 
         $query_dosen_kelas = $this->dekanservice->get_query_dosen_kelas_dekan($kelas_id);
         
@@ -115,15 +126,16 @@ class Update_penilaian extends CI_Controller {
                             'kode_dekan' => 1,
                             'tgl_dekan' => date_create('now', timezone_open('Asia/Singapore'))->format('Y-m-d H:i:s'));
 
-        $this->dekanservice->insert('catatan_revisi_uas',$massage1);
+        $this->dekanservice->insert_catatan_revisi_uas($massage1);
         return redirect(safe_referer(site_url('dosen')));
     }
 
     public function revisi_uts() {
-        $note = htmlspecialchars($this->input->post('catatan_prodi'));
-        $kelas_id = htmlspecialchars($this->input->post('kelas_id'));
+        $note = htmlspecialchars((string) $this->input->post('catatan_prodi'));
+        $kelas_id = htmlspecialchars((string) $this->input->post('kelas_id'));
+        if (!$this->_authorize_kelas($kelas_id)) return;
         
-        $this->dekanservice->update('dummy_update_kelas', array('status_uts_dosen' => 'R', 'status_uts_prodi' => 'R', 'status_uts_dekan' => 'R'), array('id_kelas' => $kelas_id));
+        $this->dekanservice->update_dummy_update_kelas(array('id_kelas' => $kelas_id), array('status_uts_dosen' => 'R', 'status_uts_prodi' => 'R', 'status_uts_dekan' => 'R'));
         
         $query_dosen_kelas = $this->dekanservice->get_query_dosen_kelas_dekan($kelas_id);
         
@@ -135,6 +147,12 @@ class Update_penilaian extends CI_Controller {
     }
 
     public function validasi_uts($kelas_id) {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            echo json_encode(array('status' => false));
+            return;
+        }
+        if (!$this->_authorize_kelas($kelas_id, true)) return;
         $nilai = $this->dekanservice->get_dummy_nilai_update_uts($kelas_id);
 
         foreach ($nilai as $row) {
@@ -150,7 +168,7 @@ class Update_penilaian extends CI_Controller {
             }
         }
 
-        $this->dekanservice->update('dummy_update_kelas', array('status_uts_dekan' => 'T'), array('id_kelas' => $kelas_id));
+        $this->dekanservice->update_dummy_update_kelas(array('id_kelas' => $kelas_id), array('status_uts_dekan' => 'T'));
 
         $query_dosen_kelas = $this->dekanservice->get_query_dosen_kelas_dekan($kelas_id);
 
@@ -166,11 +184,17 @@ class Update_penilaian extends CI_Controller {
                             'kode_dekan' => 1,
                             'tgl_dekan' => date_create('now', timezone_open('Asia/Singapore'))->format('Y-m-d H:i:s'));
        
-        $resss = $this->dekanservice->insert('catatan_revisi',$massage1);
+        $resss = $this->dekanservice->insert_catatan_revisi($massage1);
         echo json_encode(array('status' => (bool) $resss));
     }
 
     public function validasi_uas($kelas_id) {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            echo json_encode(array('status' => false));
+            return;
+        }
+        if (!$this->_authorize_kelas($kelas_id, true)) return;
         $nilai = $this->dekanservice->get_dummy_nilai_uas($kelas_id);
         foreach ($nilai as $row) {
             $data_nilai = array(
@@ -186,8 +210,8 @@ class Update_penilaian extends CI_Controller {
                 $res['st'][] = false;
             }
         }
-        $this->dekanservice->update('kelas', array('validasi_dekan' => 'T'), array('kelas_id' => $kelas_id));
-        $this->dekanservice->insert('kelas_validasi', ['kelas_id' => $kelas_id, 'isian' => 'T', 'validasi_prodi' => 'T', 'validasi_dekan' => 'T']);
+        $this->dekanservice->update_kelas(array('kelas_id' => $kelas_id), array('validasi_dekan' => 'T'));
+        $this->dekanservice->insert_kelas_validasi(['kelas_id' => $kelas_id, 'isian' => 'T', 'validasi_prodi' => 'T', 'validasi_dekan' => 'T']);
 
         $query_dosen_kelas = $this->dekanservice->get_query_dosen_kelas_dekan($kelas_id);
 
@@ -203,7 +227,7 @@ class Update_penilaian extends CI_Controller {
                             'kode_dekan' => 1,
                             'tgl_dekan' => date_create('now', timezone_open('Asia/Singapore'))->format('Y-m-d H:i:s'));
        
-        $resss = $this->dekanservice->insert('catatan_revisi_uas',$massage1);
+        $resss = $this->dekanservice->insert_catatan_revisi_uas($massage1);
         echo json_encode(array('status' => (bool) $resss));
     }
 

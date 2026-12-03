@@ -2,7 +2,7 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Kelas extends CI_Controller {
+class Kelas extends Admin_Controller {
 
     function __construct() {
         parent::__construct();
@@ -15,20 +15,9 @@ class Kelas extends CI_Controller {
             'jurusan/kurikulum/m_matakuliah',
         ));
         $this->load->service('KuisionerService');
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        } else {
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
     public function index() {
-//        $data_mahasiswa = $this->krs_model->get_mahasiswa_by_mk();
 
         $data['content'] = 'admin/kelas/V_kelas';
         $data['judul'] = 'Kuisioner';
@@ -51,8 +40,7 @@ class Kelas extends CI_Controller {
 
     public function filter() {
         $kode_program_studi = $this->input->post('kode_program_studi');
-//        $semester = $this->input->post('semester');
-//        $kode_matakuliah = $this->input->post('kode_matakuliah');
+
         $id_matakuliah = $this->input->post('id_matakuliah');
 
         $data_sess = array(
@@ -81,23 +69,22 @@ class Kelas extends CI_Controller {
     }
 
     public function generate_kelas($kode_program_studi, $id_matakuliah, $kode_tahun_akademik) {
-//    $kode_tahun_akademik = $this->m_tahun_akademik->get_aktif();
-//    $kode_tahun_akademik = $kode_tahun_akademik;
-//        $kode_program_studi = $this->session->userdata('kode_program_studi_sess');
-//        $id_matakuliah = $this->session->userdata('id_matakuliah_sess');
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            return;
+        }
+
         $matakuliah_kelas = $this->kelas_model->get_matakuliah_kelas($kode_tahun_akademik, $kode_program_studi, $id_matakuliah);
         $nama_kelas = $this->kelas_model->get_nama_kelas();
 
         if (count($matakuliah_kelas) > 0) {
             $j = 0;
-//            foreach ($matakuliah_kelas as $makul)
-//            {
+
             $jumlah_mahasiswa = $this->nama_jurusan_model->get_jumlah_mahasiswa_by_kode_prodi($kode_program_studi, $id_matakuliah);
 
             if ($jumlah_mahasiswa <= 50) {
                 $data_mahasiswa = $this->nama_jurusan_model->get_mahasiswa_by_kode_prodi($kode_program_studi, $id_matakuliah);
-//                    print_r($data_mahasiswa);
-//                    die();
+
                 $i = 0;
                 $data_kelas = array(
                     'nama_kelas_id' => $nama_kelas[0]['nama_kelas_id'],
@@ -146,7 +133,7 @@ class Kelas extends CI_Controller {
                 }
             }
             $j++;
-//            }
+
         } else {
             $data = 'Data tidak ditemukan';
         }
@@ -227,29 +214,28 @@ class Kelas extends CI_Controller {
             }
         }
         echo json_encode(array('status' => 1));
-//    $this->session->set_flashdata('info',
-//            '<script>swal("Success", "Data berhasil diubah", "success");</script>'
-//    );
-//
-//    redirect(site_url('admin/kuisioner/kelas/hasil_filter'));
     }
 
-    public function autocomplate() {
+    public function autocomplete() {
         $keyword = $this->input->post('keyword');
         $id_matakuliah = $this->input->post('id_matakuliah');
         $kode_tahun_akademik = $this->input->post('kode_tahun_akademik');
-        $result = $this->kelas_model->autocomplate($keyword, $id_matakuliah, $kode_tahun_akademik);
+        $result = $this->kelas_model->autocomplete($keyword, $id_matakuliah, $kode_tahun_akademik);
         if ($keyword != '') {
             if (!empty($result)) {
                 echo '<ul id="nim-list" class="list-group">';
                 foreach ($result as $nim) {
-                    echo '<li onClick="selectNim(' . e($nim->nim) . ',' . e($nim->kode_krs_detail) . ')" class="list-group-item">' . e($nim->nim) . ' - ' . e($nim->nama_mahasiswa) . '</li>';
+                    echo '<li onClick="selectNim(' . e(json_encode($nim->nim)) . ',' . e(json_encode($nim->kode_krs_detail)) . ')" class="list-group-item">' . e($nim->nim) . ' - ' . e($nim->nama_mahasiswa) . '</li>';
                 }
                 echo '</ul>';
             } else {
                 echo "Data tidak ditemukan";
             }
         }
+    }
+
+    public function autocomplate() {
+        $this->autocomplete();
     }
 
     public function hapus($kelas_mahasiswa_id) {
@@ -343,7 +329,7 @@ class Kelas extends CI_Controller {
     }
 
     public function get_nama_kelas($kode_program_studi, $id_matakuliah, $kode_tahun_akademik) {
-//    $kode_tahun_akademik = $this->m_tahun_akademik->get_aktif();
+
         $kode_tahun_akademik = $kode_tahun_akademik;
         $data_sess = array(
             'kode_program_studi_sess' => $kode_program_studi,
@@ -357,7 +343,7 @@ class Kelas extends CI_Controller {
         $data['nama_kelas'] = $this->kelas_model->get_kelas_combobox($kode_tahun_akademik, $kode_program_studi, $id_matakuliah);
         $data['matakuliah'] = $this->kelas_model->get_matakuliah_combobox($kode_tahun_akademik, $kode_program_studi, $id_matakuliah);
         $this->load->view('admin/kelas/partial/V_nama_kelas', $data);
-//      $this->load->view('admin/template/V_main', $data);
+
     }
 
     public function pengampu($kelas_id) {
@@ -367,7 +353,7 @@ class Kelas extends CI_Controller {
     }
 
     public function simpan_pengampu($kelas_id) {
-//    $kelas_id = $this->input->post('kelas_id');
+
         $kode_dosen = $this->input->post('kode_dosen');
 
         if (is_array($kode_dosen)) {
@@ -408,8 +394,7 @@ class Kelas extends CI_Controller {
     }
 
     public function tidak_kelas($matakuliah_id, $kode_tahun_akademik) {
-//      $kode_tahun_akademik = tahun_akademik()->kode_tahun_akademik;
-//      $kode_tahun_akademik = $kode_tahun_akademik;
+
         $sub = $this->kuisionerservice->getKrsDetailByMatakuliah($kode_tahun_akademik, $matakuliah_id);
         $kode_krs_detail = [];
         foreach ($sub as $row) {
@@ -457,7 +442,11 @@ class Kelas extends CI_Controller {
         }
     }
 
-    public function generit_aktivasi($tahun_akademik) {
+    public function generate_aktivasi($tahun_akademik) {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            return;
+        }
         $waktu = date('Y-m-d 00:00:00');
         $input = array(
             'kode_tahun_akademik' => $tahun_akademik,
@@ -474,6 +463,10 @@ class Kelas extends CI_Controller {
             'kode_tahun_akademik' => $tahun_akademik
         );
         $this->load->view('admin/kelas/aktivasi_nilai/V_aktivasi', $data);
+    }
+
+    public function generit_aktivasi($tahun_akademik) {
+        $this->generate_aktivasi($tahun_akademik);
     }
 
     public function update_aktivasi_uts($tahun_akademik) {
@@ -493,7 +486,7 @@ class Kelas extends CI_Controller {
             $data_update = array(
                 'param_uts' => "",
             );
-            
+
             $where_in = array('F','R');
             $this->kuisionerservice->updateKelasByWhereIn('status_nilai_uts', $where_in, $tahun_akademik, $data_update);
         }
@@ -516,13 +509,11 @@ class Kelas extends CI_Controller {
             $data_update = array(
                 'param_uas' => "",
             );
-            
+
             $where_in = array('F','R');
             $this->kuisionerservice->updateKelasByWhereIn('status_nilai_uas', $where_in, $tahun_akademik, $data_update);
         }
 
     }
-
-
 
 }

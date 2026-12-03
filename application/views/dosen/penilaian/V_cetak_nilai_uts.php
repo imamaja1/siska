@@ -27,37 +27,37 @@
             <thead>
                 <tr>
                     <th style="text-align:left;">Fakultas</th>
-                    <th>:<th>
+                    <th>:</th>
                     <td><?= e($query1->nama_fakultas) ?></td>
                 </tr>
                 <tr>
                     <th style="text-align:left;">Program Studi</th>
-                    <th>:<th>
+                    <th>:</th>
                     <td><?= e($query1->nama_program_studi) ?></td>
                 </tr>
                 <tr>
                     <th style="text-align:left;">Kode Matakuliah</th>
-                    <th>:<th>
+                    <th>:</th>
                     <td><?= e($query1->mtkm) ?></td>
                 </tr>
                 <tr>
                     <th style="text-align:left;">Nama Matakuliah</th>
-                    <th>:<th>
+                    <th>:</th>
                     <td><?= e($query1->nama_matakuliah) ?></td>
                 </tr>
                 <tr>
                     <th style="text-align:left;">Jumlah SKS</th>
-                    <th>:<th>
+                    <th>:</th>
                     <td><?= e($query1->sks_teori + $query1->sks_praktek + $query1->sks_praktikum) ?></td>
                 </tr>
                 <tr>
                     <th style="text-align:left;">Semester / Kelas</th>
-                    <th>:<th>
+                    <th>:</th>
                     <td><?= e($query1->kls) ?>/<?= e($query1->nama_kelas) ?></td>
                 </tr>
                 <tr>
                     <th style="text-align:left;">Dosen</th>
-                    <th>:<th>
+                    <th>:</th>
                     <td><?= e($nama_dosen->nama_dosen) ?></td>
                 </tr>
 
@@ -92,7 +92,7 @@
                             $data_penilaian = sistem_penilaian($row->nim);
                             foreach ($data_penilaian as $key) {
                                 if (($key['nilai_minimum'] <= $row->nilai_uts) && ($row->nilai_uts <= $key['nilai_maksimum'])) {
-                                    echo $key['grade'];
+                                    echo e($key['grade']);
                                 }
                             }
                             ?>

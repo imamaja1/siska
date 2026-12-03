@@ -2,7 +2,7 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class m_dosen extends CI_Model {
+class M_dosen extends CI_Model {
 
     private $table = "dosen";
 
@@ -21,7 +21,6 @@ class m_dosen extends CI_Model {
             ->limit($limit)
             ->offset($offset)
             ->get()->result();
-//        get($this->table, $limit, $offset)->result();
     }
 
     function get_count() {
@@ -72,8 +71,7 @@ class m_dosen extends CI_Model {
 
     function ubah_sandi_admin($kode_dosen, $dosen) {
         return $this->db->where('kode_dosen', $kode_dosen)->update('dosen', $dosen);
-//        $this->db->where('kode_dosen', $kode_dosen);
-//        $this->db->update('dosen', $dosen);
+
     }
 
     function get_pagination_search($kata_kunci) {
@@ -118,9 +116,32 @@ class m_dosen extends CI_Model {
         return $query;
     }
 
-    function autocomplate($keyword)
+    function autocomplete($keyword)
     {
         return $this->db->like('nama_dosen', $keyword)->order_by('nama_dosen')->limit(6)->get('dosen')->result();
+    }
+
+    function autocomplate($keyword)
+    {
+        return $this->autocomplete($keyword);
+    }
+
+    public function countByHomebase($prodi_filter = null)
+    {
+        $this->db->from($this->table);
+        if (!empty($prodi_filter)) {
+            $this->db->where('homebase', $prodi_filter);
+        }
+        return (int) $this->db->count_all_results();
+    }
+
+    public function getPaginatedByHomebase($limit, $offset, $prodi_filter = null)
+    {
+        $this->db->select('kode_dosen, nama_dosen')->from($this->table)->order_by('kode_dosen', 'asc');
+        if (!empty($prodi_filter)) {
+            $this->db->where('homebase', $prodi_filter);
+        }
+        return $this->db->limit((int) $limit, (int) $offset)->get()->result();
     }
 
 }

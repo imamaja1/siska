@@ -153,7 +153,7 @@ $is_remembered = $this->input->post('submit') ? (bool) $this->input->post('remem
                                 </a>
                             </div>
                             <div class="relative">
-                                <input class="w-full h-11 pl-3.5 pr-10 rounded-lg border <?= form_error('password') ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500' : 'border-slate-200 hover:border-slate-300 focus:border-blue-600 focus:ring-blue-600' ?> text-slate-900 bg-white text-sm focus:ring-1 transition-all outline-none" id="password" name="password" placeholder="••••••••••••••" required type="password" autocomplete="current-password" value="<?= set_value('password') ?>">
+                                <input class="w-full h-11 pl-3.5 pr-10 rounded-lg border <?= form_error('password') ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500' : 'border-slate-200 hover:border-slate-300 focus:border-blue-600 focus:ring-blue-600' ?> text-slate-900 bg-white text-sm focus:ring-1 transition-all outline-none" id="password" name="password" placeholder="••••••••••••••" required type="password" autocomplete="current-password">
                                 <button aria-label="Lihat kata sandi" class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 transition-colors" id="togglePassword" type="button">
                                     <i class="fa-solid fa-lock text-sm" id="lockIcon"></i>
                                 </button>

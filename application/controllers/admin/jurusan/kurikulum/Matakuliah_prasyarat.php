@@ -1,22 +1,12 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Matakuliah_prasyarat extends CI_Controller {
+class Matakuliah_prasyarat extends Admin_Controller {
 
     public function __construct() {
         parent::__construct();
         $this->load->service('MatakuliahService');
         
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        } else {
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
     public function index() {
@@ -119,7 +109,7 @@ class Matakuliah_prasyarat extends CI_Controller {
         
         $html = '<option value="">Pilih</option>';
         foreach ($matakuliah as $mak) {
-            $html .= '<option value="'.$mak->id_matakuliah.'">'.$mak->nama_matakuliah.'</option>';
+            $html .= '<option value="' . e($mak->id_matakuliah) . '">' . e($mak->nama_matakuliah) . '</option>';
         }
         echo $html;
     }

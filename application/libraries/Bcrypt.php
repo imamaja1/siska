@@ -11,14 +11,14 @@ class Bcrypt {
    * @param array $params
    * @throws Exception
    */
-  public function __construct($params=array('rounds'=>7, 'salt_prefix'=>'$2y$')) {
+  public function __construct($params=array('rounds'=>10, 'salt_prefix'=>'$2y$')) {
 
     if(CRYPT_BLOWFISH != 1) {
       throw new Exception("bcrypt not supported in this installation. See http://php.net/crypt");
     }
 
-    $this->rounds = $params['rounds'];
-    $this->salt_prefix = $params['salt_prefix'];
+    $this->rounds = isset($params['rounds']) ? max(10, (int) $params['rounds']) : 10;
+    $this->salt_prefix = isset($params['salt_prefix']) ? $params['salt_prefix'] : '$2y$';
   }
 
   public function hash($input) {
@@ -103,7 +103,15 @@ class Bcrypt {
   private function getRandomBytes($count) {
     $bytes = '';
 
-    if(function_exists('openssl_random_pseudo_bytes') &&
+    if (function_exists('random_bytes')) {
+      try {
+        $bytes = random_bytes($count);
+      } catch (Exception $e) {
+        $bytes = '';
+      }
+    }
+
+    if($bytes === '' && function_exists('openssl_random_pseudo_bytes') &&
         (strtoupper(substr(PHP_OS, 0, 3)) !== 'WIN')) { // OpenSSL slow on Win
       $bytes = openssl_random_pseudo_bytes($count);
     }

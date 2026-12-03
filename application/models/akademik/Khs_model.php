@@ -27,20 +27,17 @@ class Khs_model extends CI_Model {
     }
 
     public function count_data_filter($angkatan, $kode_program_studi, $semester) {
+        $row = $this->db->select('COUNT(DISTINCT krs.kode_krs) AS total', false)
+            ->from('krs')
+            ->join('mahasiswa as mah', 'krs.nim=mah.nim')
+            ->join('krs_detail as kd', 'krs.kode_krs=kd.kode_krs')
+            ->where('krs.semester', $semester)
+            ->where('mah.program_studi_kode', $kode_program_studi)
+            ->where('substring(krs.nim,1,2)', $angkatan)
+            ->where_not_in('kd.status','K')
+            ->get()->row();
 
-            $query = $this->db->select('krs.kode_krs, krs.nim, mah.nama_mahasiswa, semester')
-                ->from('krs')
-                ->join('mahasiswa as mah', 'krs.nim=mah.nim')
-                ->join('krs_detail as kd', 'krs.kode_krs=kd.kode_krs')
-                ->where('krs.semester', $semester)
-                ->where('mah.program_studi_kode', $kode_program_studi)
-                ->where('substring(krs.nim,1,2)', $angkatan)
-                ->where_not_in('kd.status','K')
-                ->order_by('krs.nim ASC')
-                ->group_by('krs.kode_krs')
-                ->get()->result_object();
-
-        return $query;
+        return (int) $row->total;
     }
 
     public function khs($kode_krs) {
@@ -51,7 +48,7 @@ class Khs_model extends CI_Model {
             ->join('khs_detail as khd', 'khd.kode_krs_detail=krd.kode_krs_detail', 'left')
             ->join('matakuliah as mk', 'mk.id_matakuliah=krd.id_matakuliah')
             ->where('krs.kode_krs', $kode_krs)
-            //->where_not_in('mk.kode_matakuliah', array('MDKB240123','MDBB340015','TSBB360039','TSBB370068','TDBB340127','TDBB350020','DSPB470401','TSKB670084','MDKB460139','MDPB650016','TSKB670052', 'TSKB670084', 'TSKB670054', 'TDKB650134', 'TDPB650021','DSKB680522','GSKB470049', 'TSBB260102', 'ITBB260102'))
+
             ->group_by('mk.kode_matakuliah')
             ->order_by('substr(mk.kode_matakuliah,6,1) ASC')
             ->order_by('substr(mk.kode_matakuliah,-3,3) ASC')
@@ -79,7 +76,7 @@ class Khs_model extends CI_Model {
             ->join('mk_mbkm as mm','krd.kode_krs_detail = mm.kode_krs_detail','left')
             ->where('mm.status','1')
             ->where('krs.kode_krs', $kode_krs)
-            //  ->where_not_in('mk.kode_matakuliah', array('MDKB240123','MDBB340015','TSBB360039','TSBB370068','TDBB340127','TDBB350020','DSPB470401','TSKB670084','MDKB460139','MDPB650016','TSKB670052', 'TSKB670084', 'TSKB670054', 'TDKB650134', 'TDPB650021','DSKB680522','GSKB470049', 'TSBB260102', 'ITBB260102'))
+
             ->group_by('mk.kode_matakuliah')
             ->order_by('substr(mk.kode_matakuliah,6,1) ASC')
             ->order_by('substr(mk.kode_matakuliah,-3,3) ASC')
@@ -97,12 +94,12 @@ class Khs_model extends CI_Model {
             ->join('mk_mbkm as mm','krd.kode_krs_detail = mm.kode_krs_detail','left')
             ->where('krs.kode_krs', $kode_krs)->where('mm.status ', null)
             ->or_where('krs.kode_krs', $kode_krs)->where('mm.status ', '0')
-            //  ->where_not_in('mk.kode_matakuliah', array('MDKB240123','MDBB340015','TSBB360039','TSBB370068','TDBB340127','TDBB350020','DSPB470401','TSKB670084','MDKB460139','MDPB650016','TSKB670052', 'TSKB670084', 'TSKB670054', 'TDKB650134', 'TDPB650021','DSKB680522','GSKB470049', 'TSBB260102', 'ITBB260102'))
+
             ->group_by('mk.kode_matakuliah')
             ->order_by('substr(mk.kode_matakuliah,6,1) ASC')
             ->order_by('substr(mk.kode_matakuliah,-3,3) ASC')
             ->get()->result();
-        // echo json_encode($krs_detail);die();
+
         return $krs_detail;
     }
 

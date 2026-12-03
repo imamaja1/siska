@@ -1,22 +1,12 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Audit_log extends CI_Controller {
+class Audit_log extends Admin_Controller {
+
+    protected $rbac_controllers = array('Audit', 'Audit_mahasiswa', 'Audit_log');
 
     public function __construct() {
         parent::__construct();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        } else {
-            $id_user = $this->session->userdata('id');
-            $id_role = (int) $this->session->userdata('id_role');
-            if ($id_role !== 1) {
-                $has_audit_access = rbac_cek('Audit', $id_user) || rbac_cek('Audit_mahasiswa', $id_user) || rbac_cek('Audit_log', $id_user);
-                if (!$has_audit_access) {
-                    redirect(site_url('denied'));
-                }
-            }
-        }
         $this->load->model('Audit_log_model');
         $this->load->library('pagination');
     }

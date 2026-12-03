@@ -13,7 +13,7 @@
                     <select required class="form-control" name="tahun_akademik" >
                         <option value="">Pilih</option>
                         <?php foreach ($tahun_akademik as $row) { ?>
-                            <option value="<?= e($row->kode_tahun_akademik) ?>"><?php echo $row->tahun_akademik; if($row->semester == 0){echo "- Genap";}else{echo "- Ganjil";}?></option>
+                            <option value="<?= e($row->kode_tahun_akademik) ?>"><?= e($row->tahun_akademik); ?><?= ($row->semester == 0) ? "- Genap" : "- Ganjil"; ?></option>
                         <?php } ?>
                     </select>
                 </div>

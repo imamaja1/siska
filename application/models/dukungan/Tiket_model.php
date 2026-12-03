@@ -213,7 +213,6 @@ class Tiket_model extends CI_Model
         $data['created_at'] = date('Y-m-d H:i:s');
         $this->db->insert('tiket_pesan', $data);
 
-        // Update updated_at di tiket utama
         $this->db->where('id', $data['tiket_id'])->update('tiket', [
             'updated_at' => date('Y-m-d H:i:s')
         ]);
@@ -313,5 +312,16 @@ class Tiket_model extends CI_Model
             'in_progress' => $in_progress,
             'selesai' => $selesai
         ];
+    }
+
+    public function simpan_alasan_penolakan($tiket_id, $alasan_penolakan)
+    {
+        return $this->db->where('id', $tiket_id)->update('tiket', ['alasan_penolakan' => $alasan_penolakan]);
+    }
+
+    public function get_nama_role($role_id)
+    {
+        $r = $this->db->select('nama_role')->where('id_role', $role_id)->get('role')->row();
+        return $r ? $r->nama_role : null;
     }
 }

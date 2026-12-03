@@ -15,7 +15,7 @@
                     <td align="center"><?= $i++ ?>.</td>
                     <td align="center"><?= e($row->nama_dosen) ?></td>
                     <td align="center">
-                        <a href="<?= site_url('admin/kuisioner/mengajar/hapus/'.$row->mengajar_id) ?>" class="btn btn-danger btn-sm flat"><i class="fa fa-trash"></i> Hapus</a>
+                        <a href="#" onclick="if (confirm('Yakin menghapus pengajar ini?')) { siskaPostAction('<?= site_url('admin/kuisioner/mengajar/hapus/'.$row->mengajar_id) ?>'); } return false;" class="btn btn-danger btn-sm flat"><i class="fa fa-trash"></i> Hapus</a>
                     </td>
                 </tr>
             <?php endforeach; ?>

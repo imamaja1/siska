@@ -1,7 +1,7 @@
 <?php
 defined('BASEPATH') or exit('No direct script access allowed');
 
-class m_data_kurikulum extends CI_Model
+class M_data_kurikulum extends CI_Model
 {
 
     public $table = "kurikulum";
@@ -35,13 +35,12 @@ class m_data_kurikulum extends CI_Model
                 ->where('semester', $i)
                 ->order_by('substr(mak.kode_matakuliah,-2,2) ASC')
                 ->get()->result();
-            //			$data[$i]['data']= $this->db->query("SELECT * from kurikulum, nama_kurikulum, matakuliah WHERE kurikulum.kode_nama_kurikulum=nama_kurikulum.kode_nama_kurikulum and kurikulum.kode_matakuliah=matakuliah.kode_matakuliah and kurikulum.kode_nama_kurikulum={$kode_nama_kurikulum} and semester={$i}")->result_object();
+
         }
 
         return $data;
     }
 
-    //    public function get_krs_matakuliah_wajib($kode_nama_kurikulum, $semester, $sem=null)
     public function get_krs_matakuliah_wajib($kode_nama_kurikulum, $semester, $sem = null, $status_pendaftaran = null)
     {
 
@@ -55,11 +54,7 @@ class m_data_kurikulum extends CI_Model
             return array();
         }
         $i = 1;
-        //        $kompetensi = $this->db->select("GROUP_CONCAT(matakuliah_pilihan) as matakuliah_pilihan")
-//                ->from('kompetensi')
-//                ->where('kode_program_studi', $cek_paket->kode_program_studi)
-//                ->group_by('kode_program_studi')
-//                ->get()->row_object();
+
         $kompetensi = $this->db->select('makom.id_matakuliah as id_matakuliah')
             ->from('kompetensi as kom')
             ->join('matakuliah_kompetensi as makom', 'makom.kode_kompetensi=kom.kode_kompetensi')
@@ -79,7 +74,7 @@ class m_data_kurikulum extends CI_Model
                 ->join('nama_kurikulum as nk', 'k.kode_nama_kurikulum=nk.kode_nama_kurikulum')
                 ->join('matakuliah as mk', 'k.id_matakuliah=mk.id_matakuliah')
                 ->where(array('k.kode_nama_kurikulum' => $kode_nama_kurikulum, 'semester' => $sem))
-                //                    ->where_not_in('substr(mk.kode_matakuliah,7,2)', $mk_pilihan)
+
                 ->where_not_in('mk.id_matakuliah', $mk_pilihan)
                 ->get()->result_array();
         } else {
@@ -101,7 +96,7 @@ class m_data_kurikulum extends CI_Model
                 ->where_in('mak.kode_matakuliah', $mak_kkp)
                 ->limit(1)
                 ->get()->row_object();
-            
+
             if ($cek_paket->id_jenjang == '1') {
                 $lop = 8;
             } else {
@@ -118,7 +113,7 @@ class m_data_kurikulum extends CI_Model
                                 ->join('nama_kurikulum as nk', 'k.kode_nama_kurikulum=nk.kode_nama_kurikulum')
                                 ->join('matakuliah as mk', 'k.id_matakuliah=mk.id_matakuliah')
                                 ->where(array('k.kode_nama_kurikulum' => $kode_nama_kurikulum, 'semester' => $i))
-                                //                                    ->where_not_in('substr(mk.kode_matakuliah,7,2)', $mk_pilihan)
+
                                 ->where_not_in('mk.id_matakuliah', $mk_pilihan)
                                 ->where_not_in('mk.kode_matakuliah', $mak_kkp)
                                 ->where_not_in('mk.kode_matakuliah', $mak_skripsi)->get_compiled_select();
@@ -153,7 +148,7 @@ class m_data_kurikulum extends CI_Model
                                         ->get_compiled_select();
 
                                     $data[$i]['data'] = $this->db->query($query1 . ' UNION ALL ' . $query2)->result_array();
-                                
+
                             }else{
                                 //							end.sementara
                                 $data[$i]['data'] = $this->db->select('*')
@@ -165,7 +160,7 @@ class m_data_kurikulum extends CI_Model
                                     ->where_not_in('mk.kode_matakuliah', $mak_skripsi)
                                     ->where_not_in('mk.kode_matakuliah', $mak_kkp)
                                     ->get()->result_array();
-                            }   
+                            }
                         }
                     } else {
                         $query1 = $this->db->select('*')
@@ -173,7 +168,7 @@ class m_data_kurikulum extends CI_Model
                             ->join('nama_kurikulum as nk', 'k.kode_nama_kurikulum=nk.kode_nama_kurikulum')
                             ->join('matakuliah as mk', 'k.id_matakuliah=mk.id_matakuliah')
                             ->where(array('k.kode_nama_kurikulum' => $kode_nama_kurikulum, 'semester' => $i))
-                            //                                ->where_not_in('substr(mk.kode_matakuliah,7,2)', $mk_pilihan)
+
                             ->where_not_in('mk.id_matakuliah', $mk_pilihan)
                             ->where_not_in('mk.kode_matakuliah', $mak_kkp)
                             ->where_not_in('mk.kode_matakuliah', $mak_skripsi)->get_compiled_select();
@@ -203,7 +198,7 @@ class m_data_kurikulum extends CI_Model
                                 ->get()->row_array();
                         $max = count($data[$i]['data']);
                         $data[$i]['data'][$max] = $tmp;
-                        // echo json_encode($max);
+
                         break;
                     }
                 }
@@ -231,35 +226,17 @@ class m_data_kurikulum extends CI_Model
       	$mk_hidden = array_column(mk_hidden(), 'id_matakuliah');
         if ($kode_kompetensi == null) {
 
-            //        $cek_ekstensi = $this->db->select('*')
-//                ->from('nama_kurikulum as nk')
-//                ->join('kurikulum_angkatan as ka', 'ka.kode_nama_kurikulum=nk.kode_nama_kurikulum')
-//                ->where('nk.kode_nama_kurikulum', $kode_nama_kurikulum)
-//                ->get()->row_object();
             $cek_ekstensi = $this->db->select('*')
                 ->from('nama_kurikulum as nk')
                 ->join('kurikulum_angkatan as ka', 'ka.kode_nama_kurikulum=nk.kode_nama_kurikulum')
                 ->where('nk.kode_nama_kurikulum', $kode_nama_kurikulum)
                 ->where('ka.ekstensi', 'Y')
                 ->get()->row_object();
-            //        echo "<pre>";
-//        print_r($cek_ekstensi);
-//        die();
+
 //        LAMA SEKALI
-//        $kompetensi = $this->db->select("GROUP_CONCAT(matakuliah_pilihan) as matakuliah_pilihan")
-//			->from('kompetensi')
-//			->where('kode_program_studi', $cek_ekstensi->kode_program_studi)
-//			->group_by('kode_program_studi')
-//			->get()->row_object();
+
 //        END LAMA SEKALI
 
-            //        $kompetensi = $this->db->select('makom.id_matakuliah as id_matakuliah')
-//                ->from('kompetensi as kom')
-//                ->join('matakuliah_kompetensi as makom', 'makom.kode_kompetensi=kom.kode_kompetensi')
-//                ->where('kom.kode_program_studi', $cek_ekstensi->kode_program_studi)
-//                ->get()->result_array();
-
-            //        if ($cek_ekstensi->ekstensi == 'Y') {
             if ($cek_ekstensi) {
                 $kompetensi = $this->db->select('makom.id_matakuliah as id_matakuliah')
                     ->from('kompetensi as kom')
@@ -269,15 +246,14 @@ class m_data_kurikulum extends CI_Model
                     ->get()->result_array();
 
                 if (count($kompetensi) > 0) {
-                    //                $mk_pilihan = explode(',',$kompetensi->matakuliah_pilihan);
-//                $mk_pilihan = array_unique($mk_pilihan);
+
                     $mk_pilihan = array_column($kompetensi, 'id_matakuliah');
 
                 } else {
                     $mk_pilihan = array('aa', 'aa');
                 }
             } else {
-                //            $mk_pilihan = explode(",",$kode_mk_pilihan);
+
                 $matakuliah = $this->db->select('id_matakuliah')
                     ->from('matakuliah_kompetensi as makom')
                     ->where('kode_kompetensi', $kode_kompetensi)
@@ -305,53 +281,13 @@ class m_data_kurikulum extends CI_Model
         for ($i = 1; $i <= 8; $i++) {
             if ($i % 2 == $semester) {
                 $data[$i]['semester'] = $i;
-                //                if ($kode_kompetensi == 2)
-//				{
-//                    $query1 = $this->db->select('*')
-//                        ->from('kurikulum as k')
-//                        ->join('nama_kurikulum as nk', 'k.kode_nama_kurikulum=nk.kode_nama_kurikulum')
-//                        ->join('matakuliah as mk', 'k.id_matakuliah=mk.id_matakuliah')
-//                        ->where(array('k.kode_nama_kurikulum'=> $kode_nama_kurikulum, 'semester'=>$i))
-//                        ->where_in('substr(mk.kode_matakuliah,7,2)',$mk_pilihan)
-//                        ->where('substr(mk.kode_matakuliah,6,1) > 4')
-//                        ->get()->result_array();
-//                    $query2 = $this->db->select('*')
-//                        ->from('kurikulum as k')
-//                        ->join('nama_kurikulum as nk', 'k.kode_nama_kurikulum=nk.kode_nama_kurikulum')
-//                        ->join('matakuliah as mk', 'k.id_matakuliah=mk.id_matakuliah')
-//                        ->where(array('k.kode_nama_kurikulum'=> $kode_nama_kurikulum, 'semester'=>$i))
-//                        ->where_in('mk.kode_matakuliah',array('TSKB271476','TSKB171477'))
-//                        ->where('substr(mk.kode_matakuliah,6,1) > 4')
-//                        ->get()->result_array();
-//                    $data[$i]['data']  = array_merge($query1,$query2);
-//				}else{
-//                    $query1 = $this->db->select('*')
-//                        ->from('kurikulum as k')
-//                        ->join('nama_kurikulum as nk', 'k.kode_nama_kurikulum=nk.kode_nama_kurikulum')
-//                        ->join('matakuliah as mk', 'k.id_matakuliah=mk.id_matakuliah')
-//                        ->where(array('k.kode_nama_kurikulum'=> $kode_nama_kurikulum, 'semester'=>$i))
-//                        ->where_in('substr(mk.kode_matakuliah,7,2)',$mk_pilihan)
-//                        ->where('substr(mk.kode_matakuliah,6,1) > 4')
-//                        ->get()->result_array();
-//                    	$data[$i]['data']  = $query1;
-//                }
-
-                //                $data[$i]['data']= $this->db->select('*')
-//                        ->from('kurikulum as k')
-//                        ->join('nama_kurikulum as nk', 'k.kode_nama_kurikulum=nk.kode_nama_kurikulum')
-//                        ->join('matakuliah as mk', 'k.id_matakuliah=mk.id_matakuliah')
-//                        ->where(array('k.kode_nama_kurikulum'=> $kode_nama_kurikulum, 'semester'=>$i))
-//                        ->where_in('substr(mk.kode_matakuliah,7,2)',$mk_pilihan)
-//                        ->where('substr(mk.kode_matakuliah,6,1) > 4')
-//                        ->get()->result_array();
 
                 //                New Model matakuliah pilihan
                 $data[$i]['data'] = $this->db->select('*')
                     ->from('kurikulum as k')
                     ->join('nama_kurikulum as nk', 'k.kode_nama_kurikulum=nk.kode_nama_kurikulum')
                     ->join('matakuliah as mk', 'k.id_matakuliah=mk.id_matakuliah')
-                    //						->join('matakuliah_kompetensi as makom','makom.id_matakuliah=mk.id_matakuliah')
-//						->where(array('k.kode_nama_kurikulum'=> $kode_nama_kurikulum, 'semester'=>$i,'makom.kode_kompetensi'=>$kode_kompetensi))
+
                     ->where(array('k.kode_nama_kurikulum' => $kode_nama_kurikulum, 'semester' => $i))
                     ->where_in('mk.id_matakuliah', $mk_pilihan)
                   	->where_not_in('mk.id_matakuliah',$mk_hidden)
@@ -365,32 +301,18 @@ class m_data_kurikulum extends CI_Model
 
     public function get_kode_nama_kurikulum($nim)
     {
-        //		$kode_jurusan = substr($nim, 2,2);
-//		$kode_jenjang = substr($nim, 4,1);
-//		$angkatan = substr($nim, 0,2);
-//		$prodi = $this->db->query("SELECT kode_program_studi, kode_jurusan, kode_jenjang from (select kode_program_studi, kode_jurusan, kode_jenjang from program_studi, jurusan, jenjang where program_studi.id_jurusan=jurusan.id_jurusan and program_studi.id_jenjang=jenjang.id_jenjang) as mahas where kode_jurusan='{$kode_jurusan}' and kode_jenjang='{$kode_jenjang}'")->row_object();
-//
-//		$query = $this->db->query(" SELECT * from (SELECT nama_kurikulum.kode_nama_kurikulum, mid(angkatan,3,2) as angkatan, kode_program_studi from nama_kurikulum) as mah where angkatan='{$angkatan}' and kode_program_studi='{$prodi->kode_program_studi}' ")->row_object();
 
-        //		$query = $this->get_nama_kurikulum($nim);
+//
+
         $query = nama_kurikulum($nim);
         return $query->kode_nama_kurikulum;
     }
 
     public function get_nama_kurikulum($nim)
     {
-        //        $kode_jurusan = substr($nim, 2,2);
-//        $kode_jenjang = substr($nim, 4,1);
-//        $gelombang = substr($nim, 5,1);
-//        $angkatan = substr($nim, 0,2);
+
 ////        $prodi = $this->db->query("SELECT kode_program_studi, kode_jurusan, kode_jenjang from (select kode_program_studi, kode_jurusan, kode_jenjang from program_studi, jurusan, jenjang where program_studi.id_jurusan=jurusan.id_jurusan and program_studi.id_jenjang=jenjang.id_jenjang) as mahas where kode_jurusan='{$kode_jurusan}' and kode_jenjang='{$kode_jenjang}'")->row_object();
-//		$prodi = get_kode_prodi($nim);
-//        if ($gelombang == '5')
-//		{
-//        	$query = $this->db->query(" SELECT * from (SELECT ekstensi, paket, nama_kurikulum.kode_nama_kurikulum, mid(angkatan,3,2) as angkatan, kode_program_studi from nama_kurikulum) as mah where angkatan='{$angkatan}' and kode_program_studi='{$prodi->kode_program_studi}' and ekstensi='Y' ")->row_object();
-//		}else{
-//            $query = $this->db->query(" SELECT * from (SELECT ekstensi, paket, nama_kurikulum.kode_nama_kurikulum, mid(angkatan,3,2) as angkatan, kode_program_studi from nama_kurikulum) as mah where angkatan='{$angkatan}' and kode_program_studi='{$prodi->kode_program_studi}' and ekstensi='N' ")->row_object();
-//        }
+
         $query = nama_kurikulum($nim);
 
         return $query;
@@ -399,12 +321,8 @@ class m_data_kurikulum extends CI_Model
     public function get_matakuliah_bynim($nim)
     {
         $query = $this->get_nama_kurikulum($nim);
-        //        $kode_jurusan = substr($nim, 2,2);
-//        $kode_jenjang = substr($nim, 4,1);
-//        $angkatan = substr($nim, 0,2);
-//        $prodi = $this->db->query("SELECT kode_program_studi, kode_jurusan, kode_jenjang from (select kode_program_studi, kode_jurusan, kode_jenjang from program_studi, jurusan, jenjang where program_studi.id_jurusan=jurusan.id_jurusan and program_studi.id_jenjang=jenjang.id_jenjang) as mahas where kode_jurusan='{$kode_jurusan}' and kode_jenjang='{$kode_jenjang}'")->row_object();
+
 //
-//        $query = $this->db->query(" SELECT * from (SELECT nama_kurikulum.kode_nama_kurikulum, mid(angkatan,3,2) as angkatan, kode_program_studi from nama_kurikulum) as mah where angkatan='{$angkatan}' and kode_program_studi='{$prodi->kode_program_studi}' ")->row_object();
 
         $kode_nama_kurikulum = $query ? $query->kode_nama_kurikulum : null;
         if ($kode_nama_kurikulum === null) {
@@ -428,28 +346,28 @@ class m_data_kurikulum extends CI_Model
             $semester = [2, 4, 6, 8];
         }
         $sql = "SELECT * from kurikulum, matakuliah
-                            WHERE kurikulum.id_matakuliah=matakuliah.id_matakuliah 
-                              and kurikulum.kode_nama_kurikulum= ? 
-                              and kurikulum.semester in ?  
+                            WHERE kurikulum.id_matakuliah=matakuliah.id_matakuliah
+                              and kurikulum.kode_nama_kurikulum= ?
+                              and kurikulum.semester in ?
                             order by matakuliah.kode_matakuliah ASC";
         return $this->db->query($sql, array($kode_nama_kurikulum, $semester))->result();
     }
 
     public function simpan($data)
     {
-        # code...
+
         return $this->db->insert($this->table, $data);
     }
 
     public function ubah($data, $id)
     {
-        # code...
+
         return $this->db->where('kode_kurikulum', $id)->update($this->table, $data);
     }
 
     public function hapus($id)
     {
-        # code...
+
         return $this->db->where('kode_kurikulum', $id)->delete($this->table);
     }
 

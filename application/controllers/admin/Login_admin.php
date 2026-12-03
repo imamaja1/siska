@@ -2,7 +2,7 @@
 
 defined('BASEPATH') or exit('No direct script access allowed');
 
-class login_admin extends CI_Controller
+class Login_admin extends CI_Controller
 {
 
     function __construct()
@@ -142,7 +142,6 @@ class login_admin extends CI_Controller
         } else {
             $nama_login = $this->input->post('nama_login');
             $sandi_plain = $this->input->post('sandi');
-            $sandi_md5 = md5($sandi_plain);
 
             $auth_success = false;
             $pengguna = $this->login_model->get_admin_by_username($nama_login);
@@ -150,11 +149,13 @@ class login_admin extends CI_Controller
             if (!$pengguna) {
                 $this->session->set_flashdata('pesan', 'Maaf, Nama login dan atau sandi anda salah');
                 redirect('login/admin');
+                return;
             }
 
             $ion_user = $this->nilaiservice->get_user_by_username($nama_login);
+            $is_bcrypt_pengguna = !empty($pengguna->sandi_pengguna) && password_get_info($pengguna->sandi_pengguna)['algo'];
             $legacy_valid = !empty($pengguna->sandi_pengguna) && (
-                password_get_info($pengguna->sandi_pengguna)['algo']
+                $is_bcrypt_pengguna
                     ? password_verify($sandi_plain, $pengguna->sandi_pengguna)
                     : hash_equals($pengguna->sandi_pengguna, md5($sandi_plain))
             );
@@ -162,10 +163,16 @@ class login_admin extends CI_Controller
                 $auth_success = true;
             } elseif ($legacy_valid) {
                 $auth_success = true;
+                if (!$is_bcrypt_pengguna) {
+                    $this->login_model->updateAdminPasswordHash(
+                        $pengguna->kode_pengguna,
+                        password_hash($sandi_plain, PASSWORD_BCRYPT)
+                    );
+                }
                 if (!$ion_user) {
                     $this->ion_auth->register($nama_login, $sandi_plain, 'pustik@universitasbumigora.ac.id', ['first_name' => $nama_login], ['1']);
                 } else {
-                    $this->ion_auth->update($ion_user->id, ['password' => $sandi_plain]);
+                    $this->ion_auth->update($ion_user->id_user, ['password' => $sandi_plain]);
                 }
             }
 

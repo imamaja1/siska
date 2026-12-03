@@ -31,6 +31,7 @@
     <script src="<?= base_url('assets/plugins/jQuery/jQuery-2.2.0.min.js'); ?>"></script>
     <script src="<?= base_url('assets/plugins/chartjs/Chart.min.js'); ?>"></script>
     <script src="<?= base_url('assets/sweetalert/dist/sweetalert2.min.js') ?>"></script>
+    <script>window.addEventListener('unhandledrejection',function(e){if(e.reason&&(e.reason==='overlay'||e.reason==='cancel'||e.reason==='close'))e.preventDefault()});</script>
     <script src="<?= base_url('assets/tableedit/jquery.tabledit.min.js') ?>"></script>
     <script src="<?= base_url('assets/plugins/lobibox/dist/js/lobibox.min.js') ?>"></script>
 </head>
@@ -134,7 +135,7 @@
             <?php endif; ?>
             <section class="content">
 
-                <?php $this->load->view($conten); ?>
+                <?php $this->load->view(isset($content) ? $content : (isset($conten) ? $conten : '')); ?>
             </section>
         </div>
     </div>
@@ -160,7 +161,7 @@
 <script src="<?= base_url('assets/plugins/datepicker/bootstrap-datepicker.js'); ?>"></script>
 
 
-<script src="<?= base_url('assets/siska/mahasiswa.js'); ?>"></script>
+<script src="<?= base_url('assets/siska/mahasiswa.js?v=' . filemtime(FCPATH . 'assets/siska/mahasiswa.js')); ?>"></script>
 
 <script src="<?= base_url('assets/bootstrap/js/bootstrap.min.js'); ?>"></script>
 <script src="<?= base_url('assets/plugins/slimScroll/jquery.slimscroll.min.js'); ?>"></script>

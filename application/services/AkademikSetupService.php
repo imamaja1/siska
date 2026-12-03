@@ -10,6 +10,7 @@ class AkademikSetupService extends MY_Service {
             'jurusan/m_periode_krs',
             'jurusan/program_studi/nama_jurusan_model'
         ));
+        $this->load->service('AkademikCalculatorService');
     }
 
     /**
@@ -160,6 +161,9 @@ class AkademikSetupService extends MY_Service {
         $this->m_tahun_akademik->ubah(array('status' => $status), $id);
         
         $this->db->trans_complete();
+        if (class_exists('HelperService', false)) {
+            HelperService::flushCache();
+        }
         
         if ($this->db->trans_status()) {
             return array('status' => true, 'msg' => 'Status berhasil diubah');
@@ -215,12 +219,9 @@ class AkademikSetupService extends MY_Service {
             $total_sks = 0;
             
             foreach ($krs as $item) {
-                foreach ($sistem_penilaian as $val) {
-                    if ($item->nilai_akhir >= $val['nilai_minimum'] && $item->nilai_akhir <= $val['nilai_maksimum']) {
-                        $total_sksn = $total_sksn + ($val['bobot_nilai']*$item->sks);
-                    }
-                }
-                $total_sks = $total_sks + $item->sks;
+                $calc = $this->akademikcalculatorservice->hitungSksn($item->nilai_akhir, $item->sks, (array) $sistem_penilaian, '-', true);
+                $total_sksn += $calc['sksn'];
+                $total_sks += $item->sks;
             }
             
             if ($total_sks == 0) {

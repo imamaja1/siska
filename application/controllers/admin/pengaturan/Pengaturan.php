@@ -1,25 +1,17 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Pengaturan extends CI_Controller
+class Pengaturan extends Admin_Controller
 {
     protected $config_file;
+    protected $smtp_file;
 
     public function __construct()
     {
         parent::__construct();
         $this->config_file = APPPATH . 'config/config.php';
-
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        } else {
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
+        $this->smtp_file   = APPPATH . 'config/smtp_settings.php';
+        $this->load->service('PengaturanService');
     }
 
     public function index()
@@ -113,9 +105,7 @@ class Pengaturan extends CI_Controller
         if ($this->input->post('simpan') !== null) {
             $status_pendaftaran = $this->input->post('status_pendaftaran');
             if (in_array($status_pendaftaran, ['B', 'T', 'L'])) {
-                $this->db->where('nim', $nim)->update('mahasiswa', [
-                    'status_pendaftaran' => $status_pendaftaran
-                ]);
+                $this->pengaturanservice->updateStatusPendaftaran($nim, $status_pendaftaran);
                 $this->session->set_flashdata('pesan', '<div class="alert animated fadeInUp alert-success"><h6>Status pendaftaran berhasil disimpan.</h6></div>');
             } else {
                 $this->session->set_flashdata('pesan', '<div class="alert animated fadeInUp alert-danger"><h6>Status pendaftaran tidak valid.</h6></div>');
@@ -123,12 +113,7 @@ class Pengaturan extends CI_Controller
         }
 
         if ($nim !== '') {
-            $data_mhs = $this->db->select('m.nim, m.nama_mahasiswa, ps.nama_program_studi, m.status_pendaftaran')
-                ->from('mahasiswa m')
-                ->join('program_studi ps', 'm.program_studi_kode = ps.kode_program_studi', 'left')
-                ->where('m.nim', $nim)
-                ->get()
-                ->row();
+            $data_mhs = $this->pengaturanservice->getMahasiswaWithProdiSummary($nim);
 
             if (!$data_mhs && $this->input->post('simpan') === null) {
                 $this->session->set_flashdata('pesan', '<div class="alert animated fadeInUp alert-warning"><h6>Mahasiswa dengan NIM ' . e($nim) . ' tidak ditemukan.</h6></div>');
@@ -153,26 +138,12 @@ class Pengaturan extends CI_Controller
         $data_krs = [];
 
         if ($nim !== '') {
-            $data_mhs = $this->db->select('m.nim, m.nama_mahasiswa, ps.nama_program_studi, m.status_pendaftaran')
-                ->from('mahasiswa m')
-                ->join('program_studi ps', 'm.program_studi_kode = ps.kode_program_studi', 'left')
-                ->where('m.nim', $nim)
-                ->get()
-                ->row();
+            $data_mhs = $this->pengaturanservice->getMahasiswaWithProdiSummary($nim);
 
             if (!$data_mhs) {
                 $this->session->set_flashdata('pesan', '<div class="alert animated fadeInUp alert-warning"><h6>Mahasiswa dengan NIM ' . e($nim) . ' tidak ditemukan.</h6></div>');
             } else {
-                $data_krs = $this->db->select('k.kode_krs, k.nim, k.semester, k.kode_tahun_akademik, ta.tahun_akademik, ta.semester as ta_semester, COUNT(kd.kode_krs_detail) as total_mk, COALESCE(SUM(m.sks_teori + m.sks_praktek + m.sks_praktikum), 0) as total_sks')
-                    ->from('krs k')
-                    ->join('tahun_akademik ta', 'ta.kode_tahun_akademik = k.kode_tahun_akademik', 'left')
-                    ->join('krs_detail kd', 'kd.kode_krs = k.kode_krs', 'left')
-                    ->join('matakuliah m', 'm.id_matakuliah = kd.id_matakuliah', 'left')
-                    ->where('k.nim', $nim)
-                    ->group_by(['k.kode_krs', 'k.nim', 'k.semester', 'k.kode_tahun_akademik', 'ta.tahun_akademik', 'ta.semester'])
-                    ->order_by('k.kode_tahun_akademik', 'DESC')
-                    ->get()
-                    ->result();
+                $data_krs = $this->pengaturanservice->getKrsSummaryByNim($nim);
             }
         }
 
@@ -190,19 +161,17 @@ class Pengaturan extends CI_Controller
 
     public function detail_krs_ajax($kode_krs)
     {
-        $details = $this->db->select('kd.kode_krs_detail, m.kode_matakuliah, m.nama_matakuliah, (m.sks_teori + m.sks_praktek + m.sks_praktikum) as sks, kd.status as status_mk, khd.nilai_akhir')
-            ->from('krs_detail kd')
-            ->join('matakuliah m', 'm.id_matakuliah = kd.id_matakuliah', 'inner')
-            ->join('khs_detail khd', 'khd.kode_krs_detail = kd.kode_krs_detail', 'left')
-            ->where('kd.kode_krs', $kode_krs)
-            ->get()
-            ->result();
+        $details = $this->pengaturanservice->getDetailKrsByKode($kode_krs);
 
         echo json_encode(['status' => true, 'data' => $details]);
     }
 
     public function proses_hapus_krs()
     {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            redirect(site_url('admin/pengaturan/pengaturan/hapus_krs'));
+            return;
+        }
         $kode_krs = $this->input->post('kode_krs');
         $nim = trim($this->input->post('nim') ?? '');
 
@@ -212,45 +181,17 @@ class Pengaturan extends CI_Controller
             return;
         }
 
-        $krs = $this->db->select('k.kode_krs, k.nim, ta.tahun_akademik, ta.semester as ta_semester')
-            ->from('krs k')
-            ->join('tahun_akademik ta', 'ta.kode_tahun_akademik = k.kode_tahun_akademik', 'left')
-            ->where('k.kode_krs', $kode_krs)
-            ->get()->row();
-
-        if (!$krs) {
+        $result = $this->pengaturanservice->hapusKrsCascade($kode_krs);
+        if (!$result['found']) {
             $this->session->set_flashdata('pesan', '<div class="alert animated fadeInUp alert-danger"><h6>Data KRS tidak ditemukan.</h6></div>');
             redirect(site_url('admin/pengaturan/pengaturan/hapus_krs' . ($nim ? '?nim=' . urlencode($nim) : '')));
             return;
         }
 
-        $nim = $krs->nim;
-        $ta_label = ($krs->tahun_akademik ?? '-') . ' (' . ($krs->ta_semester == 0 ? 'Genap' : 'Ganjil') . ')';
+        $nim = $result['nim'];
+        $ta_label = $result['ta_label'];
 
-        $this->db->trans_start();
-
-        if (function_exists('log_aktivitas_nilai')) {
-            $krs_details = $this->db->select('kode_krs_detail')->where('kode_krs', $kode_krs)->get('krs_detail')->result();
-            foreach ($krs_details as $kd) {
-                $row = $this->db->where('kode_krs_detail', $kd->kode_krs_detail)->get('khs_detail')->row();
-                if ($row) {
-                    $json_nilai = json_encode([
-                        'nilai_harian' => $row->nilai_harian,
-                        'nilai_uts'    => $row->nilai_uts,
-                        'nilai_uas'    => $row->nilai_uas,
-                        'nilai_akhir'  => $row->nilai_akhir,
-                    ]);
-                    log_aktivitas_nilai('delete', 'nilai_harian,nilai_uts,nilai_uas,nilai_akhir', $json_nilai, null, 'pengaturan_hapus_krs', null, $kd->kode_krs_detail);
-                }
-            }
-            log_aktivitas_nilai('delete', 'kode_krs', (string) $kode_krs, null, 'pengaturan_hapus_krs', null, null, $kode_krs);
-        }
-
-        $this->db->where('kode_krs', $kode_krs)->delete('krs');
-
-        $this->db->trans_complete();
-
-        if ($this->db->trans_status() === FALSE) {
+        if (!$result['success']) {
             $this->session->set_flashdata('pesan', '<div class="alert animated fadeInUp alert-danger"><h6>Gagal menghapus KRS ' . e($ta_label) . '.</h6></div>');
         } else {
             $this->session->set_flashdata('pesan', '<div class="alert animated fadeInUp alert-success"><h6>KRS ' . e($ta_label) . ' untuk NIM ' . e($nim) . ' berhasil dihapus.</h6></div>');
@@ -261,10 +202,10 @@ class Pengaturan extends CI_Controller
 
     public function pindah_tahun_akademik()
     {
-        $this->load->model(array(
-            'akademik/Krs_kpat_model',
-            'jurusan/m_tahun_akademik',
-        ));
+        if (strtoupper($this->input->method()) !== 'POST') {
+            echo json_encode(['status' => false, 'message' => 'Metode tidak valid.']);
+            return;
+        }
 
         $kode_krs = $this->input->post('kode_krs');
         $kode_tahun_akademik = $this->input->post('kode_tahun_akademik');
@@ -274,72 +215,37 @@ class Pengaturan extends CI_Controller
             return;
         }
 
-        $krs = $this->db->select('kode_krs, nim, kode_tahun_akademik')
-            ->where('kode_krs', $kode_krs)
-            ->get('krs')->row_object();
-
-        if (!$krs) {
-            echo json_encode(['status' => false, 'message' => 'Data KRS tidak ditemukan.']);
-            return;
-        }
-
-        if ($krs->kode_tahun_akademik == $kode_tahun_akademik) {
-            echo json_encode(['status' => false, 'message' => 'Tahun akademik tujuan sama dengan tahun akademik saat ini.']);
-            return;
-        }
-
-        $tahun = $this->m_tahun_akademik->get_all_byid($kode_tahun_akademik);
-        if (!$tahun) {
-            echo json_encode(['status' => false, 'message' => 'Tahun akademik tujuan tidak ditemukan.']);
-            return;
-        }
-
-        $existing = $this->Krs_kpat_model->get_kode_krs_kpat($krs->nim, $kode_tahun_akademik);
-        if ($existing && $existing != $kode_krs) {
-            echo json_encode(['status' => false, 'message' => 'Mahasiswa sudah memiliki KRS KPAT pada tahun akademik tujuan.']);
-            return;
-        }
-
-        $tahun_angkatan = substr($krs->nim, 0, 2);
-        if ($tahun->semester == 0) {
-            $semester = ($tahun->tahun - $tahun_angkatan) * 2 + 2;
-        } else {
-            $semester = ($tahun->tahun - $tahun_angkatan) * 2 + 1;
-        }
-        if (semester_masuk_genap($krs->nim)) {
-            $semester = $semester - 1;
-        }
-
-        $this->db->where('kode_krs', $kode_krs)->update('krs', [
-            'kode_tahun_akademik' => $kode_tahun_akademik,
-            'semester' => $semester,
-        ]);
-
-        echo json_encode(['status' => true, 'message' => 'KRS berhasil dipindahkan ke tahun akademik ' . $tahun->tahun_akademik . '.']);
+        $result = $this->pengaturanservice->pindahTahunAkademikKrs($kode_krs, $kode_tahun_akademik);
+        echo json_encode($result);
     }
 
     public function simpan()
     {
-        $this->form_validation->set_rules('smtp_host', 'SMTP Host', 'trim|required');
-        $this->form_validation->set_rules('smtp_port', 'SMTP Port', 'trim|required|numeric');
+        if (strtoupper($this->input->method()) !== 'POST') {
+            redirect(site_url('admin/pengaturan/pengaturan'));
+            return;
+        }
+        $this->form_validation->set_rules('smtp_host', 'SMTP Host', 'trim|required|callback_valid_smtp_host');
+        $this->form_validation->set_rules('smtp_port', 'SMTP Port', 'trim|required|integer|greater_than[0]|less_than_equal_to[65535]');
         $this->form_validation->set_rules('smtp_user', 'SMTP User', 'trim|required|valid_email');
-        $this->form_validation->set_rules('smtp_timeout', 'SMTP Timeout', 'trim|required|numeric');
+        $this->form_validation->set_rules('smtp_timeout', 'SMTP Timeout', 'trim|required|integer|greater_than[0]|less_than_equal_to[300]');
 
         if ($this->form_validation->run() == FALSE) {
             $this->session->set_flashdata('pesan', '<div class="alert animated fadeInUp alert-danger"><h6>' . validation_errors() . '</h6></div>');
             redirect(site_url('admin/pengaturan/pengaturan'), 'refresh');
+            return;
         }
 
         $data = [
-            'smtp_host'    => $this->input->post('smtp_host'),
-            'smtp_port'    => $this->input->post('smtp_port'),
-            'smtp_user'    => $this->input->post('smtp_user'),
-            'smtp_timeout' => $this->input->post('smtp_timeout'),
+            'smtp_host'    => trim((string) $this->input->post('smtp_host')),
+            'smtp_port'    => (string) (int) $this->input->post('smtp_port'),
+            'smtp_user'    => trim((string) $this->input->post('smtp_user')),
+            'smtp_timeout' => (string) (int) $this->input->post('smtp_timeout'),
         ];
 
         $pass = $this->input->post('smtp_pass');
-        if ($pass !== '') {
-            $data['smtp_pass'] = $pass;
+        if ($pass !== null && $pass !== '') {
+            $data['smtp_pass'] = str_replace(array("\r", "\n", "\0"), '', (string) $pass);
         } else {
             $current = $this->get_smtp_config();
             $data['smtp_pass'] = $current['smtp_pass'];
@@ -348,14 +254,28 @@ class Pengaturan extends CI_Controller
         if ($this->write_smtp_config($data)) {
             $this->session->set_flashdata('pesan', '<div class="alert animated fadeInUp alert-success"><h6>Konfigurasi SMTP berhasil disimpan.</h6></div>');
         } else {
-            $this->session->set_flashdata('pesan', '<div class="alert animated fadeInUp alert-danger"><h6>Gagal menyimpan konfigurasi SMTP. Periksa permission file config.php.</h6></div>');
+            $this->session->set_flashdata('pesan', '<div class="alert animated fadeInUp alert-danger"><h6>Gagal menyimpan konfigurasi SMTP. Periksa permission direktori config.</h6></div>');
         }
 
         redirect(site_url('admin/pengaturan/pengaturan'), 'refresh');
     }
 
+    public function valid_smtp_host($host)
+    {
+        $host = trim((string) $host);
+        if (!preg_match('/^(ssl:\/\/|tls:\/\/)?[a-zA-Z0-9.-]+$/', $host)) {
+            $this->form_validation->set_message('valid_smtp_host', 'Format %s tidak valid.');
+            return false;
+        }
+        return true;
+    }
+
     public function test_email()
     {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            redirect(site_url('admin/pengaturan/pengaturan'));
+            return;
+        }
         $smtp = $this->get_smtp_config();
 
         $to = $this->input->post('test_email_to');
@@ -397,48 +317,25 @@ class Pengaturan extends CI_Controller
 
     private function get_smtp_config()
     {
-        $content = file_get_contents($this->config_file);
         $keys = ['smtp_host', 'smtp_port', 'smtp_user', 'smtp_pass', 'smtp_timeout'];
         $result = [];
         foreach ($keys as $key) {
-            $result[$key] = $this->extract_value($content, $key);
+            $val = $this->config->item($key);
+            $result[$key] = ($val !== null) ? (string) $val : '';
         }
         return $result;
     }
 
-    private function extract_value($content, $key)
-    {
-        $pattern = "/\\\$config\['{$key}'\]\s*=\s*'([^']*)'/";
-        if (preg_match($pattern, $content, $m)) {
-            return $m[1];
-        }
-        return '';
-    }
-
     private function write_smtp_config($data)
     {
-        $content = file_get_contents($this->config_file);
-        if ($content === false) {
-            return false;
+        $allowed = ['smtp_host', 'smtp_port', 'smtp_user', 'smtp_pass', 'smtp_timeout'];
+        $safe = [];
+        foreach ($allowed as $key) {
+            $safe[$key] = isset($data[$key]) ? (string) $data[$key] : '';
         }
 
-        $replace = [];
-        foreach ($data as $key => $value) {
-            $pattern = "/\\\$config\['{$key}'\]([ \t]*)=\s*'[^']*'/";
-            $replacement = "\$config['{$key}']$1= '" . str_replace("'", "\\'", $value) . "'";
-            $replace[$key] = [$pattern, $replacement];
-        }
-
-        $new_content = $content;
-        foreach ($replace as $key => $pair) {
-            $new_content = preg_replace($pair[0], $pair[1], $new_content, 1);
-        }
-
-        if ($new_content === $content) {
-            return false;
-        }
-
-        return file_put_contents($this->config_file, $new_content, LOCK_EX) !== false;
+        $php_code = "<?php\ndefined('BASEPATH') OR exit('No direct script access allowed');\nreturn " . var_export($safe, true) . ";\n";
+        return file_put_contents($this->smtp_file, $php_code, LOCK_EX) !== false;
     }
 
     public function pembuatan_nim_baru()
@@ -509,75 +406,25 @@ class Pengaturan extends CI_Controller
 
     public function generate_nim_ajax()
     {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            return $this->output
+                ->set_content_type('application/json')
+                ->set_output(json_encode(['status' => false, 'message' => 'Metode tidak valid.']));
+        }
         $prodi_kode = (int) $this->input->post('program_studi_kode');
         $angkatan   = trim($this->input->post('angkatan') ?? '');
 
-        if (!$prodi_kode || empty($angkatan)) {
+        if (!$prodi_kode || !preg_match('/^\d{2,4}$/', $angkatan)) {
             return $this->output
                 ->set_content_type('application/json')
-                ->set_output(json_encode(['status' => false, 'message' => 'Prodi dan Angkatan wajib dipilih/diisi.']));
+                ->set_output(json_encode(['status' => false, 'message' => 'Prodi dan Angkatan wajib dipilih/diisi dengan benar.']));
         }
 
-        $angkatan_2digit = substr($angkatan, -2);
-
-        // Ambil pola middle 5 digit dari mahasiswa 11 digit yang sudah ada pada prodi ini
-        $sample = $this->db->select('nim')
-            ->where('program_studi_kode', $prodi_kode)
-            ->where('LENGTH(nim)', 11)
-            ->order_by('nim', 'DESC')
-            ->limit(1)
-            ->get('mahasiswa')
-            ->row();
-
-        if ($sample) {
-            $middle = substr($sample->nim, 2, 5);
-        } else {
-            $prodi = $this->db->get_where('program_studi', ['kode_program_studi' => $prodi_kode])->row();
-            if ($prodi) {
-                $jenjang_code = '1';
-                if ($prodi->id_jenjang == 2) {
-                    $jenjang_code = '0';
-                } elseif ($prodi->id_jenjang == 3) {
-                    $jenjang_code = '2';
-                }
-                $middle = sprintf('%02d%02d%s', (int) $prodi->kode_fakultas, (int) $prodi->kode_prodi_univ, $jenjang_code);
-            } else {
-                $middle = '00000';
-            }
-        }
-
-        $prefix = $angkatan_2digit . $middle;
-
-        // Cari NIM tertinggi pada prodi dan prefix ini
-        $latest = $this->db->select('nim')
-            ->where('program_studi_kode', $prodi_kode)
-            ->where("nim LIKE '{$prefix}%'")
-            ->where('LENGTH(nim)', 11)
-            ->order_by('nim', 'DESC')
-            ->limit(1)
-            ->get('mahasiswa')
-            ->row();
-
-        if ($latest) {
-            $seq = intval(substr($latest->nim, 7, 4)) + 1;
-        } else {
-            $seq = 1;
-        }
-
-        $new_nim = $prefix . sprintf('%04d', $seq);
-        while ($this->db->where('nim', $new_nim)->count_all_results('mahasiswa') > 0) {
-            $seq++;
-            $new_nim = $prefix . sprintf('%04d', $seq);
-        }
+        $generated = $this->pengaturanservice->generateNimBaru($prodi_kode, $angkatan);
 
         return $this->output
             ->set_content_type('application/json')
-            ->set_output(json_encode([
-                'status'  => true,
-                'nim'     => $new_nim,
-                'prefix'  => $prefix,
-                'seq'     => sprintf('%04d', $seq),
-            ]));
+            ->set_output(json_encode($generated));
     }
 
     public function cari_mahasiswa_transfer_ajax()
@@ -590,12 +437,7 @@ class Pengaturan extends CI_Controller
                 ->set_output(json_encode(['status' => false, 'message' => 'NIM mahasiswa asal harus diisi.']));
         }
 
-        $mhs = $this->db->select('m.*, ps.nama_program_studi as nama_prodi_asal')
-            ->from('mahasiswa m')
-            ->join('program_studi ps', 'm.program_studi_kode = ps.kode_program_studi', 'left')
-            ->where('m.nim', $nim)
-            ->get()
-            ->row();
+        $mhs = $this->pengaturanservice->getMahasiswaTransferByNim($nim);
 
         if (!$mhs) {
             return $this->output
@@ -670,7 +512,7 @@ class Pengaturan extends CI_Controller
         }
 
         // Cek duplikasi NIM
-        if ($this->db->where('nim', $post['nim'])->count_all_results('mahasiswa') > 0) {
+        if ($this->pengaturanservice->isNimExists($post['nim'])) {
             $this->session->set_flashdata('pesan', '<div class="alert animated fadeInUp alert-danger"><h6>NIM ' . e($post['nim']) . ' sudah digunakan. Silakan generate NIM baru.</h6></div>');
             redirect($redirect_url);
             return;
@@ -715,7 +557,7 @@ class Pengaturan extends CI_Controller
         if ($res['status']) {
             // Catat ke tabel riwayat_pembuatan_nim
             $admin_username = $this->session->userdata('nama_login') ?? $this->session->userdata('username') ?? 'admin';
-            $this->db->insert('riwayat_pembuatan_nim', [
+            $this->pengaturanservice->catatRiwayatPembuatanNim([
                 'nim'                => $post['nim'],
                 'nama_mahasiswa'     => $post['nama_mahasiswa'],
                 'program_studi_kode' => (int) $post['program_studi_kode'],
@@ -745,19 +587,7 @@ class Pengaturan extends CI_Controller
 
         $prodi_filter = (int) ($this->input->get('prodi') ?? 0);
         $jenis_filter = trim($this->input->get('jenis') ?? '');
-
-        $builder = $this->db->select('r.*, ps.nama_program_studi')
-            ->from('riwayat_pembuatan_nim r')
-            ->join('program_studi ps', 'r.program_studi_kode = ps.kode_program_studi', 'left');
-
-        if ($prodi_filter > 0) {
-            $builder->where('r.program_studi_kode', $prodi_filter);
-        }
-        if (in_array($jenis_filter, ['baru', 'transfer'])) {
-            $builder->where('r.jenis', $jenis_filter);
-        }
-
-        $riwayat = $builder->order_by('r.id', 'DESC')->get()->result();
+        $riwayat = $this->pengaturanservice->getRiwayatPembuatanNim($prodi_filter, $jenis_filter);
 
         $data = [
             'content'         => 'admin/pengaturan/V_riwayat_pembuatan_nim',
@@ -796,15 +626,9 @@ class Pengaturan extends CI_Controller
         $page     = max(1, (int) ($this->input->get('page') ?? 1));
         $per_page = 50;
 
-        $total = $this->_query_semester_masuk($search, $filter_prodi, $filter_angkatan, $filter_status, true)
-            ->count_all_results('', true);
-
-        $data_mahasiswa = $this->_query_semester_masuk($search, $filter_prodi, $filter_angkatan, $filter_status, false)
-            ->order_by('semester_masuk', 'DESC')
-            ->order_by('m.nim', 'ASC')
-            ->limit($per_page, ($page - 1) * $per_page)
-            ->get()
-            ->result();
+        $result         = $this->pengaturanservice->getSemesterMasukPaginated($search, $filter_prodi, $filter_angkatan, $filter_status, $page, $per_page);
+        $total          = $result['total'];
+        $data_mahasiswa = $result['data'];
 
         $this->load->view('admin/template/V_main', [
             'content'      => 'admin/pengaturan/V_semester_masuk',
@@ -826,53 +650,6 @@ class Pengaturan extends CI_Controller
         ]);
     }
 
-    private function _query_semester_masuk($search, $filter_prodi, $filter_angkatan, $filter_status, $for_count)
-    {
-        $has_table = $this->db->table_exists('mahasiswa_semester_masuk');
-
-        if ($for_count) {
-            $this->db->from('mahasiswa m')
-                ->join('program_studi ps', 'ps.kode_program_studi = m.program_studi_kode', 'left')
-                ->join('jenjang je', 'je.id_jenjang = ps.id_jenjang', 'left');
-        } else {
-            $this->db->select('m.nim, m.nama_mahasiswa, m.program_studi_kode, ps.nama_program_studi, je.nama_jenjang');
-            if ($has_table) {
-                $this->db->select('COALESCE(msm.semester_masuk, "GANJIL") AS semester_masuk, msm.keterangan, msm.diubah_oleh, msm.updated_at');
-            } else {
-                $this->db->select('"GANJIL" AS semester_masuk, NULL AS keterangan, NULL AS diubah_oleh, NULL AS updated_at');
-            }
-            $this->db->from('mahasiswa m')
-                ->join('program_studi ps', 'ps.kode_program_studi = m.program_studi_kode', 'left')
-                ->join('jenjang je', 'je.id_jenjang = ps.id_jenjang', 'left');
-        }
-
-        if ($has_table) {
-            $this->db->join('mahasiswa_semester_masuk msm', 'msm.nim = m.nim', 'left');
-        }
-
-        if ($search !== '') {
-            $this->db->group_start()
-                ->like('m.nim', $search)
-                ->or_like('m.nama_mahasiswa', $search)
-                ->group_end();
-        }
-        if ($filter_prodi > 0) {
-            $this->db->where('m.program_studi_kode', $filter_prodi);
-        }
-        if ($filter_angkatan !== '') {
-            $this->db->where("SUBSTR(m.nim,1,2) = " . $this->db->escape($filter_angkatan), null, false);
-        }
-        if ($filter_status !== '') {
-            if ($has_table) {
-                $this->db->where('COALESCE(msm.semester_masuk, "GANJIL") = ' . $this->db->escape($filter_status), null, false);
-            } elseif ($filter_status === 'GENAP') {
-                $this->db->where('1 = 0', null, false);
-            }
-        }
-
-        return $this->db;
-    }
-
     public function simpan_semester_masuk()
     {
         $nim        = trim($this->input->post('nim') ?? '');
@@ -886,33 +663,16 @@ class Pengaturan extends CI_Controller
             return;
         }
 
-        $mahasiswa = $this->db->select('nim')->where('nim', $nim)->get('mahasiswa')->row();
-        if (!$mahasiswa) {
+        $res = $this->pengaturanservice->simpanSemesterMasuk($nim, $semester, $keterangan, $this->session->userdata('nama_login'));
+        if (!$res['found']) {
             $this->session->set_flashdata('pesan', '<div class="alert animated fadeInUp alert-warning"><h6>Mahasiswa dengan NIM ' . e($nim) . ' tidak ditemukan.</h6></div>');
             redirect($redirect);
             return;
         }
 
-        if ($semester === 'GANJIL') {
-            $this->db->where('nim', $nim)->delete('mahasiswa_semester_masuk');
+        if ($res['mode'] === 'GANJIL') {
             $this->session->set_flashdata('pesan', '<div class="alert animated fadeInUp alert-success"><h6>NIM ' . e($nim) . ' dikembalikan ke semester masuk GANJIL (default).</h6></div>');
         } else {
-            $data = [
-                'nim'            => $nim,
-                'semester_masuk' => 'GENAP',
-                'keterangan'     => $keterangan !== '' ? $keterangan : null,
-                'diubah_oleh'    => $this->session->userdata('nama_login'),
-                'updated_at'     => date('Y-m-d H:i:s'),
-            ];
-
-            $exists = $this->db->where('nim', $nim)->count_all_results('mahasiswa_semester_masuk') > 0;
-            if ($exists) {
-                $this->db->where('nim', $nim)->update('mahasiswa_semester_masuk', $data);
-            } else {
-                $data['created_at'] = date('Y-m-d H:i:s');
-                $this->db->insert('mahasiswa_semester_masuk', $data);
-            }
-
             $this->session->set_flashdata('pesan', '<div class="alert animated fadeInUp alert-success"><h6>NIM ' . e($nim) . ' ditandai masuk semester GENAP.</h6></div>');
         }
 

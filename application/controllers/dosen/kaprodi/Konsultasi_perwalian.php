@@ -1,6 +1,6 @@
 <?php
 
-class Konsultasi_perwalian extends CI_Controller
+class Konsultasi_perwalian extends Kaprodi_Controller
 {
     var $limit = 25;
     public function __construct()
@@ -15,13 +15,7 @@ class Konsultasi_perwalian extends CI_Controller
             'jurusan/Perwalian_model',
         ));
         $this->load->service('KaprodiService');
-        if (!$this->session->userdata('alamat_email')) {
-            redirect('login/dosen');
-        }
 
-        if (!isKaprodi($this->session->userdata('kode_dosen'))){
-            redirect('denied');
-        }
         $this->load->library('pagination');
     }
 
@@ -63,7 +57,7 @@ class Konsultasi_perwalian extends CI_Controller
             $offset = $this->uri->segment($uri_segment);
         }
         $data['data'] = $this->konsultasi_perwalian_model->filter($angkatan, $kode_program_studi, $this->limit, $offset);
-        $data_count = count($this->konsultasi_perwalian_model->count_data_filter($angkatan, $kode_program_studi));
+        $data_count = $this->konsultasi_perwalian_model->count_data_filter($angkatan, $kode_program_studi);
 
         if ($data_count > 0) {
             $config['base_url'] = site_url('dosen/kaprodi/konsultasi_perwalian/data_mahasiswa');
@@ -105,7 +99,7 @@ class Konsultasi_perwalian extends CI_Controller
             $offset = $this->uri->segment($uri_segment);
         }
         $data['data'] = $this->konsultasi_perwalian_model->cari($keyword, $this->limit, $offset);
-        $data_count = count($this->konsultasi_perwalian_model->count_cari($keyword));
+        $data_count = $this->konsultasi_perwalian_model->count_cari($keyword);
 
         if ($data_count > 0) {
             $config['base_url'] = site_url('dosen/kaprodi/konsultasi_perwalian/data_cari');
@@ -130,13 +124,37 @@ class Konsultasi_perwalian extends CI_Controller
         $this->load->view('dosen/kaprodi/perwalian/V_data_mahasiswa', $data);
     }
 
+    private function _authorize_prodi_nim($nim)
+    {
+        $prodi_rows = $this->kaprodiservice->get_kaprodi_prodi_array($this->session->userdata('kode_dosen'));
+        $prodis = array_column($prodi_rows, 'kode_program_studi');
+        $mhs = $this->kaprodiservice->getMahasiswaProdi($nim);
+        if (!$mhs || empty($prodis) || !in_array($mhs->program_studi_kode, $prodis)) {
+            show_error('Anda tidak memiliki akses ke mahasiswa program studi ini.', 403, 'Akses Ditolak');
+            exit;
+        }
+    }
+
+    private function _authorize_prodi_konsultasi($kode_konsultasi)
+    {
+        $prodi_rows = $this->kaprodiservice->get_kaprodi_prodi_array($this->session->userdata('kode_dosen'));
+        $prodis = array_column($prodi_rows, 'kode_program_studi');
+        $row = $this->kaprodiservice->getKonsultasiProdi($kode_konsultasi);
+        if (!$row || empty($prodis) || !in_array($row->program_studi_kode, $prodis)) {
+            show_error('Anda tidak memiliki akses ke data konsultasi program studi ini.', 403, 'Akses Ditolak');
+            exit;
+        }
+    }
+
     public function detail($nim){
+        $this->_authorize_prodi_nim($nim);
         $data['perwalian'] = $this->kaprodiservice->get_detail_perwalian($nim);
         $data['data'] = $this->konsultasi_perwalian_model->detail($nim);
         $this->load->view('dosen/kaprodi/perwalian/V_Detail', $data);
     }
 
     public function print_view($nim){
+        $this->_authorize_prodi_nim($nim);
         $data['perwalian'] = $this->kaprodiservice->get_detail_perwalian_print($nim);
         $data['data'] = $this->konsultasi_perwalian_model->detail($nim);
         $data['prodi'] = get_kode_prodi($nim);
@@ -145,6 +163,7 @@ class Konsultasi_perwalian extends CI_Controller
     }
 
     public function grafik_nilai($nim){
+        $this->_authorize_prodi_nim($nim);
         $kode_nama_kurikulum = kode_nama_kurikulum($nim);
         $data['mahasiswa'] = $this->kaprodiservice->get_mahasiswa_by_nim($nim);
         $data_krs = $this->kaprodiservice->get_krs_by_nim($nim);
@@ -159,16 +178,25 @@ class Konsultasi_perwalian extends CI_Controller
     }
 
     public function edit_konsultasi($id){
+        $this->_authorize_prodi_konsultasi($id);
         $data = $this->kaprodiservice->get_konsultasi_perwalian($id);
         echo json_encode($data);
     }
 
     public function update_konsultasi($kode_konsultasi){
-        $data = $this->input->post();
-        $this->kaprodiservice->update('konsultasi_perwalian', $data, array('kode_konsultasi_perwalian' => $kode_konsultasi));
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            return;
+        }
+        $this->_authorize_prodi_konsultasi($kode_konsultasi);
+        $data = array(
+            'isi_konsultasi' => $this->input->post('isi_konsultasi'),
+            'tanggapan'      => $this->input->post('tanggapan'),
+        );
+        $this->kaprodiservice->update_konsultasi_perwalian($kode_konsultasi, $data);
     }
   
-      public function autocomplatedosen()
+    public function autocomplete_dosen()
     {
         $keyword = $this->input->post('keyword');
         $result = $this->kaprodiservice->autocomplete_dosen($keyword);
@@ -183,6 +211,11 @@ class Konsultasi_perwalian extends CI_Controller
                 echo "Data tidak ditemukan";
             }
         }
+    }
+
+    public function autocomplatedosen()
+    {
+        $this->autocomplete_dosen();
     }
 
     public function filter_perdosen($kode_dosen)

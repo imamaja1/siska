@@ -1,6 +1,6 @@
 <?php
 
-class Ipk extends CI_Controller
+class Ipk extends Kaprodi_Controller
 {
     var $limit = 25;
 
@@ -14,13 +14,7 @@ class Ipk extends CI_Controller
             'laporan/laporan_model',
         ));
         $this->load->service('KaprodiService');
-        if (!$this->session->userdata('alamat_email')) {
-            redirect('login/dosen');
-        }
 
-        if (!isKaprodi($this->session->userdata('kode_dosen'))) {
-            redirect('denied');
-        }
         $this->load->library('pagination');
     }
 
@@ -36,11 +30,22 @@ class Ipk extends CI_Controller
         $this->load->view('dosen/template/V_main', $data);
     }
 
+    private function _authorize_prodi($kode_program_studi)
+    {
+        $prodi = $this->kaprodiservice->get_kaprodi_prodi_array($this->session->userdata('kode_dosen'));
+        $allowed = array_column($prodi, 'kode_program_studi');
+        if (empty($kode_program_studi) || !in_array($kode_program_studi, $allowed)) {
+            show_error('Anda tidak memiliki akses ke program studi ini.', 403, 'Akses Ditolak');
+            exit;
+        }
+    }
+
     public function filter()
     {
         $angkatan = $this->input->post('angkatan');
         $kode_tahun_akademik = $this->input->post('tahun_akademik');
         $kode_program_studi = $this->input->post('prodi');
+        $this->_authorize_prodi($kode_program_studi);
 
         $data_session = array(
             'sess_tahun_angkatan' => $angkatan,
@@ -60,6 +65,7 @@ class Ipk extends CI_Controller
             echo 'Silakan lakukan filter terlebih dahulu.';
             return;
         }
+        $this->_authorize_prodi($kode_program_studi);
         $prodi = $this->Nama_jurusan_model->get_all_byid($kode_program_studi);
 
         $data_count = $this->laporan_model->rekap_ipk_count($kode_tahun_akademik, $tahun_angkatan, $kode_program_studi);
@@ -80,6 +86,7 @@ class Ipk extends CI_Controller
         $kode_tahun_akademik = $this->session->userdata('sess_kode_tahun_akademik');
         $tahun_angkatan = $this->session->userdata('sess_tahun_angkatan');
         $kode_program_studi = $this->session->userdata('sess_kode_program_studi');
+        $this->_authorize_prodi($kode_program_studi);
         $prodi = $this->Nama_jurusan_model->get_all_byid($kode_program_studi);
         $ta = $this->m_tahun_akademik->get_tahun_akademik_by_kode($kode_tahun_akademik);
         $datas = $this->laporan_model->rekap_all_ipk($kode_tahun_akademik, $tahun_angkatan, $kode_program_studi);
@@ -214,7 +221,7 @@ class Ipk extends CI_Controller
             $offset = $this->uri->segment($uri_segment);
         }
         $data['data'] = $this->konsultasi_perwalian_model->cari($keyword, $this->limit, $offset);
-        $data_count = count($this->konsultasi_perwalian_model->count_cari($keyword));
+        $data_count = $this->konsultasi_perwalian_model->count_cari($keyword);
 
         if ($data_count > 0) {
             $config['base_url'] = site_url('dosen/kaprodi/ipk/data_cari');

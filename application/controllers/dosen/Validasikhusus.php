@@ -1,6 +1,6 @@
 <?php
 
-class Validasikhusus extends CI_Controller {
+class Validasikhusus extends Dekan_Controller {
 
     public function __construct() {
         parent::__construct();
@@ -12,19 +12,12 @@ class Validasikhusus extends CI_Controller {
             'laporan/laporan_model',
             'akademik/Nilai_model'
         ));
-        if (!$this->session->userdata('alamat_email')) {
-            redirect('login/dosen');
-        }
 
-        if (!isDekan($this->session->userdata('kode_dosen'))) {
-            redirect('denied');
-        }
         $this->load->library('pagination');
         $this->load->service('DosenService');
     }
 
     public function index() {
-//        $id_dekan = $this->session->userdata('kode_dosen');
 
         $data['kode_fakultas'] = $this->dosenservice->getAllFakultas();
         $kode_fkk = $this->dosenservice->getFakultasById(1);
@@ -42,12 +35,16 @@ class Validasikhusus extends CI_Controller {
     }
 
     public function cari() {
-//        $id_dekan = $this->session->userdata('kode_dosen');
+        $id_dekan = $this->session->userdata('kode_dosen');
 
         $data['kode_fakultas'] = $this->dosenservice->getAllFakultas();
 
         $kode_fakultas = $this->input->post("kd_fk");
-        $data['match_kode_fakultas'] =  $kode_fakultas;
+        if ($kode_fakultas != $id_dekan) {
+            redirect('denied');
+            return;
+        }
+        $data['match_kode_fakultas'] = $kode_fakultas;
 
         $prodi = $this->Fakultas_model->getProdiFromDekan($kode_fakultas);
         $kode_prodi = array_column($prodi, 'kode_program_studi');

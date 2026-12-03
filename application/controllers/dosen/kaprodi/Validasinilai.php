@@ -1,6 +1,6 @@
 <?php
 
-class Validasinilai extends CI_Controller {
+class Validasinilai extends Kaprodi_Controller {
 
     var $limit = 25;
     var $kode_program_studi;
@@ -14,24 +14,13 @@ class Validasinilai extends CI_Controller {
             'laporan/laporan_model',
         ));
         $this->load->service('KaprodiService');
-        if (!$this->session->userdata('alamat_email')) {
-            redirect('login/dosen');
-        }
 
-        if (!isKaprodi($this->session->userdata('kode_dosen'))) {
-            redirect('denied');
-        }
         $this->load->library('pagination');
     }
 
     private function _authorize_kelas($kelas_id, $is_json = false) {
-        if (!empty($kelas_id)) {
-            $prodi = $this->kaprodiservice->get_kaprodi_prodi_array($this->session->userdata('kode_dosen'));
-            $kode_prodi = array_column($prodi, 'kode_program_studi');
-            $kelas = $this->db->select('kode_program_studi')->where('kelas_id', $kelas_id)->limit(1)->get('kelas')->row();
-            if ($kelas && in_array($kelas->kode_program_studi, $kode_prodi)) {
-                return true;
-            }
+        if ($this->kaprodiservice->canAccessKelas($this->session->userdata('kode_dosen'), $kelas_id, 'kelas')) {
+            return true;
         }
         if ($is_json) {
             $this->output->set_status_header(403);
@@ -189,8 +178,12 @@ class Validasinilai extends CI_Controller {
     }
 
     public function revisi_nilai($kelas_id) {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            return false;
+        }
         if (!$this->_authorize_kelas($kelas_id)) return;
-        return $this->kaprodiservice->update('kelas', array('status_nilai' => 'F'), array('kelas_id' => $kelas_id));
+        return $this->kaprodiservice->update_kelas(array('kelas_id' => $kelas_id), array('status_nilai' => 'F'));
     }
 
     public function revisi_nilai_uts($kelas_id) {
@@ -202,8 +195,8 @@ class Validasinilai extends CI_Controller {
         $note = htmlspecialchars($this->input->post('catatan_prodi'));
         $kelas_id = htmlspecialchars($this->input->post('kelas_id'));
         if (!$this->_authorize_kelas($kelas_id)) return;
-        $this->kaprodiservice->update('kelas', array('catatan_prodi' => $note, 'status_nilai' => 'R','status_revisi_uas' => '1'), array('kelas_id' => $kelas_id));
-        $this->kaprodiservice->insert('kelas_validasi', ['kelas_id' => $kelas_id, 'isian' => 'R', 'catatan_prodi' => $note, 'validasi_prodi' => 'R']);
+        $this->kaprodiservice->update_kelas(array('kelas_id' => $kelas_id), array('catatan_prodi' => $note, 'status_nilai' => 'R','status_revisi_uas' => '1'));
+        $this->kaprodiservice->insert_kelas_validasi(['kelas_id' => $kelas_id, 'isian' => 'R', 'catatan_prodi' => $note, 'validasi_prodi' => 'R']);
 
         $query_dosen_kelas = $this->kaprodiservice->get_query_dosen_kelas($kelas_id);
 
@@ -219,7 +212,7 @@ class Validasinilai extends CI_Controller {
             'kode_prodi' => 1,
             'tgl_prodi' => date_create('now', timezone_open('Asia/Singapore'))->format('Y-m-d H:i:s'));
 
-        $this->kaprodiservice->insert('catatan_revisi_uas', $massage1);
+        $this->kaprodiservice->insert_catatan_revisi_uas($massage1);
         return redirect(safe_referer(site_url('dosen')));
     }
 
@@ -230,10 +223,10 @@ class Validasinilai extends CI_Controller {
         $kelas_id = htmlspecialchars($this->input->post('kelas_id'));
         if (!$this->_authorize_kelas($kelas_id)) return;
 
-        $this->kaprodiservice->update('kelas', array('status_nilai_uts' => 'R', 'validasi_nilai_uts' => 'R','status_revisi_uts' => '1'), array('kelas_id' => $kelas_id));
-        $this->kaprodiservice->insert('kelas_validasi', ['kelas_id' => $kelas_id, 'isian_uts' => 'R', 'validasi_prodi_uts' => 'R']);
+        $this->kaprodiservice->update_kelas(array('kelas_id' => $kelas_id), array('status_nilai_uts' => 'R', 'validasi_nilai_uts' => 'R','status_revisi_uts' => '1'));
+        $this->kaprodiservice->insert_kelas_validasi(['kelas_id' => $kelas_id, 'isian_uts' => 'R', 'validasi_prodi_uts' => 'R']);
 
-        $this->kaprodiservice->insert('catatan_revisi', ['kelas_id' => $kelas_id, 'kode_prodi' => $kode_dosen, 'pesan_prodi' => $note, 'param_prodi' => 0, 'tgl_prodi' => date("Y-m-d H:i:s")]);
+        $this->kaprodiservice->insert_catatan_revisi(['kelas_id' => $kelas_id, 'kode_prodi' => $kode_dosen, 'pesan_prodi' => $note, 'param_prodi' => 0, 'tgl_prodi' => date("Y-m-d H:i:s")]);
 
         $query_dosen_kelas = $this->kaprodiservice->get_query_dosen_kelas_no_pnd($kelas_id);
 
@@ -250,12 +243,17 @@ class Validasinilai extends CI_Controller {
             'kode_prodi' => 1,
             'tgl_prodi' => date_create('now', timezone_open('Asia/Singapore'))->format('Y-m-d H:i:s'));
 
-        $this->kaprodiservice->insert('catatan_revisi', $massage1);
+        $this->kaprodiservice->insert_catatan_revisi($massage1);
 
         return redirect(safe_referer(site_url('dosen')));
     }
 
     public function validasi($kelas_id) {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            echo json_encode(array('status' => false));
+            return;
+        }
         if (!$this->_authorize_kelas($kelas_id, true)) return;
         $nilai = $this->kaprodiservice->validasi_kelas_dummy($kelas_id);
         $res = array('st' => array());
@@ -279,16 +277,19 @@ class Validasinilai extends CI_Controller {
         if (!empty($res['st']) && count(array_unique($res['st'])) === 1) {
             if (current($res['st']) == true) {
                 $re['status'] = true;
-                $this->kaprodiservice->update('kelas', array('validasi_nilai' => 'T'), array('kelas_id' => $kelas_id));
+                $this->kaprodiservice->update_kelas(array('kelas_id' => $kelas_id), array('validasi_nilai' => 'T'));
             }
         }
         echo json_encode($re);
     }
 
     public function validasi_prodi($kelas_id) {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            return redirect(safe_referer(site_url('dosen')));
+        }
         if (!$this->_authorize_kelas($kelas_id)) return;
-        $this->kaprodiservice->update('kelas', array('validasi_nilai' => 'T'), array('kelas_id' => $kelas_id));
-        $this->kaprodiservice->insert('kelas_validasi', ['kelas_id' => $kelas_id, 'isian' => 'T', 'validasi_prodi' => 'T']);
+        $this->kaprodiservice->update_kelas(array('kelas_id' => $kelas_id), array('validasi_nilai' => 'T'));
+        $this->kaprodiservice->insert_kelas_validasi(['kelas_id' => $kelas_id, 'isian' => 'T', 'validasi_prodi' => 'T']);
 
         $query_dosen_kelas = $this->kaprodiservice->get_query_dosen_kelas($kelas_id);
 
@@ -306,9 +307,12 @@ class Validasinilai extends CI_Controller {
     }
 
     public function validasi_prodi_uts($kelas_id) {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            return redirect(safe_referer(site_url('dosen')));
+        }
         if (!$this->_authorize_kelas($kelas_id)) return;
-        $this->kaprodiservice->update('kelas', array('validasi_nilai_uts' => 'T'), array('kelas_id' => $kelas_id));
-        $this->kaprodiservice->insert('kelas_validasi', ['kelas_id' => $kelas_id, 'isian_uts' => 'T', 'validasi_prodi_uts' => 'T']);
+        $this->kaprodiservice->update_kelas(array('kelas_id' => $kelas_id), array('validasi_nilai_uts' => 'T'));
+        $this->kaprodiservice->insert_kelas_validasi(['kelas_id' => $kelas_id, 'isian_uts' => 'T', 'validasi_prodi_uts' => 'T']);
 
         $query_dosen_kelas = $this->kaprodiservice->get_query_dosen_kelas_no_pnd($kelas_id);
 
@@ -427,7 +431,7 @@ class Validasinilai extends CI_Controller {
         $level = $this->input->POST('level');
         if (!$this->_authorize_kelas($kelas, true)) return;
         
-        $this->kaprodiservice->update('dummy_update_kelas', array('status_prodi' => 'T','status' => '2'), array('id_kelas' => $kelas, 'level' => $level));
+        $this->kaprodiservice->update_dummy_update_kelas(array('id_kelas' => $kelas, 'level' => $level), array('status_prodi' => 'T','status' => '2'));
 
         echo json_encode(array('status'=> true));
     }
@@ -437,7 +441,7 @@ class Validasinilai extends CI_Controller {
         $pesan = $this->input->POST('pesan');
         if (!$this->_authorize_kelas($kelas, true)) return;
         
-        $this->kaprodiservice->update('dummy_update_kelas', array('status_prodi' => 'R','status_dosen' => 'R','status' => '4'), array('id_kelas' => $kelas, 'level' => $level));
+        $this->kaprodiservice->update_dummy_update_kelas(array('id_kelas' => $kelas, 'level' => $level), array('status_prodi' => 'R','status_dosen' => 'R','status' => '4'));
 
         $massage1 = array('kelas_id' => $kelas,
             'pesan_prodi' => $pesan,
@@ -446,7 +450,7 @@ class Validasinilai extends CI_Controller {
             'kode_prodi' => 1,
             'tgl_prodi' => date_create('now', timezone_open('Asia/Singapore'))->format('Y-m-d H:i:s'));
 
-        $this->kaprodiservice->insert('catatan_revisi_uas', $massage1);
+        $this->kaprodiservice->insert_catatan_revisi_uas($massage1);
 
         echo json_encode(array('status'=> true));
     }

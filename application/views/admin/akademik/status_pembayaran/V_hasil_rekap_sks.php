@@ -27,10 +27,10 @@
                     <td><?= $no++ ?></td>
                     <td><?= e($row->nim) ?></td>
                     <td><?= e($row->nama_mahasiswa) ?></td>
-                    <td><?= e(get_kode_prodi($row->nim)->nama_program_studi) ?></td>
-                    <td style="text-align: center"><?= $row->semester ?></td>
-                    <td style="text-align: center"><span class="badge bg-aqua-active"><?= $row->teori ?></span></td>
-                    <td style="text-align: center"><span class="badge bg-red"><?= $row->praktikum ?></span></td>
+                    <td><?= e(get_kode_prodi($row->nim)->nama_program_studi ?? '-') ?></td>
+                    <td style="text-align: center"><?= e($row->semester) ?></td>
+                    <td style="text-align: center"><span class="badge bg-aqua-active"><?= e($row->teori) ?></span></td>
+                    <td style="text-align: center"><span class="badge bg-red"><?= e($row->praktikum) ?></span></td>
                     <td style="text-align: center;"><?= $row->pembayaran_spp ? "<span class='text-success'><i class='fa fa-check'></i></span>" : "<span class='text-danger'><i class='fa fa-times'></i></span>" ?></td>
                     <td style="text-align: center;"><?= $row->pembayaran_sks ? "<span class='text-success'><i class='fa fa-check'></i></span>" : "<span class='text-danger'><i class='fa fa-times'></i></span>" ?></td>
                     <td style="text-align: center;"><?= $row->pembayaran_lab ? "<span class='text-success'><i class='fa fa-check'></i></span>" : "<span class='text-danger'><i class='fa fa-times'></i></span>" ?></td>

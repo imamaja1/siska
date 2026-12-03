@@ -187,7 +187,7 @@
         var keyword = $(this).val();
         var id_matakuliah = "<?= e($matakuliah->id_matakuliah) ?>";
         $.ajax({
-            url: '<?= site_url("admin/akademik/kpat/kelas/autocomplate") ?>',
+            url: '<?= site_url("admin/akademik/kpat/kelas/autocomplete") ?>',
             type: 'post',
             data: 'keyword=' + keyword + '&id_matakuliah=' + id_matakuliah + '&kode_tahun_akademik=' +kode_tahun_akademik_mega,
             beforeSend: function () {
@@ -293,6 +293,7 @@
         }).then(function () {
             $.ajax({
                 url: url,
+                type: 'POST',
                 success: function () {
                     load_pegampu();
                 }

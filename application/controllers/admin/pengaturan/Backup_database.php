@@ -1,22 +1,11 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Backup_database extends CI_Controller {
+class Backup_database extends SuperAdmin_Controller {
 
     public function __construct()
     {
         parent::__construct();
         $this->load->library(array('upload', 'form_validation'));
-
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        } else {
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
     private function _get_db_credentials()
@@ -57,6 +46,10 @@ class Backup_database extends CI_Controller {
 
     public function export()
     {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            redirect(site_url('admin/pengaturan/backup_database'));
+            return;
+        }
         set_time_limit(0);
         ini_set('memory_limit', '512M');
 
@@ -152,6 +145,10 @@ class Backup_database extends CI_Controller {
 
     public function import()
     {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            redirect(site_url('admin/pengaturan/backup_database'));
+            return;
+        }
         set_time_limit(0);
         ini_set('memory_limit', '512M');
         $this->form_validation->set_rules('file_backup', 'File Backup', 'callback_validate_sql_file');
@@ -212,6 +209,7 @@ class Backup_database extends CI_Controller {
         $in_double = false;
         $in_backtick = false;
         $in_line_comment = false;
+        $in_block_comment = false;
         $statements = 0;
         $error = '';
 
@@ -223,6 +221,14 @@ class Backup_database extends CI_Controller {
                 if ($in_line_comment) {
                     if ($ch === "\n") {
                         $in_line_comment = false;
+                    }
+                    continue;
+                }
+
+                if ($in_block_comment) {
+                    if ($ch === '*' && $i + 1 < $len && $chunk[$i + 1] === '/') {
+                        $i++;
+                        $in_block_comment = false;
                     }
                     continue;
                 }
@@ -253,6 +259,20 @@ class Backup_database extends CI_Controller {
                         $in_backtick = false;
                     }
                     continue;
+                }
+
+                if ($ch === '#') {
+                    $in_line_comment = true;
+                    continue;
+                }
+
+                if ($ch === '/' && $i + 1 < $len && $chunk[$i + 1] === '*') {
+                    // Keep MySQL conditional comments /*! ... */ intact, skip normal /* ... */
+                    if (!($i + 2 < $len && $chunk[$i + 2] === '!')) {
+                        $i++;
+                        $in_block_comment = true;
+                        continue;
+                    }
                 }
 
                 if ($ch === '-') {
@@ -287,6 +307,10 @@ class Backup_database extends CI_Controller {
                     $statement = trim($buffer);
                     $buffer = '';
                     if ($statement !== '') {
+                        if (preg_match('/\b(INTO\s+(OUTFILE|DUMPFILE)|LOAD_FILE\s*\(|LOAD\s+DATA\s+(LOCAL\s+)?INFILE)\b/i', $statement)) {
+                            fclose($fp);
+                            return array('status' => false, 'error' => 'Statement SQL berbahaya tidak diizinkan.', 'statements' => $statements);
+                        }
                         if (!$conn->query($statement)) {
                             $error = $conn->error . ' (pada statement ke-' . ($statements + 1) . ')';
                             fclose($fp);
@@ -305,6 +329,9 @@ class Backup_database extends CI_Controller {
 
         $statement = trim($buffer);
         if ($statement !== '') {
+            if (preg_match('/\b(INTO\s+(OUTFILE|DUMPFILE)|LOAD_FILE\s*\(|LOAD\s+DATA\s+(LOCAL\s+)?INFILE)\b/i', $statement)) {
+                return array('status' => false, 'error' => 'Statement SQL berbahaya tidak diizinkan.', 'statements' => $statements);
+            }
             if (!$conn->query($statement)) {
                 return array('status' => false, 'error' => $conn->error, 'statements' => $statements);
             }

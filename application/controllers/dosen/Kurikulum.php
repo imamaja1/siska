@@ -2,7 +2,7 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Kurikulum extends CI_Controller {
+class Kurikulum extends Dosen_Controller {
 
     function __construct() {
         parent::__construct();
@@ -15,9 +15,6 @@ class Kurikulum extends CI_Controller {
         ));
         $this->load->library('form_validation');
 
-        if (!$this->session->userdata('alamat_email')) {
-            redirect('login/dosen');
-        }
         $this->load->service('DosenService');
     }
 

@@ -40,8 +40,6 @@ class Nama_jurusan_model extends CI_Model
         $query = $this->db->get_where($this->table, array('kode_program_studi' => $id));
 
         return $query->num_rows() > 0 ? $query->row()->singkatan_program_studi : "";
-
-        return $query->num_rows() > 0 ? $query->row()->singkatan_jurusan : "";
     }
 
     function get_all_byid($id)
@@ -70,7 +68,7 @@ class Nama_jurusan_model extends CI_Model
     public function get_id($kode_jurusan, $kode_jenjang)
     {
         $query = $this->db->query("SELECT kode_program_studi FROM program_studi, jurusan, jenjang WHERE program_studi.id_jurusan=jurusan.id_jurusan and program_studi.id_jenjang=jenjang.id_jenjang and kode_jurusan=? and kode_jenjang=?", array($kode_jurusan, $kode_jenjang))->row_object();
-        return $query->kode_program_studi;
+        return $query ? $query->kode_program_studi : null;
     }
 
     function get_kode_jurusan_and_jenjang($kode_porgram_studi)
@@ -88,7 +86,7 @@ class Nama_jurusan_model extends CI_Model
         return $this->db->select('*')
                 ->from('program_studi as p')
                 ->join('jurusan as ju', 'p.id_jurusan=ju.id_jurusan')
-                ->join('jenjang as je', 'p.id_jenjang=.je.id_jenjang')
+                ->join('jenjang as je', 'p.id_jenjang=je.id_jenjang')
                 ->join('kaprodi as kap', 'kap.kode_program_studi=p.kode_program_studi')
                 ->where(array('ju.kode_jurusan' => $kode_jurusan, 'je.kode_jenjang' => $kode_jenjang))
                 ->get()->row();
@@ -106,30 +104,9 @@ class Nama_jurusan_model extends CI_Model
 
     function get_prodi_by_nim($nim)
     {
-//        $jenjang = substr($nim,4,1);
-//        $jurusan = substr($nim,2,2);
-//        $angkatan = substr($nim, 0, 2);
-//        $fakultas = substr($nim,2,2);
-//        $kode_prodi = substr($nim,4,2);
+
 //
-//        if ($angkatan < 19)
-//        {
-//            $query = $this->db->select('*')
-//                ->from('program_studi as ps')
-//                ->join('jurusan as jur', 'ps.id_jurusan=jur.id_jurusan')
-//                ->join('jenjang as jen', 'ps.id_jenjang=jen.id_jenjang')
-//                ->join('fakultas as fk','fk.kode_fakultas=ps.kode_fakultas')
-//                ->where('jur.kode_jurusan', $jurusan)
-//                ->where('jen.kode_jenjang', $jenjang)
-//                ->get()->row_object();
-//        }else{
-//            $query = $this->db->select('*')
-//                ->from('program_studi as ps')
-//                ->join('fakultas as fk','fk.kode_fakultas=ps.kode_fakultas')
-//                ->where('fk.kode_fakultas', $fakultas)
-//                ->where('kode_prodi_univ', $kode_prodi)
-//                ->get()->row_object();
-//        }
+
         $query = get_kode_prodi($nim);
 
         return $query;
@@ -143,7 +120,7 @@ class Nama_jurusan_model extends CI_Model
                 ->from('krs')
                 ->join('mahasiswa as mah', 'mah.nim=krs.nim')
                 ->join('krs_detail as kd', 'kd.kode_krs=krs.kode_krs')
-//                ->join('status_perkuliahan as sp', "sp.nim=krs.nim and sp.kode_tahun_akademik='$tahun_akademik' and sp.pembayaran_sks !='0'")
+
                 ->join('status_perkuliahan as sp', "sp.nim=krs.nim and sp.kode_tahun_akademik=".$this->db->escape($tahun_akademik))
                 ->where('mah.program_studi_kode', $kode_program_studi)
                 ->where('kd.id_matakuliah', $id_matakuliah)
@@ -152,7 +129,6 @@ class Nama_jurusan_model extends CI_Model
                 ->where_not_in('kd.status', 'K')
                 ->group_by('krs.nim')
                 ->get()->result();
-
 
         return count($query);
     }
@@ -166,7 +142,7 @@ class Nama_jurusan_model extends CI_Model
                     ->from('krs')
                     ->join('krs_detail as kd', 'kd.kode_krs=krs.kode_krs')
                     ->join('mahasiswa as mah', 'mah.nim=krs.nim')
-//                    ->join('status_perkuliahan as sp', "sp.nim=krs.nim and sp.kode_tahun_akademik='$tahun_akademik' and sp.pembayaran_sks !='0'")
+
                     ->join('status_perkuliahan as sp', "sp.nim=krs.nim and sp.kode_tahun_akademik=".$this->db->escape($tahun_akademik))
                     ->where('mah.program_studi_kode', $kode_program_studi)
                     ->where('kd.id_matakuliah', $id_matakuliah)
@@ -182,7 +158,7 @@ class Nama_jurusan_model extends CI_Model
                     ->from('krs')
                     ->join('krs_detail as kd', 'kd.kode_krs=krs.kode_krs')
                     ->join('mahasiswa as mah', 'mah.nim=krs.nim')
-//                    ->join('status_perkuliahan as sp', "sp.nim=krs.nim and sp.kode_tahun_akademik='$tahun_akademik' and sp.pembayaran_sks !='0'")
+
                     ->join('status_perkuliahan as sp', "sp.nim=krs.nim and sp.kode_tahun_akademik=".$this->db->escape($tahun_akademik))
                     ->where('mah.program_studi_kode', $kode_program_studi)
                     ->where('kd.id_matakuliah', $id_matakuliah)
@@ -205,7 +181,7 @@ class Nama_jurusan_model extends CI_Model
                 ->from('krs')
                 ->join('mahasiswa as mah', 'mah.nim=krs.nim')
                 ->join('krs_detail as kd', 'kd.kode_krs=krs.kode_krs')
-//                ->join('status_perkuliahan as sp', "sp.nim=krs.nim and sp.kode_tahun_akademik='$tahun_akademik' and sp.pembayaran_sks !='0'")
+
                 ->join('status_perkuliahan as sp', "sp.nim=krs.nim and sp.kode_tahun_akademik=".$this->db->escape($tahun_akademik))
                 ->where('mah.program_studi_kode', $kode_program_studi)
                 ->where('kd.id_matakuliah', $id_matakuliah)
@@ -214,7 +190,6 @@ class Nama_jurusan_model extends CI_Model
                 ->where('kd.status', 'K')
                 ->group_by('krs.nim')
                 ->get()->result();
-
 
         return count($query);
     }
@@ -227,7 +202,7 @@ class Nama_jurusan_model extends CI_Model
                     ->from('krs')
                     ->join('krs_detail as kd', 'kd.kode_krs=krs.kode_krs')
                     ->join('mahasiswa as mah', 'mah.nim=krs.nim')
-//                    ->join('status_perkuliahan as sp', "sp.nim=krs.nim and sp.kode_tahun_akademik='$tahun_akademik' and sp.pembayaran_sks !='0'")
+
                     ->join('status_perkuliahan as sp', "sp.nim=krs.nim and sp.kode_tahun_akademik=".$this->db->escape($tahun_akademik))
                     ->join('konsultasi_perwalian as kp',"kp.nim=krs.nim and kp.kode_tahun_akademik=".$this->db->escape($tahun_akademik))
                     ->where('mah.program_studi_kode', $kode_program_studi)
@@ -244,7 +219,7 @@ class Nama_jurusan_model extends CI_Model
                     ->from('krs')
                     ->join('krs_detail as kd', 'kd.kode_krs=krs.kode_krs')
                     ->join('mahasiswa as mah', 'mah.nim=krs.nim')
-//                    ->join('status_perkuliahan as sp', "sp.nim=krs.nim and sp.kode_tahun_akademik='$tahun_akademik' and sp.pembayaran_sks !='0'")
+
                     ->join('status_perkuliahan as sp', "sp.nim=krs.nim and sp.kode_tahun_akademik=".$this->db->escape($tahun_akademik))
                     ->join('konsultasi_perwalian as kp',"kp.nim=krs.nim and kp.kode_tahun_akademik=".$this->db->escape($tahun_akademik))
                     ->where('mah.program_studi_kode', $kode_program_studi)
@@ -269,7 +244,7 @@ class Nama_jurusan_model extends CI_Model
                     ->from('krs')
                     ->join('krs_detail as kd', 'kd.kode_krs=krs.kode_krs')
                     ->join('mahasiswa as mah', 'mah.nim=krs.nim')
-//                    ->join('status_perkuliahan as sp', "sp.nim=krs.nim and sp.kode_tahun_akademik='$tahun_akademik' and sp.pembayaran_sks !='0'")
+
                     ->join('status_perkuliahan as sp', "sp.nim=krs.nim and sp.kode_tahun_akademik=".$this->db->escape($tahun_akademik))
                     ->join('konsultasi_perwalian as kp',"kp.nim=krs.nim and kp.kode_tahun_akademik=".$this->db->escape($tahun_akademik))
                     ->where('mah.program_studi_kode', $kode_program_studi)
@@ -288,7 +263,7 @@ class Nama_jurusan_model extends CI_Model
                     ->from('krs')
                     ->join('krs_detail as kd', 'kd.kode_krs=krs.kode_krs')
                     ->join('mahasiswa as mah', 'mah.nim=krs.nim')
-//                    ->join('status_perkuliahan as sp', "sp.nim=krs.nim and sp.kode_tahun_akademik='$tahun_akademik' and sp.pembayaran_sks !='0'")
+
                     ->join('status_perkuliahan as sp', "sp.nim=krs.nim and sp.kode_tahun_akademik=".$this->db->escape($tahun_akademik))
                     ->join('konsultasi_perwalian as kp',"kp.nim=krs.nim and kp.kode_tahun_akademik=".$this->db->escape($tahun_akademik))
                     ->where('mah.program_studi_kode', $kode_program_studi)

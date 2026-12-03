@@ -1,7 +1,7 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Krs extends CI_Controller
+class Krs extends Admin_Controller
 {
 
     var $limit = 50;
@@ -27,16 +27,6 @@ class Krs extends CI_Controller
 
         $this->load->service('KPATService');
 
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        } else {
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
     public function index()
@@ -48,7 +38,6 @@ class Krs extends CI_Controller
         $data['tahun_akademik'] = $this->m_tahun_akademik->get();
         $data['tahun_angkatan'] = $this->m_tahun_akademik->tahun_angkatan();
         $data['nama_jurusan'] = $this->Nama_jurusan_model->get();
-        $data['nim_mahasiswa'] = $this->Mahasiswa_model->get_nim();
         $data['tahun_akademik_aktif'] = $this->m_tahun_akademik->get_aktif();
 
         $this->load->view('admin/template/V_main', $data);
@@ -60,16 +49,12 @@ class Krs extends CI_Controller
         $tahun_angkatan = $this->input->post('angkatan');
         $kode_program_studi = $this->input->post('prodi');
 
-//        $kode = $this->Nama_jurusan_model->get_kode($kode_program_studi);
-//        $kode_jurusan = $this->Kode_jurusan_model->get_kode($kode->id_jurusan)->kode_jurusan;
-//        $kode_jenjang = $this->Jenjang_model->get_kode($kode->id_jenjang)->kode_jenjang;
 //        Data sesson
         $data_session = array(
                 'sess_kode_tahun_akademik' => $kode_tahun_akademik,
                 'sess_tahun_angkatan' => $tahun_angkatan,
                 'sess_kode_program_studi' => $kode_program_studi,
-//            'sess_kode_jurusan' => $kode_jurusan,
-//            'sess_kode_jenjang' => $kode_jenjang
+
         );
 
         $this->session->set_userdata($data_session);
@@ -87,10 +72,8 @@ class Krs extends CI_Controller
         $kode_tahun_akademik = $this->session->userdata('sess_kode_tahun_akademik');
         $tahun_angkatan = $this->session->userdata('sess_tahun_angkatan');
         $kode_program_studi = $this->session->userdata('sess_kode_program_studi');
-//        $kode_jenjang = $this->session->userdata('sess_kode_jenjang');
-//        $kode_jurusan = $this->session->userdata('sess_kode_jurusan');
-        $data['data'] = $this->Krs_kpat_model->filter($kode_tahun_akademik, $tahun_angkatan, $kode_program_studi);
 
+        $data['data'] = $this->Krs_kpat_model->filter($kode_tahun_akademik, $tahun_angkatan, $kode_program_studi);
 
         $this->load->view('admin/template/V_main', $data);
     }
@@ -103,9 +86,6 @@ class Krs extends CI_Controller
         $data['data'] = $this->Krs_kpat_model->lihat_krs($kode_krs);
         $data['kaprodi'] = $this->Ketua_jurusan_model->get_kaprodi($data['data']['data_mahasiswa']->kode_program_studi);
         $data['prodi'] = get_kode_prodi($data['data']['data_mahasiswa']->nim);
-//        $prodi = $this->Nama_jurusan_model->get_kode($data['data']['data_mahasiswa']->kode_program_studi);
-//        $data['jurusan'] = $this->Kode_jurusan_model->get_nama($prodi->id_jurusan);
-//        $data['jenjang'] = $this->Jenjang_model->get_nama($prodi->id_jenjang);
 
         $this->load->view('admin/template/V_main', $data);
     }
@@ -231,16 +211,15 @@ class Krs extends CI_Controller
         }
     }
 
-    public function autocomplate()
+    public function autocomplete()
     {
         $keyword = $this->input->post('keyword');
-        $result = $this->Krs_kpat_model->autocomplate($keyword);
+        $result = $this->Krs_kpat_model->autocomplete($keyword);
         if (!empty($result)) {
-
 
             echo '<ul id="nim-list" class="list-group">';
             foreach ($result as $nim) {
-                echo '<li onClick="selectNim(' . e($nim->nim) . ')" class="list-group-item">' . e($nim->nim) . '</li>';
+                echo '<li onClick="selectNim(' . e(json_encode($nim->nim)) . ')" class="list-group-item">' . e($nim->nim) . '</li>';
             }
             echo '</ul>';
         } else {
@@ -248,28 +227,21 @@ class Krs extends CI_Controller
         }
     }
 
+    public function autocomplate()
+    {
+        $this->autocomplete();
+    }
+
     public function cetak($kode_krs)
     {
 
         $kode_tahun_akademik = $this->session->userdata('sess_kode_tahun_akademik');
         $krs = $this->Krs_kpat_model->lihat_krs($kode_krs);
-        $tahun_angkatan = substr($krs['data_mahasiswa']->nim, 0, 2);
-//        $tahun = $this->m_tahun_akademik->get_semester();
         $tahun = $this->m_tahun_akademik->get_all_byid($kode_tahun_akademik);
-        $sem = $tahun->semester;
-        $tahun_akademik = $tahun->tahun;
-//        $kode_tahun_akademik = $tahun->kode_tahun_akademik;
-
-        if ($sem == 0) {
-            $semester = ($tahun_akademik - $tahun_angkatan) * 2 + 2;
-        } else {
-            $semester = ($tahun_akademik - $tahun_angkatan) * 2 + 1;
-        }
-        if (semester_masuk_genap($krs['data_mahasiswa']->nim)) {
-            $semester = $semester - 1;
-        }
+        $this->load->service('AkademikCalculatorService');
+        $semester = $this->akademikcalculatorservice->hitungSemesterAktif($krs['data_mahasiswa']->nim, $kode_tahun_akademik);
         $data['data_mahasiswa'] = $krs['data_mahasiswa'];
-//        $data['prodi'] = $this->Nama_jurusan_model->get_prodi_by_nim($krs['data_mahasiswa']->nim);
+
         $data['prodi'] = get_kode_prodi($krs['data_mahasiswa']->nim);
         $data['semester'] = $semester;
         $data['tahun_akademik'] = $tahun;
@@ -278,9 +250,6 @@ class Krs extends CI_Controller
         $data['data_matakuliah'] = $krs['data_matakuliah'];
         $data['dosen_wali'] = $this->Perwalian_model->get_perwalian_by_nim($krs['data_mahasiswa']->nim);
         $data['kaprodi'] = $this->Ketua_jurusan_model->get_kaprodi($krs['data_mahasiswa']->kode_program_studi);
-//        $prodi = $this->Nama_jurusan_model->get_kode($krs['data_mahasiswa']->kode_program_studi);
-//        $data['jurusan'] = $this->Kode_jurusan_model->get_nama($prodi->id_jurusan);
-//        $data['jenjang'] = $this->Jenjang_model->get_nama($prodi->id_jenjang);
 
         $namafile = $krs['data_mahasiswa']->nim . "-" . $krs['data_mahasiswa']->nama_mahasiswa . "-KHS.pdf";
         $this->load->library('pdf');
@@ -295,8 +264,7 @@ class Krs extends CI_Controller
 
     public function edit($kode_krs, $nim)
     {
-//        $tahun_akademik = $this->m_tahun_akademik->get_aktif();
-//        $kode_krs = $this->Krs_model->get_kode_krs($nim, $tahun_akademik);
+
         $cek = $this->kpatservice->getKrsByKodeKrs($kode_krs);
         if (!$cek) {
             $this->session->set_flashdata('info', '<script>swal("Gagal!", "Data KRS tidak ditemukan.", "error");</script>');
@@ -360,7 +328,7 @@ class Krs extends CI_Controller
 
     public function simpan() {
         $kode_krs = $this->input->post('kode_krs');
-//        $kode_matakuliah = $this->input->post('kode_matakuliah');
+
         $id_matakuliah = $this->input->post('id_matakuliah');
         $nilai_harian = $this->input->post('nilai_harian');
         $nilai_uts = $this->input->post('nilai_uts');
@@ -404,13 +372,11 @@ class Krs extends CI_Controller
             if ($this->Krs_detail_model->simpan_khs($data_khs)) {
                 $this->session->set_flashdata('info', '<script>swal("Success", "Data berhasil disimpan", "success");</script>');
 
-//                redirect('admin/akademik/perubahan/semester_ini/perubahan/' . $nim);
                 redirect(safe_referer(site_url('admin/akademik/kpat/krs')));
             }
         } else {
             $this->session->set_flashdata('info', '<script>swal("Gagal", "Data gagal disimpan", "error");</script>');
 
-//            redirect('admin/akademik/perubahan/semester_ini/perubahan/' . $nim);
             redirect(safe_referer(site_url('admin/akademik/kpat/krs')));
         }
     }
@@ -444,6 +410,10 @@ class Krs extends CI_Controller
 
     public function hapus_krs($kode_krs)
     {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            redirect('admin/akademik/kpat/krs');
+            return;
+        }
         $cek = $this->kpatservice->getKrsByKodeKrs($kode_krs);
         if (!$cek) {
             $this->session->set_flashdata('info', '<script>swal("Gagal!", "Data KRS tidak ditemukan.", "error");</script>');
@@ -458,6 +428,11 @@ class Krs extends CI_Controller
 
     public function hapus_krs_ajax($kode_krs)
     {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            echo json_encode(array('status' => false, 'message' => 'Metode tidak valid.'));
+            return;
+        }
         $cek = $this->kpatservice->getKrsByKodeKrs($kode_krs);
         if (!$cek) {
             echo json_encode(array('status' => false, 'message' => 'Data KRS tidak ditemukan.'));

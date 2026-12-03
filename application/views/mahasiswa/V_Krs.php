@@ -150,16 +150,16 @@ $periode_krs = isset($akses_krs['periode']) ? $akses_krs['periode'] : null;
             <?php if (!empty($krs_mhs)) : ?>
                 <?php foreach ($krs_mhs as $row) : ?>
                     <?php $isActiveTab = (isset($ta_selected) && $ta_selected == $row->kode_tahun_akademik && $semester == $row->semester); ?>
-                    <a href="<?= site_url('mahasiswa/krs/old/'.$row->semester) ?>"
+                    <a href="<?= site_url('mahasiswa/krs/old/'.rawurlencode($row->semester)) ?>"
                        class="krs-tab-item <?= $isActiveTab ? 'is-active' : '' ?>">
-                        <i class="fa fa-calendar-check-o"></i> <?= ($row->semester == 'K') ? 'Konversi' : 'Semester '.$row->semester ?>
+                        <i class="fa fa-calendar-check-o"></i> <?= ($row->semester == 'K') ? 'Konversi' : 'Semester '.e($row->semester) ?>
                     </a>
                 <?php endforeach; ?>
             <?php endif; ?>
             <?php $isCurrentActive = ($ta == $tahun_akademik->kode_tahun_akademik); ?>
             <a href="<?= site_url('mahasiswa/krs/index/') ?>"
                class="krs-tab-item <?= $isCurrentActive ? 'is-active' : '' ?>">
-                <i class="fa fa-calendar-check-o"></i> Semester <?= isset($semester_aktif) ? $semester_aktif : $semester ?>
+                <i class="fa fa-calendar-check-o"></i> Semester <?= e(isset($semester_aktif) ? $semester_aktif : $semester) ?>
             </a>
         </div>
     </div>

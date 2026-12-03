@@ -83,7 +83,7 @@
                             $data_penilaian = sistem_penilaian($row->nim);
                             foreach ($data_penilaian as $key) {
                                 if (($key['nilai_minimum'] <= $row->dummy_uts) && ($row->dummy_uts <= $key['nilai_maksimum'])) {
-                                    echo $key['grade'];
+                                    echo e($key['grade']);
                                 }
                             }
                             ?>

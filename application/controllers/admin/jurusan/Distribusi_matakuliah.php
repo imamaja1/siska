@@ -1,6 +1,6 @@
 <?php
 
-class Distribusi_matakuliah extends CI_Controller
+class Distribusi_matakuliah extends Admin_Controller
 {
     public function __construct()
     {
@@ -11,16 +11,6 @@ class Distribusi_matakuliah extends CI_Controller
 
         $this->load->service('DistribusiService');
 
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        }else{
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
     public function index()
@@ -51,10 +41,6 @@ class Distribusi_matakuliah extends CI_Controller
     {
         $kode_tahun_akademik = $this->session->userdata('kode_tahun_akademik_sess');
         $hasil = $this->distribusiservice->buildDistribusiData($kode_tahun_akademik);
-
-//        echo "<pre>";
-//        print_r($hasil);
-//        die();
 
         $data['content'] = 'admin/jurusan/distribusi_matakuliah/V_distribusi_matakuliah';
         $data['judul'] = 'Jurusan';

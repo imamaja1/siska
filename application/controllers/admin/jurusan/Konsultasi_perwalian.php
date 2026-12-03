@@ -1,6 +1,6 @@
 <?php
 
-class Konsultasi_perwalian extends CI_Controller
+class Konsultasi_perwalian extends Admin_Controller
 {
     var $limit = 25;
     public function __construct()
@@ -12,14 +12,6 @@ class Konsultasi_perwalian extends CI_Controller
             'jurusan/program_studi/Nama_jurusan_model',
             'laporan/laporan_model',
         ));
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        }
-        $class = $this->router->fetch_class();
-        $id_user = $this->session->userdata('id');
-        if (!rbac_cek($class, $id_user)) {
-            redirect(site_url('denied'));
-        }
         $this->load->library('pagination');
         $this->load->service('PerwalianService');
         $this->load->service('MahasiswaService');
@@ -64,7 +56,7 @@ class Konsultasi_perwalian extends CI_Controller
             $offset = $this->uri->segment($uri_segment);
         }
         $data['data'] = $this->konsultasi_perwalian_model->filter($angkatan, $kode_program_studi, $this->limit, $offset);
-        $data_count = count($this->konsultasi_perwalian_model->count_data_filter($angkatan, $kode_program_studi));
+        $data_count = $this->konsultasi_perwalian_model->count_data_filter($angkatan, $kode_program_studi);
 
         if ($data_count > 0) {
             $config['base_url'] = site_url('admin/jurusan/konsultasi_perwalian/data_mahasiswa');
@@ -106,10 +98,10 @@ class Konsultasi_perwalian extends CI_Controller
             $offset = $this->uri->segment($uri_segment);
         }
         $data['data'] = $this->konsultasi_perwalian_model->cari($keyword, $this->limit, $offset);
-        $data_count = count($this->konsultasi_perwalian_model->count_cari($keyword));
+        $data_count = $this->konsultasi_perwalian_model->count_cari($keyword);
 
         if ($data_count > 0) {
-            $config['base_url'] = site_url('admin/akademik/konsultasi_perwalian/data_cari');
+            $config['base_url'] = site_url('admin/jurusan/konsultasi_perwalian/data_cari');
             $config['total_rows'] = $data_count;
             $config['per_page'] = $this->limit;
             $config['uri_segment'] = $uri_segment;

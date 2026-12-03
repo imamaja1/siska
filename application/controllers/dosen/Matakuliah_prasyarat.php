@@ -2,7 +2,7 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Matakuliah_prasyarat extends CI_Controller {
+class Matakuliah_prasyarat extends Dosen_Controller {
 
     function __construct() {
         parent::__construct();
@@ -14,9 +14,6 @@ class Matakuliah_prasyarat extends CI_Controller {
         ));
         $this->load->library('form_validation');
 
-        if (!$this->session->userdata('alamat_email')) {
-            redirect('login/dosen');
-        }
         $this->load->service('DosenService');
     }
 
@@ -32,7 +29,7 @@ class Matakuliah_prasyarat extends CI_Controller {
 
         $options_nama_jurusan = array('' => 'Pilih...');
         $data['options_nama_jurusan'] = $options_nama_jurusan;
-      
+
       	$options_nama_kurikulum = array('' => 'Pilih...');
         $data['option_nama_kurikulum'] = $options_nama_kurikulum;
 
@@ -42,34 +39,22 @@ class Matakuliah_prasyarat extends CI_Controller {
         foreach ($options_nama_kurikulum as $row) {
             $data['option_nama_kurikulum'][$row->kode_nama_kurikulum] = $row->nama_kurikulum." - ".$row->singkatan_program_studi;
         }
-//        foreach ($options_nama_jurusan as $row) {
-//            $data['options_nama_jurusan'][$row->kode_program_studi] = $row->singkatan_program_studi;
-//        }
 
         $this->form_validation->set_rules('kode_nama_kurikulum', 'kode nama kurikulum', 'required');
         $status_kurikulum = false;
-        // jika validasi sukses	akan redirect ke sistem proses	
+        // jika validasi sukses	akan redirect ke sistem proses
         if ($this->form_validation->run() == TRUE) {
             $status_kurikulum = true;
 
             // Mengambil kode dan nama kurikulum berdasarkan kode program studi
             $kode_nama_kurikulum = $this->input->post('kode_nama_kurikulum');
 
-//            $nama_kurikulum = $this->m_nama_kurikulum->get_kode_nama_kurikulum($kode_program_studi);
-//            $kode_nama_kurikulum = $nama_kurikulum->kode_nama_kurikulum;
-
             // Mengambil nama_jurusan berdasarkan kode_nama_jurusan
-//            $jurusan = $this->nama_jurusan_model->get_kode_by_program_studi($kode_program_studi);
-//            $id_jurusan = $jurusan->id_jurusan;
-//            $data['jurusan'] = $jurusan;
-
 
             // Mengambil nama jenjang berdasarkan kode_jenjang
-//            $jenjang = $this->nama_jurusan_model->get_kode_by_program_studi($kode_program_studi);
-//            $data['jenjang'] = $jenjang;
 
             $pilihan = array('13','16','17','19','14','15');
-          
+
           $get_prodi = $this->dosenservice->getProdiFromNamaKurikulum($kode_nama_kurikulum);
             if (!$get_prodi) {
                 $this->session->set_flashdata('info', 'swal("Gagal!","Data program studi tidak ditemukan","error")');
@@ -79,7 +64,6 @@ class Matakuliah_prasyarat extends CI_Controller {
             $nama_prodi = $get_prodi->nama_program_studi;
             $nama_kurikulum = $this->m_nama_kurikulum->get_byid($kode_nama_kurikulum);
 
-//            $matakuliah_prasyarat = $this->m_matakuliah_prasyarat->get_matakuliah_prasyarat_by_kode_nama_kurikulum($kode_nama_kurikulum);
             $matakuliah_prasyarat = $this->m_matakuliah_prasyarat->get_matakuliah_prasyarat_by_kode_nama_kurikulum($kode_nama_kurikulum);
             if (count($matakuliah_prasyarat) > 0) {
                 $table = '<div class="box box-primary flat"><div class="box-body">';
@@ -122,9 +106,6 @@ class Matakuliah_prasyarat extends CI_Controller {
                 $data['table'] = '<div class="callout callout-success flat"><p>Tidak ada data pada jurusan tersebut.</p></div>';
             }
 
-
-
-//            $this->load->view('dosen/template/V_main', $data);
         } else {
             $data['default']['kode_jurusan'] = $this->input->post('kode_nama_kurikulum');
         }

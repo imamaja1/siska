@@ -110,6 +110,7 @@
         }).then(function () {
             $.ajax({
                 url: url,
+                type: 'POST',
                 beforeSend: function () {
                     $("#landing-kelas").html(loader);
                 },

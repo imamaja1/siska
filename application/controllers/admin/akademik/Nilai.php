@@ -2,7 +2,7 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class nilai extends CI_Controller {
+class Nilai extends Admin_Controller {
 
     var $limit = 50;
     var $limit_10 = 10;
@@ -20,21 +20,6 @@ class nilai extends CI_Controller {
         $this->load->service('NilaiService');
         $this->load->library(array('form_validation', 'pagination'));
 
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        } else {
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-//            $tes = array('02-50-41-00-00-01');
-//            $ce = in_array(get_mac_addres(), $tes);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-//            elseif(!$ce){
-//                redirect(site_url('denied'));
-//            }
-        }
     }
 
     function index() {
@@ -42,18 +27,26 @@ class nilai extends CI_Controller {
             'content' => 'admin/akademik/nilai/View_nilai',
             'judul' => 'Akademik',
             'sub_judul' => 'Nilai',
-//            'tahun_akademik' => $this->m_tahun_akademik->get_tahun_ganjil_genap(),
+
             'tahun_akademik' => $this->nilaiservice->get_all_tahun_akademik(),
         );
         $this->load->view('admin/template/V_main', $data);
     }
 
     public function validasi_nilai($kelas_id) {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            redirect('admin/akademik/validasikhusus_uts');
+            return;
+        }
         $this->nilaiservice->validasi_kelas_nilai($kelas_id, 'uts');
         redirect('admin/akademik/validasikhusus_uts');
     }
 
     public function validasi_nilai_uas($kelas_id) {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            redirect('admin/akademik/validasikhusus_uas');
+            return;
+        }
         $this->nilaiservice->validasi_kelas_nilai($kelas_id, 'uas');
         redirect('admin/akademik/validasikhusus_uas');
     }
@@ -65,7 +58,6 @@ class nilai extends CI_Controller {
             'sub_judul' => 'Nilai',
             'tahun_akademik' => $this->m_tahun_akademik->get_tahun_ganjil_genap(),
         );
-        $this->load->view('admin/template/V_main', $data);
 
         $tahun_akademik = $this->m_tahun_akademik->get_all_tahun_akademik()->result();
         $options_tahun_akademik = array();
@@ -135,7 +127,7 @@ class nilai extends CI_Controller {
         $data_count = count($this->nilai_model->count_all_results_nilai_matakuliah($kode_tahun_akademik, $kode_program_studi, $id_matakuliah));
 
         if ($data_count > 0) {
-            // Generate pagination			
+            // Generate pagination
             $config = array(
                 'base_url' => site_url('admin/akademik/nilai/get_all_nilai_matakuliah'),
                 'total_rows' => $data_count,
@@ -159,11 +151,8 @@ class nilai extends CI_Controller {
                 'jumlah_data' => $data_count,
             );
 
-//            $nilai = $this->nilai_model->get_all_nilai_matakuliah($this->session->userdata('kode_tahun_akademik'), $this->session->userdata('kode_jurusan_jenjang'), $this->session->userdata('id_matakuliah'), $this->limit, $offset);
             $nilai = $this->nilai_model->get_all_nilai_matakuliah($kode_tahun_akademik, $kode_program_studi, $id_matakuliah, $this->limit, $offset);
-//            echo "<pre>";
-//            print_r($nilai);
-//            die();
+
             $i = 0 + $offset;
 
             $table = '<div class="box box-primary flat"><div class="box-body"><table class="table demo-table">';
@@ -188,28 +177,8 @@ class nilai extends CI_Controller {
                 $table .= '<td align="center">' . $row->nilai_uts . '</td>';
                 $table .= '<td align="center">' . $row->nilai_uas . '</td>';
                 $table .= '<td align="center">' . $nilai_akhir = $row->nilai_akhir . '</td>';
-
-//                $kode_jurusan = substr($row->nim, 2, 2);
-//                $kode_jenjang = substr($row->nim, 4, 1);
-//
-//                $jurusan = $this->db->query("select id_jurusan from jurusan where kode_jurusan='$kode_jurusan'")->row();
-//                $jenjang = $this->db->query("select id_jenjang from jenjang where kode_jenjang='$kode_jenjang'")->row();
-//
-//                # mencari id jurusan dan id jenjang
-//                $id_jurusan = $jurusan->id_jurusan;
-//                $id_jenjang = $jenjang->id_jenjang;
-//
-//                $program_studi = $this->db->query("select kode_program_studi from program_studi where id_jenjang='$id_jenjang' and id_jurusan='$id_jurusan'")->row();
-                #mencari kode program studi dan angkatan 
-//                $kode_program_studi = $program_studi->kode_program_studi;
                 $angkatan = "20" . substr($row->nim, 0, 2);
-
-                #mencari kode kurikulum 
-//                $kode_kurikulum = $this->db->query("select kode_nama_kurikulum from nama_kurikulum where angkatan='$angkatan' and kode_program_studi='$kode_program_studi'")->row();
-//                $kode_nama_kurikulum = $kode_kurikulum->kode_nama_kurikulum;
                 $kode_nama_kurikulum = kode_nama_kurikulum($row->nim);
-//                echo $kode_nama_kurikulum;
-//                die();
                 $grade_data = $this->nilaiservice->get_grade($row->nim, $row->semester, $row->nilai_akhir);
                 $table .= '<td align="center">' . e($grade_data['grade']) . '</td>';
                 $table .= '<td align="center">' . e($grade_data['keterangan']) . '</td>';
@@ -243,7 +212,7 @@ class nilai extends CI_Controller {
     function get_matakuliah($id, $kode_tahun_akademik = null) {
         $tmp = '';
         if ($kode_tahun_akademik == null) {
-//            $tahun = tahun_akademik();
+
             $kode_tahun_akademik = tahun_akademik()->kode_tahun_akademik;
         }
         $kode_program_studi = $id;
@@ -251,9 +220,6 @@ class nilai extends CI_Controller {
 
         $this->session->set_userdata('singkatan_program_studi', $nama_jurusan->singkatan_program_studi);
 
-//        $kode_jurusan_jenjang = $nama_jurusan->kode_jurusan . '' . $nama_jurusan->kode_jenjang;
-//        $data = $this->nilai_model->get_all_matakuliah_by_tahun_akademik_and_jurusan($tahun->kode_tahun_akademik, $kode_jurusan_jenjang);
-//        $data = $this->nilai_model->get_all_matakuliah_by_tahun_akademik_and_jurusan($tahun->kode_tahun_akademik, $kode_program_studi);
         $data = $this->nilai_model->get_all_matakuliah_by_tahun_akademik_and_jurusan($kode_tahun_akademik, $kode_program_studi);
 
         if (!empty($data)) {
@@ -303,26 +269,7 @@ class nilai extends CI_Controller {
             $table .= '<td>' . $nilai_uts = $row->nilai_uts . '</td>';
             $table .= '<td>' . $nilai_uas = $row->nilai_uas . '</td>';
             $table .= '<td align="center">' . $nilai_akhir = $row->nilai_akhir . '</td>';
-
-//            $kode_jurusan = substr($row->nim, 2, 2);
-//            $kode_jenjang = substr($row->nim, 4, 1);
-//
-//            $jurusan = $this->db->query("select id_jurusan from jurusan where kode_jurusan='$kode_jurusan'")->row();
-//            $jenjang = $this->db->query("select id_jenjang from jenjang where kode_jenjang='$kode_jenjang'")->row();
-//
-//            # mencari id jurusan dan id jenjang
-//            $id_jurusan = $jurusan->id_jurusan;
-//            $id_jenjang = $jenjang->id_jenjang;
-//
-//            $program_studi = $this->db->query("select kode_program_studi from program_studi where id_jenjang='$id_jenjang' and id_jurusan='$id_jurusan'")->row();
-//
-//            #mencari kode program studi dan angkatan
-//            $kode_program_studi = $program_studi->kode_program_studi;
             $angkatan = "20" . substr($row->nim, 0, 2);
-
-            #mencari kode kurikulum 
-//            $kode_kurikulum = $this->db->query("select kode_nama_kurikulum from nama_kurikulum where angkatan='$angkatan' and kode_program_studi='$kode_program_studi'")->row();
-//            $kode_nama_kurikulum = $kode_kurikulum->kode_nama_kurikulum;
             $grade_data = $this->nilaiservice->get_grade($row->nim, $row->semester, $row->nilai_akhir);
             $table .= '<td align="center">' . e($grade_data['grade']) . '</td>';
             $table .= '<td align="center">' . e($grade_data['keterangan']) . '</td>';
@@ -412,7 +359,6 @@ class nilai extends CI_Controller {
 
         $this->form_validation->set_rules('jurusan', 'Jurusan', 'required');
         $this->form_validation->set_rules('matakuliah', 'Matakuliah', 'required');
-//        $this->form_validation->set_rules('nim', 'nim', 'required');
 
         $this->form_validation->set_rules('nim', 'nim', 'required|numeric|exact_length[10]', array('required' => 'Field NIM harus diisi', 'numeric' => 'Field NIM harus mengandung angka', 'exact_length' => 'Field NIM harus 10 karakter'));
 
@@ -442,7 +388,6 @@ class nilai extends CI_Controller {
 
             redirect('admin/akademik/nilai/get_all_mahasiswa_for_update_nilai_matakuliah_per_mahasiswa');
         } else {
-//            dfdfdfdf
             $data = array(
                 'content' => 'admin/akademik/nilai/View_update_nilai_per_mahasiswa',
                 'judul' => 'Akademik',
@@ -500,7 +445,6 @@ class nilai extends CI_Controller {
             $kelas_id = $id_kelas;
         }
 
-
         $uri_segment = 5;
         if ($this->uri->segment($uri_segment) == FALSE) {
             $offset = 0;
@@ -508,7 +452,6 @@ class nilai extends CI_Controller {
             $offset = $this->uri->segment($uri_segment);
         }
 
-//        $data_count = count($this->nilai_model->count_nilai_per_matakuliah_for_update($this->session->userdata('kode_tahun_akademik'), $this->session->userdata('kode_jurusan_jenjang'), $this->session->userdata('id_matakuliah')));
         $data_count = count($this->nilai_model->count_nilai_per_matakuliah_for_update($kode_tahun_akademik, $kode_program_studi, $id_matakuliah));
 
         if ($data_count > 0) {
@@ -540,7 +483,7 @@ class nilai extends CI_Controller {
             $this->load->view('admin/template/V_main', $data);
         } else {
             $this->session->set_flashdata('message', "Data nilai untuk matakuliah tersebut tidak ditemukan!");
-            redirect('admin/nilai/get_update_nilai');
+            redirect('admin/akademik/nilai/get_update_nilai');
         }
     }
 
@@ -604,8 +547,9 @@ class nilai extends CI_Controller {
 
     public function upload() {
         if ($this->session->userdata('file_name')) {
-            $path = "./assets/excel/" . $this->session->userdata('file_name');
-            if (unlink($path)) {
+            $old_name = basename((string) $this->session->userdata('file_name'));
+            $path = "./assets/excel/" . $old_name;
+            if (is_file($path) && unlink($path)) {
                 $this->session->unset_userdata('file_name');
             }
         }
@@ -615,7 +559,6 @@ class nilai extends CI_Controller {
         $config['allowed_types'] = 'xlsx';
         $config['max_size'] = '2048';
         $config['overwrite'] = true;
-//        $config['file_name'] = "tes";
 
         $this->upload->initialize($config); // Load konfigurasi uploadnya
         if ($this->upload->do_upload('file')) { // Lakukan upload dan Cek jika proses upload berhasil
@@ -624,7 +567,7 @@ class nilai extends CI_Controller {
             $this->session->set_userdata(array('file_name' => $file_name));
             $page = $this->load->view('admin/akademik/nilai/View_preview_nilai', $this->data_upload(), TRUE);
             $return = array('status' => true, 'file_name' => $file_name, 'data', 'page' => $page);
-//            return $return;
+
             echo json_encode($return);
         } else {
             // Jika gagal :
@@ -635,7 +578,12 @@ class nilai extends CI_Controller {
 
     public function import() {
         // Load plugin PHPExcel nya
-        $file_name = $this->session->userdata('file_name');
+        $file_name = basename((string) $this->session->userdata('file_name'));
+        if ($file_name === '' || !is_file(FCPATH . 'assets/excel/' . $file_name)) {
+            $this->session->set_flashdata('pesan', '<div class="alert alert-danger">File upload tidak ditemukan.</div>');
+            redirect(site_url('admin/akademik/nilai'));
+            return;
+        }
         require_once FCPATH . 'vendor/autoload.php';
 
         $excelreader = new \PhpOffice\PhpSpreadsheet\Reader\Xlsx();
@@ -643,23 +591,17 @@ class nilai extends CI_Controller {
         $sheet = $loadexcel->getActiveSheet()->toArray(null, true, true, true);
         $kode_matakuliah = $loadexcel->getActiveSheet()->getCell('C1')->getValue();
 
-        // Buat sebuah variabel array untuk menampung array data yg akan kita insert ke database
-//        $data = array();
         $error = array();
 
         $numrow = 1;
         $i = 0;
         foreach ($sheet as $row) {
-            // Cek $numrow apakah lebih dari 1
-            // Artinya karena baris pertama adalah nama-nama kolom
-            // Jadi dilewat saja, tidak usah diimport
             if ($numrow > 3) {
-                // Kita push (add) array data ke variabel data
                 $nim = $row['B'];
                 $kode_nama_kurikulum = kode_nama_kurikulum($nim);
                 $id_matakuliah = $this->nilaiservice->get_id_matakuliah_by_kode_kurikulum($kode_matakuliah, $kode_nama_kurikulum);
                 $khs_detail = $this->nilaiservice->get_khs_detail_by_nim_matakuliah($nim, $id_matakuliah);
-                if (count($khs_detail) > 0) {
+                if (!empty($khs_detail)) {
                     $data = array(
                         'nilai_harian' => $row['D'],
                         'nilai_uts' => $row['E'],
@@ -668,18 +610,6 @@ class nilai extends CI_Controller {
                         'tidak_berhak' => $row['I'],
                     );
                     $this->nilaiservice->update_khs_detail($khs_detail->kode_khs_detail, $data);
-//                    array_push($data, array(
-//                        'nim'=>$nim, // Insert data nama dari kolom B di excel
-//                        'id_matakuliah'=>$id_matakuliah, // Insert data nama dari kolom B di excel
-//                        'nama'=>$row['C'], // Insert data jenis kelamin dari kolom C di excel
-//                        'nilai_harian'=>$row['D'], // Insert data alamat dari kolom D di excel
-//                        'nilai_uts'=>$row['E'], // Insert data alamat dari kolom D di excel
-//                        'nilai_uas'=>$row['F'], // Insert data alamat dari kolom D di excel
-//                        'nilai_akhir'=>$row['G'], // Insert data alamat dari kolom D di excel
-//                        'tidak_berhak'=>$row['I'], // Insert data alamat dari kolom D di excel
-//                        'kode_nama_kurikulum'=>$kode_nama_kurikulum, // Insert data alamat dari kolom D di excel
-//                        'kode_khs_detail'=>$khs_detail->kode_khs_detail, // Insert data alamat dari kolom D di excel
-//                    ));
                 } else {
                     $error['error'][$i]['msg'] = "Gagal ubah numrow excel <b>" . $numrow . "</b>, data tidak ditemukan";
                     $i++;
@@ -688,12 +618,9 @@ class nilai extends CI_Controller {
 
             $numrow++; // Tambah 1 setiap kali looping
         }
-//        return redirect(site_url('admin/akademik/nilai/get_all_mahasiswa_for_update_nilai_matakuliah'));
+
         return $this->load->view("admin/akademik/nilai/Error_report", $error);
 
-//        echo "<pre>";
-//        print_r($kode_matakuliah);
-//        print_r($data);
     }
 
     public function data_upload() {
@@ -737,10 +664,15 @@ class nilai extends CI_Controller {
     }
 
     public function delete_file() {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            return;
+        }
         $this->load->helper("file");
         if ($this->session->userdata('file_name')) {
-            $path = "./assets/excel/" . $this->session->userdata('file_name');
-            if (unlink($path)) {
+            $fname = basename((string) $this->session->userdata('file_name'));
+            $path = "./assets/excel/" . $fname;
+            if (is_file($path) && unlink($path)) {
                 echo "berhasil hapus";
                 $this->session->unset_userdata('file_name');
             } else {
@@ -788,7 +720,7 @@ class nilai extends CI_Controller {
         $kode_program_studi = $this->input->post('kode_program_studi');
         $res['kode_tahun_akademik'] = $kode_tahun_akademik;
         $res['kode_program_studi'] = $kode_program_studi;
-        
+
         $res['data'] = $this->nilaiservice->get_distribusi_nilai($kode_tahun_akademik, $kode_program_studi);
         $this->load->view('admin/akademik/nilai/distribusi_nilai/V_lists', $res);
     }
@@ -796,7 +728,7 @@ class nilai extends CI_Controller {
     public function distribusi_excel($kode_tahun_akademik, $kode_program_studi) {
         $res['tahun_akademik'] = $this->nilaiservice->get_tahun_akademik_by_kode($kode_tahun_akademik);
         $res['program_studi'] = $this->nilaiservice->get_program_studi_by_kode($kode_program_studi);
-        
+
         $res['data'] = $this->nilaiservice->get_distribusi_nilai($kode_tahun_akademik, $kode_program_studi);
 
         $semester = $res['tahun_akademik']->semester == '1' ? "GANJIL" : 'GENAP';

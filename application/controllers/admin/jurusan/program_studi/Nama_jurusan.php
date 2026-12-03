@@ -1,23 +1,13 @@
 <?php
 defined('BASEPATH') or exit('No direct script access allowed');
 
-class Nama_jurusan extends CI_Controller
+class Nama_jurusan extends Admin_Controller
 {
     public function __construct()
     {
         parent::__construct();
         $this->load->service('ProgramStudiService');
         
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        } else {
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
     public function index()

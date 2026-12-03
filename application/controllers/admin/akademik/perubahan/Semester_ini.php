@@ -1,7 +1,7 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Semester_ini extends CI_Controller {
+class Semester_ini extends Admin_Controller {
 
     public function __construct() {
         parent::__construct();
@@ -19,17 +19,8 @@ class Semester_ini extends CI_Controller {
             'akademik/Krs_detail_model',
         ));
         $this->load->service('NilaiService');
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        }else{
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
-        //redirect(site_url('denied'));
+        $this->load->service('AkademikCalculatorService');
+
     }
 
     public function index() {
@@ -43,25 +34,17 @@ class Semester_ini extends CI_Controller {
 
     public function perubahan($nim) {
         // get param
-//        $kode_jurusan = substr($nim, 2, 2);
-//        $kode_jenjang = substr($nim, 4, 1);
-//        $angkatan = substr($nim, 0, 2);
 
         $tahun_akademik = $this->m_tahun_akademik->get_aktif();
         $kode_krs = $this->Krs_model->get_kode_krs($nim, $tahun_akademik);
         $cek = $this->nilaiservice->get_krs_by_nim_ta($nim, $tahun_akademik);
-//        $kode_nama_kurikulum = kode_nama_kurikulum($nim);
+
         $data_penilaian = data_penilaian($nim, $cek ? $cek->semester : null);
-//        if (stup_grade($kode_nama_kurikulum, $cek->semester))
-//        {
-//            $data_penilaian = stup_grade($kode_nama_kurikulum, $cek->semester);
-//        }else{
-//            $data_penilaian = sistem_penilaian($nim);
-//        }
+
         //Generate
-//        $kode_program_studi = $this->Nama_jurusan_model->get_id($kode_jurusan, $kode_jenjang);
+
         $program_studi = get_kode_prodi($nim);
-//        $data_penilaian = $this->Krs_model->kurikulum_penilaian($angkatan, $kode_program_studi);
+
         $data_krs = $this->Krs_model->khs($kode_krs);
 
         $khs['sksn'] = 0;
@@ -84,17 +67,14 @@ class Semester_ini extends CI_Controller {
             $khs['data_nilai'][$i]['nilai_uas'] = $row->nilai_uas;
             $khs['data_nilai'][$i]['sks'] = $row->sks_teori + $row->sks_praktek + $row->sks_praktikum;
             $khs['data_nilai'][$i]['tb'] = $row->tidak_berhak;
-//            $nilai_akhir = ($row->nilai_harian * 20 / 100) + ($row->nilai_uts * 30 / 100) + ($row->nilai_uas * 50 / 100);
+
             $nilai_akhir = $row->nilai_akhir * 1;
             $khs['data_nilai'][$i]['nilai_akhir'] = $nilai_akhir;
-            foreach ($data_penilaian as $key) {
-                if (($key['nilai_minimum'] <= $nilai_akhir) && ($nilai_akhir <= $key['nilai_maksimum'])) {
-                    $khs['data_nilai'][$i]['grade'] = $key['grade'];
-                    $khs['data_nilai'][$i]['sksn'] = $key['bobot_nilai'] * ($row->sks_teori + $row->sks_praktek + $row->sks_praktikum);
-                }
-            }
+            $calc = $this->akademikcalculatorservice->hitungSksn($nilai_akhir, $khs['data_nilai'][$i]['sks'], (array) $data_penilaian, '-', true);
+            $khs['data_nilai'][$i]['grade'] = $calc['grade'];
+            $khs['data_nilai'][$i]['sksn'] = $calc['sksn'];
             $khs['total_sks'] += $khs['data_nilai'][$i]['sks'];
-            $khs['sksn'] = $khs['sksn'] + $khs['data_nilai'][$i]['sks'];
+            $khs['sksn'] = $khs['sksn'] + $khs['data_nilai'][$i]['sksn'];
             $khs['prodi'] = $program_studi;
             $khs['kaprodi'] = $this->Ketua_jurusan_model->get_kaprodi($program_studi ? $program_studi->kode_program_studi : null);
 
@@ -106,21 +86,18 @@ class Semester_ini extends CI_Controller {
         // menampilkan semua data matakuliah
 		$data['matakuliah'] = $this->m_data_kurikulum->get_matakuliah_bynim($nim);
         // menampilkan matakuliah sesuai semester ganjil atau genap
-        // $data['matakuliah'] = $this->m_data_kurikulum->get_matakuliah_by_nim_semester($nim, semester());
-      
+
         $data['judul'] = "Krs dan NIlai";
         $data['sub_judul'] = "Semester Ini";
         $data['content'] = "admin/akademik/perubahan/semester_ini/V_krs_nilai";
 
         $this->load->view('admin/template/V_main', $data);
 
-//        echo "<pre>";
-//        print_r($data_penilaian);
     }
 
     public function simpan() {
         $kode_krs = $this->input->post('kode_krs');
-//        $kode_matakuliah = $this->input->post('kode_matakuliah');
+
         $id_matakuliah = $this->input->post('id_matakuliah');
         $nilai_harian = $this->input->post('nilai_harian');
         $nilai_uts = $this->input->post('nilai_uts');
@@ -188,11 +165,7 @@ class Semester_ini extends CI_Controller {
 
             $grade = '';
             if ($nilai_akhir !== null && $nilai_akhir !== '') {
-                $mhs = $this->db->select('krs.nim, krs.semester')
-                    ->from('krs_detail as kd')
-                    ->join('krs', 'krs.kode_krs=kd.kode_krs')
-                    ->where('kd.kode_krs_detail', $kode_krs_detail)
-                    ->get()->row_object();
+                $mhs = $this->nilaiservice->getNimSemesterByKrsDetail($kode_krs_detail);
                 if ($mhs) {
                     $grade_data = $this->nilaiservice->get_grade($mhs->nim, $mhs->semester, $nilai_akhir);
                     $grade = $grade_data['grade'];
@@ -208,21 +181,25 @@ class Semester_ini extends CI_Controller {
         }
     }
 
-    public function autocomplate() {
+    public function autocomplete() {
         $keyword = $this->input->post('keyword');
-        $result = $this->Krs_model->autocomplate($keyword);
+        $result = $this->Krs_model->autocomplete($keyword);
         if ($keyword !='')
         {
             if (!empty($result)) {
                 echo '<ul id="nim-list" class="list-group">';
                 foreach ($result as $nim) {
-                    echo '<li onClick="selectNim(' . e($nim->nim) . ')" class="list-group-item">' . e($nim->nim) . '</li>';
+                    echo '<li onClick="selectNim(' . e(json_encode($nim->nim)) . ')" class="list-group-item">' . e($nim->nim) . '</li>';
                 }
                 echo '</ul>';
             } else {
                 echo "Data tidak ditemukan";
             }
         }
+    }
+
+    public function autocomplate() {
+        $this->autocomplete();
     }
 
 }

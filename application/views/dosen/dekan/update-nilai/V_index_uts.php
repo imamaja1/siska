@@ -108,6 +108,7 @@
         }).then(function () {
             $.ajax({
                 url: url,
+                type: "POST",
                 success: function (res) {
                     console.log(res);
                     $("#modal-lihat").modal('hide');

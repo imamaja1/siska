@@ -157,6 +157,12 @@ $(document).ready(function() {
         }
     }
 
+    function escHtml(str) {
+        return String(str == null ? '' : str).replace(/[&<>"']/g, function(m) {
+            return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];
+        });
+    }
+
     function showNotif(type, msg) {
         var icon = (type === 'success') ? 'fa-check' : 'fa-ban';
         var alertClass = (type === 'success') ? 'alert-success' : 'alert-danger';
@@ -199,18 +205,18 @@ $(document).ready(function() {
                                 var smt = (item.semester_lulus === '0') ? 'Genap' : 'Ganjil';
                                 var taLabel = item.tahun_lulus ? (item.tahun_lulus + ' - ' + smt) : 'TA ID ' + item.ta_lulus;
                                 statusText = 'Sudah Lulus (' + taLabel + ')';
-                                statusBadge = '<span class="label label-warning"><i class="fa fa-graduation-cap"></i> Lulus: ' + taLabel + '</span>';
+                                statusBadge = '<span class="label label-warning"><i class="fa fa-graduation-cap"></i> Lulus: ' + escHtml(taLabel) + '</span>';
                             } else if (item.status === 'N') {
                                 statusText = 'Non-Aktif';
                                 statusBadge = '<span class="label label-danger">Non-Aktif</span>';
                             }
 
                             html += '<li class="list-group-item item-pilih-mhs" style="cursor:pointer; padding:8px 12px;" ' +
-                                    'data-nim="' + item.nim + '" ' +
-                                    'data-nama="' + item.nama_mahasiswa + '" ' +
-                                    'data-prodi="' + (item.nama_program_studi || '-') + '" ' +
-                                    'data-status="' + statusText + '">' +
-                                    '<strong>' + item.nim + '</strong> - ' + item.nama_mahasiswa + ' <br><small class="text-muted">' + (item.nama_program_studi || '') + '</small> ' + statusBadge +
+                                    'data-nim="' + escHtml(item.nim) + '" ' +
+                                    'data-nama="' + escHtml(item.nama_mahasiswa) + '" ' +
+                                    'data-prodi="' + escHtml(item.nama_program_studi || '-') + '" ' +
+                                    'data-status="' + escHtml(statusText) + '">' +
+                                    '<strong>' + escHtml(item.nim) + '</strong> - ' + escHtml(item.nama_mahasiswa) + ' <br><small class="text-muted">' + escHtml(item.nama_program_studi || '') + '</small> ' + statusBadge +
                                     '</li>';
                         });
                         html += '</ul>';
@@ -278,14 +284,15 @@ $(document).ready(function() {
                     $('#row-mhs-' + res.data.nim).remove();
 
                     // Buat baris baru
-                    var newRowHtml = '<tr id="row-mhs-' + res.data.nim + '" style="background-color: #dff0d8; transition: background-color 1s ease;">' +
+                    var safeNim = escHtml(res.data.nim);
+                    var newRowHtml = '<tr id="row-mhs-' + safeNim + '" style="background-color: #dff0d8; transition: background-color 1s ease;">' +
                         '<td class="nomor-baris" align="center">1.</td>' +
-                        '<td align="center"><strong>' + res.data.nim + '</strong></td>' +
-                        '<td>' + res.data.nama_mahasiswa + '</td>' +
-                        '<td>' + res.data.nama_program_studi + '</td>' +
-                        '<td align="center">' + res.data.periode_lulus + '</td>' +
+                        '<td align="center"><strong>' + safeNim + '</strong></td>' +
+                        '<td>' + escHtml(res.data.nama_mahasiswa) + '</td>' +
+                        '<td>' + escHtml(res.data.nama_program_studi) + '</td>' +
+                        '<td align="center">' + escHtml(res.data.periode_lulus) + '</td>' +
                         '<td align="center">' +
-                            '<button type="button" class="btn btn-danger btn-xs flat btn-batal-lulus" data-nim="' + res.data.nim + '" title="Batalkan Kelulusan">' +
+                            '<button type="button" class="btn btn-danger btn-xs flat btn-batal-lulus" data-nim="' + safeNim + '" title="Batalkan Kelulusan">' +
                                 '<i class="fa fa-trash"></i>' +
                             '</button>' +
                         '</td>' +

@@ -66,9 +66,9 @@
 
         <div class="detail-header-right" style="display:flex; align-items:center; gap:8px;">
             <?php if ($tiket->status === 'RESOLVED' || $tiket->status === 'RELEASED'): ?>
-                <a href="<?= site_url('dukungan/tiket/konfirmasi_selesai/' . $tiket->id) ?>" 
+                <a href="#" 
                    class="btn btn-success btn-sm flat" 
-                   onclick="return confirm('Apakah kendala Anda benar-benar sudah terselesaikan dengan baik?')">
+                   onclick="if (confirm('Apakah kendala Anda benar-benar sudah terselesaikan dengan baik?')) { siskaPostAction('<?= site_url('dukungan/tiket/konfirmasi_selesai/' . $tiket->id) ?>'); } return false;">
                     <i class="fa fa-check-circle"></i> Konfirmasi Selesai & Tutup Tiket
                 </a>
             <?php endif; ?>

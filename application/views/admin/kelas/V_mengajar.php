@@ -150,7 +150,7 @@
         $("#search-box-"+id).keyup(function () {
             $.ajax({
                 type: "post",
-                url: "<?= site_url('admin/kuisioner/mengajar/autocomplate_dinamic') ?>",
+                url: "<?= site_url('admin/kuisioner/mengajar/autocomplete_dinamic') ?>",
                 data: 'keyword=' + $(this).val(),
                 beforeSend: function () {
                     $("#search-box-"+id).css("background", "#FFF url(LoaderIcon.gif) no-repeat 165px");
@@ -177,7 +177,7 @@
         $("#search-box").keyup(function () {
             $.ajax({
                 type: "post",
-                url: "<?= site_url('admin/kuisioner/mengajar/autocomplate') ?>",
+                url: "<?= site_url('admin/kuisioner/mengajar/autocomplete') ?>",
                 data: 'keyword=' + $(this).val(),
                 beforeSend: function () {
                     $(".search-box").css("background", "#FFF url(LoaderIcon.gif) no-repeat 165px");

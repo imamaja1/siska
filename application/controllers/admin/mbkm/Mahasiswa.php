@@ -2,18 +2,10 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Mahasiswa extends CI_Controller {
+class Mahasiswa extends Admin_Controller {
 
     function __construct() {
         parent::__construct();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        }
-        $class = $this->router->fetch_class();
-        $id_user = $this->session->userdata('id');
-        if (!rbac_cek($class, $id_user)) {
-            redirect(site_url('denied'));
-        }
         $this->load->model('jurusan/m_tahun_akademik');
         $this->load->service('MbkmService');
     }

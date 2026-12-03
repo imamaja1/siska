@@ -1,22 +1,12 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Institusi extends CI_Controller {
+class Institusi extends Admin_Controller {
 
     public function __construct() {
         parent::__construct();
         $this->load->service('UniversitasService');
         
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        } else {
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
     public function index() {
@@ -38,9 +28,9 @@ class Institusi extends CI_Controller {
         $res = $this->universitasservice->simpanInstitusi($this->input->post());
 
         if ($res['status']) {
-            $this->session->set_flashdata('info', '<script>swal("Sukses!","' . $res['msg'] . '","success")</script>');
+            $this->session->set_flashdata('info', '<script>swal("Sukses!",' . json_encode($res['msg']) . ',"success")</script>');
         } else {
-            $this->session->set_flashdata('info', '<script>swal("Gagal!","' . $res['msg'] . '","error")</script>');
+            $this->session->set_flashdata('info', '<script>swal("Gagal!",' . json_encode($res['msg']) . ',"error")</script>');
         }
         redirect('admin/jurusan/institusi');
     }
@@ -49,9 +39,9 @@ class Institusi extends CI_Controller {
         $res = $this->universitasservice->ubahInstitusi($this->input->post());
 
         if ($res['status']) {
-            $this->session->set_flashdata('info', '<script>swal("Sukses!","' . $res['msg'] . '","success")</script>');
+            $this->session->set_flashdata('info', '<script>swal("Sukses!",' . json_encode($res['msg']) . ',"success")</script>');
         } else {
-            $this->session->set_flashdata('info', '<script>swal("Gagal!","' . $res['msg'] . '","error")</script>');
+            $this->session->set_flashdata('info', '<script>swal("Gagal!",' . json_encode($res['msg']) . ',"error")</script>');
         }
         redirect('admin/jurusan/institusi');
     }
@@ -64,9 +54,9 @@ class Institusi extends CI_Controller {
         $res = $this->universitasservice->hapusInstitusi($kode);
 
         if ($res['status']) {
-            $this->session->set_flashdata('info', '<script>swal("Sukses!","' . $res['msg'] . '","success")</script>');
+            $this->session->set_flashdata('info', '<script>swal("Sukses!",' . json_encode($res['msg']) . ',"success")</script>');
         } else {
-            $this->session->set_flashdata('info', '<script>swal("Gagal!","' . $res['msg'] . '","error")</script>');
+            $this->session->set_flashdata('info', '<script>swal("Gagal!",' . json_encode($res['msg']) . ',"error")</script>');
         }
         redirect('admin/jurusan/institusi');
     }

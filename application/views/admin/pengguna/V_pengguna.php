@@ -25,7 +25,7 @@
                     </tr>
                 </thead>
                 <?php
-                $no = 1 + $this->uri->segment(5);
+                $no = 1 + (int) $this->uri->segment(5);
                 foreach ($data_pengguna as $data) {
                     ?>
                     <tr>

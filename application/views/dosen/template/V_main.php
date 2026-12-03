@@ -26,11 +26,12 @@
         <link rel="stylesheet"
               href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600,700,300italic,400italic,600italic">
         <link rel="stylesheet" href="<?= base_url('assets/siska/css/demo_table.css') ?>">
-        <link rel="stylesheet" href="<?= base_url('assets/siska/admin.css') ?>">
+        <link rel="stylesheet" href="<?= base_url('assets/siska/admin.css?v=' . filemtime(FCPATH . 'assets/siska/admin.css')) ?>">
 
         <script src="<?= base_url('assets/plugins/jQuery/jQuery-2.2.0.min.js'); ?>"></script>
     <script src="<?= base_url('assets/plugins/chartjs/Chart.min.js'); ?>"></script>
         <script src="<?= base_url('assets/sweetalert/dist/sweetalert2.min.js') ?>"></script>
+        <script>window.addEventListener('unhandledrejection',function(e){if(e.reason&&(e.reason==='overlay'||e.reason==='cancel'||e.reason==='close'))e.preventDefault()});</script>
         <script src="<?= base_url('assets/tableedit/jquery.tabledit.min.js') ?>"></script>
 
         <style>
@@ -146,7 +147,7 @@
         <script src="<?= base_url('assets/plugins/daterangepicker/daterangepicker.js'); ?>"></script>
         <!--<script src="--><?//= base_url('assets/plugins/bootstrap-datetimepicker/js/bootstrap-datetimepicker.min.js'); ?><!--"></script>-->
         <script src="<?= base_url('assets/plugins/datepicker/bootstrap-datepicker.js'); ?>"></script>
-        <script src="<?= base_url('assets/siska/admin.js'); ?>"></script>
+        <script src="<?= base_url('assets/siska/admin.js?v=' . filemtime(FCPATH . 'assets/siska/admin.js')); ?>"></script>
         <script src="<?= base_url('assets/bootstrap/js/bootstrap.min.js'); ?>"></script>
         <script src="<?= base_url('assets/plugins/slimScroll/jquery.slimscroll.min.js'); ?>"></script>
         <script src="<?= base_url('assets/dist/js/app.min.js'); ?>"></script>

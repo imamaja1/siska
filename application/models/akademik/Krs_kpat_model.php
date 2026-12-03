@@ -33,12 +33,11 @@ class Krs_kpat_model extends CI_Model {
                 ->join('tahun_akademik as ta','krs.kode_tahun_akademik=ta.kode_tahun_akademik')
                 ->where('kd.status','K')
                 ->where('mah.program_studi_kode', $kode_program_studi)
-                // ->where('substr(krs.nim,1,2)', $angkatan)
+
                 ->where('krs.kode_tahun_akademik', $kode_tahun_akademik)
                 ->group_by('krs.nim')
                 ->get()->result_object();
 		}
-
 
 		return $query;
 	}
@@ -57,9 +56,14 @@ class Krs_kpat_model extends CI_Model {
 		return $this->db->where('kode_krs_detail', $id)->update('krs_detail', $data);
 	}
 
-	public function autocomplate($keyword)
+	public function autocomplete($keyword)
 	{
 		return $this->db->query("SELECT nim FROM krs WHERE nim like ? group by nim ORDER BY nim LIMIT 6", array($keyword . '%'))->result();
+	}
+
+	public function autocomplate($keyword)
+	{
+		return $this->autocomplete($keyword);
 	}
 
 	public function get_kode_krs_kpat($nim, $kode_tahun_akademik)
@@ -85,21 +89,21 @@ class Krs_kpat_model extends CI_Model {
 		foreach ($data_krs['data'] as $key => $value) {
 			$i=0;
 			foreach ($value as $row) {
-//				$khs[$j]['nim'] = $row->nim;
+
 				$khs[$j]['nim'] = $data_krs['nim'];
 				$khs[$j]['kurikulum'] = nama_kurikulum_nama($nim);
 				$khs[$j]['semester'] = $row->semester;
-				//$khs['nama_mahasiswa'] = $row->nama_mahasiswa;
-				$khs[$j]['data_nilai'][$i]['kode_matakuliah'] = $row->kode_matakuliah; 
-				$khs[$j]['data_nilai'][$i]['nama_matakuliah'] = $row->nama_matakuliah; 
+
+				$khs[$j]['data_nilai'][$i]['kode_matakuliah'] = $row->kode_matakuliah;
+				$khs[$j]['data_nilai'][$i]['nama_matakuliah'] = $row->nama_matakuliah;
 				$khs[$j]['data_nilai'][$i]['id_matakuliah'] = $row->id_matakuliah;
-//				$khs[$j]['data_nilai'][$i]['kode_krs_detail'] = $row->kode_krs_detail;
-				$khs[$j]['data_nilai'][$i]['sks'] = $row->sks_teori+$row->sks_praktek+$row->sks_praktikum; 
-				$khs[$j]['data_nilai'][$i]['sks_teori'] = $row->sks_teori; 
-				$khs[$j]['data_nilai'][$i]['sks_praktek'] = $row->sks_praktek; 
-				$khs[$j]['data_nilai'][$i]['sks_praktikum'] = $row->sks_praktikum; 
+
+				$khs[$j]['data_nilai'][$i]['sks'] = $row->sks_teori+$row->sks_praktek+$row->sks_praktikum;
+				$khs[$j]['data_nilai'][$i]['sks_teori'] = $row->sks_teori;
+				$khs[$j]['data_nilai'][$i]['sks_praktek'] = $row->sks_praktek;
+				$khs[$j]['data_nilai'][$i]['sks_praktikum'] = $row->sks_praktikum;
 				$khs[$j]['data_nilai'][$i]['ket'] = $row->ket;
-//				$nilai_akhir = ($row->nilai_harian*20/100)+($row->nilai_uts*30/100)+($row->nilai_uas*50/100);
+
                 if ($row->nilai_akhir == null)
                 {
                     $nilai_akhir = 0;
@@ -107,20 +111,16 @@ class Krs_kpat_model extends CI_Model {
                     $nilai_akhir = $row->nilai_akhir;
                 }
 				$khs[$j]['data_nilai'][$i]['nilai_akhir'] = $nilai_akhir;
-				$khs[$j]['data_nilai'][$i]['grade'] = '';
-				$khs[$j]['data_nilai'][$i]['sksn'] = 0;
-					foreach ($data_penilaian as $key) {
-						if (($key['nilai_minimum'] <= $nilai_akhir) && ($nilai_akhir <= $key['nilai_maksimum'])) {
-							$khs[$j]['data_nilai'][$i]['grade'] = $key['grade'];
-							$khs[$j]['data_nilai'][$i]['sksn'] = $key['bobot_nilai']*($row->sks_teori+$row->sks_praktek+$row->sks_praktikum);
-						}
-					}
+				$this->load->service('AkademikCalculatorService');
+				$calc = $this->akademikcalculatorservice->hitungSksn($nilai_akhir, $khs[$j]['data_nilai'][$i]['sks'], (array) $data_penilaian, '', true);
+				$khs[$j]['data_nilai'][$i]['grade'] = $calc['grade'];
+				$khs[$j]['data_nilai'][$i]['sksn'] = $calc['sksn'];
 				$i++;
 				$data['semester'] = $row->semester;
 				$data['tahun_akademik'] = $this->m_tahun_akademik->get_byid($data_krs['kode_tahun_akademik']);
 			}
 		$j++;
-			
+
 		}
 		$data['data'] = $khs;
 		return $data;
@@ -146,14 +146,8 @@ class Krs_kpat_model extends CI_Model {
     public function get_kode_krs1($nim, $kode_tahun_akademik)
     {
         $kode_nama_kurikulum = kode_nama_kurikulum($nim);
-//        $query = $this->db->where('nim', $nim)
-//            ->where_not_in('kode_tahun_akademik', $kode_tahun_akademik)
-////            ->where_not_in('semester', 'K')
-//            ->get('krs')->result();
 
-//        foreach ($query as $row) {
-//            $data[] = $this->get_kode_krs_detail($row->kode_krs);
-//        }
+////            ->where_not_in('semester', 'K')
 
         $skripsi_kkp = get_kode_matakuliah_kkp_skripsi();
         $not_in = $this->db->select('makul.id_matakuliah as id_matakuliah, nama_matakuliah')
@@ -163,9 +157,8 @@ class Krs_kpat_model extends CI_Model {
             ->join('khs_detail as khd', 'krd.kode_krs_detail=khd.kode_krs_detail')
             ->where('krs.nim', $nim)
             ->where_not_in('makul.kode_matakuliah',$skripsi_kkp)->get()->result();
-//        echo "<pre>";
-//        print_r($not_in);
-//        die();
+
+        $not = array();
         foreach ($not_in as $row){
             $not[] = $row->id_matakuliah;
         }
@@ -178,13 +171,15 @@ class Krs_kpat_model extends CI_Model {
             ->where_not_in('makul.kode_matakuliah',$skripsi_kkp)
             ->group_by('makul.id_matakuliah')
             ->get_compiled_select();
-        $sub1 = $this->db->select('sks_praktek, sks_teori, sks_praktikum, mak.id_matakuliah, nama_matakuliah, kur.semester, mak.kode_matakuliah, "0", "0" as ket')
+        $this->db->select('sks_praktek, sks_teori, sks_praktikum, mak.id_matakuliah, nama_matakuliah, kur.semester, mak.kode_matakuliah, "0", "0" as ket')
             ->from('kurikulum as kur')
             ->join('matakuliah as mak','kur.id_matakuliah=mak.id_matakuliah')
             ->where('kur.kode_nama_kurikulum',$kode_nama_kurikulum)
-            ->where_not_in('mak.kode_matakuliah',$skripsi_kkp)
-            ->where_not_in('kur.id_matakuliah',$not)
-            ->get_compiled_select();
+            ->where_not_in('mak.kode_matakuliah',$skripsi_kkp);
+        if (!empty($not)) {
+            $this->db->where_not_in('kur.id_matakuliah', $not);
+        }
+        $sub1 = $this->db->get_compiled_select();
         for($i=0; $i < 8; $i++ ){
             $sem = $i+1;
             $tes = $this->db->query("SELECT * FROM ($sub UNION $sub1) as u WHERE u.semester=? order by mid(kode_matakuliah,-3,3) ASC", array($sem))->result();
@@ -195,9 +190,6 @@ class Krs_kpat_model extends CI_Model {
         $data['data'] = isset($data['data']) ? $data['data'] : array();
         $data['nim'] = $nim;
         $data['kode_tahun_akademik'] = $kode_tahun_akademik;
-//        echo "<pre>";
-//        print_r($data);
-//        die();
 
         return $data;
 
@@ -205,7 +197,7 @@ class Krs_kpat_model extends CI_Model {
 
 	public function get_kode_krs_detail($kode_krs)
 	{
-//		$query = $this->db->query("SELECT *, krs.semester FROM krs, krs_detail, khs_detail, matakuliah WHERE krs_detail.kode_krs=krs.kode_krs and krs_detail.kode_krs_detail=khs_detail.kode_krs_detail and krs_detail.kode_matakuliah=matakuliah.kode_matakuliah and krs_detail.kode_krs=".$kode_krs."")->result();
+
 		$skripsi_kkp = get_kode_matakuliah_kkp_skripsi();
         $query = $this->db->select('krs.nim, krs.semester, krd.id_matakuliah, makul.kode_matakuliah, makul.nama_matakuliah, makul.sks_teori, makul.sks_praktek, makul.sks_praktikum, khd.kode_krs_detail, khd.nilai_harian, khd.nilai_uts, khd.nilai_uas, khd.nilai_akhir')
             ->from('krs')

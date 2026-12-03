@@ -1,7 +1,7 @@
 <?php
 defined('BASEPATH') or exit('No direct script access allowed');
 
-class Status_perkuliahan extends CI_Controller
+class Status_perkuliahan extends Admin_Controller
 {
 
     public function __construct()
@@ -17,18 +17,24 @@ class Status_perkuliahan extends CI_Controller
             'keuangan/Status_perkuliahan_model',
             'akademik/Mahasiswa_model',
         ));
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        } else {
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
         $this->load->helper(array('cookie'));
         $this->load->service('KeuanganService');
+    }
+
+    private function _set_ta_cookie($name, $value)
+    {
+        $is_secure = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https')
+            || (isset($_SERVER['HTTP_X_FORWARDED_SSL']) && strtolower($_SERVER['HTTP_X_FORWARDED_SSL']) === 'on');
+        $this->input->set_cookie(array(
+            'name'     => $name,
+            'value'    => (string) $value,
+            'expire'   => 60 * 15,
+            'path'     => '/',
+            'secure'   => $is_secure,
+            'httponly' => TRUE,
+            'samesite' => 'Lax',
+        ));
     }
 
     public function index()
@@ -36,9 +42,9 @@ class Status_perkuliahan extends CI_Controller
         if (is_null(get_cookie('kode_tahun_akademik'))){
             $ta = tahun_akademik();
             if (!empty($ta)) {
-                setcookie('kode_tahun_akademik',$ta->kode_tahun_akademik,time()+(60*15),'/');
-                setcookie('tahun_akademik',$ta->tahun_akademik,time()+(60*15),'/');
-                setcookie('semester',$ta->semester,time()+(60*15),'/');
+                $this->_set_ta_cookie('kode_tahun_akademik', $ta->kode_tahun_akademik);
+                $this->_set_ta_cookie('tahun_akademik', $ta->tahun_akademik);
+                $this->_set_ta_cookie('semester', $ta->semester);
             }
         }
         $data['content'] = 'admin/keuangan/V_status_perkuliahan';
@@ -48,14 +54,13 @@ class Status_perkuliahan extends CI_Controller
         $data['tahun_akademik'] = $this->m_tahun_akademik->get();
         $data['tahun_angkatan'] = $this->m_tahun_akademik->tahun_angkatan();
         $data['nama_jurusan'] = $this->Nama_jurusan_model->get();
-        $data['nim_mahasiswa'] = $this->Mahasiswa_model->get_nim();
 
         $this->load->view('admin/template/V_main', $data);
     }
 
     public function filter()
     {
-        # code...
+
         $kode_tahun_akademik = $this->input->post('tahun_akademik');
         $tahun_angkatan = $this->input->post('angkatan');
         $kode_program_studi = $this->input->post('prodi');
@@ -72,7 +77,7 @@ class Status_perkuliahan extends CI_Controller
 
     public function filter1()
     {
-        # code...
+
         $tahun_angkatan = $this->input->post('angkatan');
         $kode_program_studi = $this->input->post('prodi');
 
@@ -113,9 +118,14 @@ class Status_perkuliahan extends CI_Controller
 
     public function tambah_status_semua()
     {
-        # code...
+
         $param = $this->input->post('cekbox');
         $status = $this->input->post('status');
+        if (!is_array($param) || empty($param)) {
+            $this->session->set_flashdata('info', '<div class="alert alert-warning alert-dismissible">Pilih minimal satu mahasiswa terlebih dahulu.</div>');
+            redirect(safe_referer(site_url('admin/keuangan/status_perkuliahan')));
+            return;
+        }
 
         $semester = get_cookie('semester');
         $tahun_akademik = substr(get_cookie('tahun_akademik'),2,2);
@@ -158,7 +168,7 @@ class Status_perkuliahan extends CI_Controller
 
     public function simpan_status()
     {
-        # code...
+
         $nim = $this->input->post('nim');
         $status = $this->input->post('status');
 
@@ -169,7 +179,7 @@ class Status_perkuliahan extends CI_Controller
         $kode_tahun_akademik = get_cookie('kode_tahun_akademik');
 
         if ($semester == 0) {
-            # code...
+
             $sem = ($tahun_akademik - $tahun_angkatan) * 2 + 2;
         } else {
             $sem = ($tahun_akademik - $tahun_angkatan) * 2 + 1;
@@ -216,19 +226,24 @@ class Status_perkuliahan extends CI_Controller
         echo json_encode($res);
     }
 
-    public function autocomplate()
+    public function autocomplete()
     {
         $keyword = $this->input->post('keyword');
-        $result = $this->Status_perkuliahan_model->autocomplate($keyword);
+        $result = $this->Status_perkuliahan_model->autocomplete($keyword);
         if (!empty($result)) {
             echo '<ul id="nim-list" class="list-group">';
             foreach ($result as $nim) {
-                echo '<li onClick="selectNim(' . e($nim->nim) . ')" class="list-group-item">' . e($nim->nim) . '</li>';
+                echo '<li onClick="selectNim(' . e(json_encode($nim->nim)) . ')" class="list-group-item">' . e($nim->nim) . '</li>';
             }
             echo '</ul>';
         } else {
             echo "Data tidak ditemukan";
         }
+    }
+
+    public function autocomplate()
+    {
+        $this->autocomplete();
     }
 
     public function edit($kode_status_perkuliahan)
@@ -244,21 +259,29 @@ class Status_perkuliahan extends CI_Controller
 
     public function update($id)
     {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            redirect(site_url('admin/keuangan/status_perkuliahan'));
+            return;
+        }
         $angkatan = $this->session->userdata('tahun_angkatan_sess');
         $kode_tahun_akademik = $this->session->userdata('tahun_akademik_sess');
         $kode_prodi = $this->session->userdata('kode_prodi_sess');
         $sp = $this->keuanganservice->getNimFromStatusPerkuliahan($id);
         if (empty($sp)) {
             redirect(site_url('admin/keuangan/status_perkuliahan'));
+            return;
         }
-        $data = $this->input->post();
-        $status = $this->input->post('status_perkuliahan');
+        $status = (string) $this->input->post('status_perkuliahan');
+        if (!in_array($status, array('A', 'C', 'T', 'B', 'P', 'L'), true)) {
+            redirect(site_url('admin/keuangan/status_perkuliahan/tampil_filter/' . $kode_tahun_akademik . '/' . $angkatan . '/' . $kode_prodi));
+            return;
+        }
         if ($status == 'L') {
             $this->keuanganservice->updateStatusMahasiswa($sp->nim, 'N');
         } else {
             $this->keuanganservice->updateStatusMahasiswa($sp->nim, 'A');
         }
-        $this->keuanganservice->updateStatusPerkuliahan($id, $data);
+        $this->keuanganservice->updateStatusPerkuliahan($id, array('status_perkuliahan' => $status));
         redirect(site_url('admin/keuangan/status_perkuliahan/tampil_filter/' . $kode_tahun_akademik . '/' . $angkatan . '/' . $kode_prodi));
 
     }
@@ -510,10 +533,25 @@ class Status_perkuliahan extends CI_Controller
     }
 
     public function bayar(){
-        $key = $this->input->post('key');
-        $value = $this->input->post('value');
+        if (strtoupper($this->input->method()) !== 'POST') {
+            echo json_encode(array('status' => '0'));
+            return;
+        }
+        $key = (string) $this->input->post('key');
+        $value = (string) $this->input->post('value');
         $kode_status_perkuliahan = $this->input->post('kode_status_perkuliahan');
-        $ubah = $this->keuanganservice->updatePembayaranStatus($kode_status_perkuliahan, array("$key" => "$value"));
+        $allowed_keys = array('pembayaran_spp', 'pembayaran_sks', 'pembayaran_lab');
+        $allowed_values = array('0', '1', '2');
+        if (!in_array($key, $allowed_keys, true) || !in_array($value, $allowed_values, true)) {
+            echo json_encode(array(
+                'status' => '0',
+                'id' => $kode_status_perkuliahan,
+                'status_pembayaran' => $value,
+                'pembayaran' => $key,
+            ));
+            return;
+        }
+        $ubah = $this->keuanganservice->updatePembayaranStatus($kode_status_perkuliahan, array($key => $value));
         if ($ubah){
             $res['status'] = '1';
             $res['id'] = $kode_status_perkuliahan;
@@ -530,17 +568,20 @@ class Status_perkuliahan extends CI_Controller
     }
 
     public function ganti_tahun_akademik(){
+        if (strtoupper($this->input->method()) !== 'POST') {
+            return redirect(site_url('admin/keuangan/status_perkuliahan'));
+        }
         $kode_tahun_akademik = $this->input->post('kode_tahun_akademik');
         $ta = $this->keuanganservice->getTahunAkademikByKode($kode_tahun_akademik);
         if (empty($ta)) {
             $this->session->set_flashdata('info', '<div class="alert alert-danger alert-dismissible">Tahun akademik tidak ditemukan.</div>');
-            return redirect($_SERVER['HTTP_REFERER']);
+            return redirect(safe_referer(site_url('admin/keuangan/status_perkuliahan')));
         }
-        setcookie('kode_tahun_akademik',$ta->kode_tahun_akademik,time()+(60*15),'/');
-        setcookie('tahun_akademik',$ta->tahun_akademik,time()+(60*15),'/');
-        setcookie('semester',$ta->semester,time()+(60*15),'/');
+        $this->_set_ta_cookie('kode_tahun_akademik', $ta->kode_tahun_akademik);
+        $this->_set_ta_cookie('tahun_akademik', $ta->tahun_akademik);
+        $this->_set_ta_cookie('semester', $ta->semester);
 
-        return redirect($_SERVER['HTTP_REFERER']);
+        return redirect(safe_referer(site_url('admin/keuangan/status_perkuliahan')));
     }
 
 }

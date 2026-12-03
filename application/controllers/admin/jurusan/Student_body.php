@@ -1,18 +1,10 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Student_body extends CI_Controller {
+class Student_body extends Admin_Controller {
     
     public function __construct() {
         parent::__construct();
-        if (!$this->session->userdata('nama_login')) {
-            redirect(site_url('login_admin/login'));
-        }
-        $class = $this->router->fetch_class();
-        $id_user = $this->session->userdata('id');
-        if (!rbac_cek($class, $id_user)) {
-            redirect(site_url('denied'));
-        }
         $this->load->service('AkademikSetupService');
     }
 

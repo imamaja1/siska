@@ -27,7 +27,7 @@
         $("#search-box").keyup(function(){
             $.ajax({
                 type: "POST",
-                url: "<?= site_url('admin/akademik/perubahan/semester_lalu/autocomplate')  ?>",
+                url: "<?= site_url('admin/akademik/perubahan/semester_lalu/autocomplete')  ?>",
                 data:'keyword='+$(this).val(),
                 beforeSend: function(){
                     $("#search-box").css("background","#FFF url(../../LoaderIcon.gif) no-repeat 165px");

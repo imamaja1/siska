@@ -139,11 +139,11 @@
                             <?php
                             if (!empty($chat_id['chatid'])):
                                 ?>
-                                <a href="<?= site_url('dosen/botdosen/getchatid') ?>" class="btn btn-warning">Tersambung</a>
+                                <a href="#" onclick="siskaPostAction('<?= site_url('dosen/botdosen/getchatid') ?>'); return false;" class="btn btn-warning">Tersambung</a>
                                 <?php
                             else:
                                 ?>
-                                <a href="<?= site_url('dosen/botdosen/getchatid') ?>" class="btn btn-primary">Mulai</a>
+                                <a href="#" onclick="siskaPostAction('<?= site_url('dosen/botdosen/getchatid') ?>'); return false;" class="btn btn-primary">Mulai</a>
                             <?php
                             endif;
                             ?>
@@ -163,7 +163,7 @@
                                 Tekan tombol <b>Kirim Pesan</b> untuk mencoba mengirim pesan dari siakad ke telegram anda (Isi pesan yang dikirim yaitu: "<b>SIAKAD UNIVERSITAS BUMIGORA</b>"), tahap ini merupakan tahapan uji coba untuk meyakinkan apakah website siakad tersambung dengan aplikasi telegram dan dapat menerima pesan notifikasi dengan baik.
                                 <br>
                                 <p>
-                                    <a href="<?= site_url('dosen/botdosen/kirimpesan') ?>" class="btn btn-info">Kirim Pesan</a>&nbsp;&nbsp;<small class="text-danger"></small>
+                                    <a href="#" onclick="siskaPostAction('<?= site_url('dosen/botdosen/kirimpesan') ?>'); return false;" class="btn btn-info">Kirim Pesan</a>&nbsp;&nbsp;<small class="text-danger"></small>
                                 </p>
                             </div> 
                             <div class="col-md-2">

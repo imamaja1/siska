@@ -1,6 +1,6 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
-class Kuisioner extends CI_Controller
+class Kuisioner extends Admin_Controller
 {
     function __construct()
     {
@@ -12,16 +12,6 @@ class Kuisioner extends CI_Controller
             'jurusan/program_studi/Nama_jurusan_model',
         ));
         $this->load->service('KuisionerService');
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        }else{
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
     function index()
@@ -77,17 +67,17 @@ class Kuisioner extends CI_Controller
 
     public function get_kelas($id_matakuliah, $kode_tahun_akademik)
     {
-//        $kode_tahun_akademik = $this->m_tahun_akademik->get_aktif();
+
         $data = $this->kelas_model->get_kelas_by_kode_makul($id_matakuliah, $kode_tahun_akademik);
         if (count($data) > 0)
         {
             foreach ($data as $row)
             {
-                echo '<option value="'.$row->kelas_id.'" > Kelas - '.e($row->nama_kelas).'</option>';
+                echo '<option value="'.e($row->kelas_id).'" > Kelas - '.e($row->nama_kelas).'</option>';
             }
         }else{
           echo '<option value="0">Kelas Belum dibagi</option>';
-            //echo 'Data tidak ditemukan';
+
         }
     }
 
@@ -142,11 +132,17 @@ class Kuisioner extends CI_Controller
 
     public function cetakAll($kode_tahun_akademik)
     {
+        $res = $this->kuisionerservice->getCetakAllData($kode_tahun_akademik);
         $data['kode_tahun_akademik'] = $kode_tahun_akademik;
+        $data['tahun_akademik'] = $res['tahun_akademik'];
+        $data['items'] = $res['items'];
+        $file_name = 'Kuisioner_Semua_Kelas_' . preg_replace('/[^A-Za-z0-9_-]/', '_', (string) $kode_tahun_akademik);
+        header("Content-type: application/octet-stream");
+        header("Content-Disposition: attachment; filename=" . $file_name . ".xls");
+        header("Pragma: no-cache");
+        header("Expires: 0");
 
-                $this->load->view('admin/kelas/V_cetak_all',$data);
-
-
+        $this->load->view('admin/kelas/V_cetak_all', $data);
     }
 
     public function excel()
@@ -201,31 +197,23 @@ class Kuisioner extends CI_Controller
         $column = 0;
 
         foreach($table_columns as $field){
-
-            $object->getActiveSheet()->setCellValueByColumnAndRow($column + 1, 1, $field);
+            $colLetter = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($column + 1);
+            $object->getActiveSheet()->setCellValue($colLetter . '1', $field);
             $object->getActiveSheet()->getStyle("A1:E1")->applyFromArray($styleArray);
 
             $column++;
 
         }
 
-//        $employee_data =  $this->dao->read($this->table)->result();
 //
-//        $excel_row = 2;
-//        $no=1;
+
 //
-//        foreach($employee_data as $row){
+
 //
-//            $object->getActiveSheet()->setCellValueByColumnAndRow(0, $excel_row, $no++);
-//            $object->getActiveSheet()->setCellValueByColumnAndRow(1, $excel_row, $row->nip);
-//            $object->getActiveSheet()->setCellValueByColumnAndRow(2, $excel_row, $row->nama);
-//            $object->getActiveSheet()->setCellValueByColumnAndRow(3, $excel_row, $row->alamat);
-//            $object->getActiveSheet()->setCellValueByColumnAndRow(4, $excel_row, $row->telp);
-//            $object->getActiveSheet()->getStyle("A".$excel_row.":E".$excel_row)->applyFromArray($styleData);
+
 //
-//            $excel_row++;
+
 //
-//        }
 
         $object_writer = new \PhpOffice\PhpSpreadsheet\Writer\Xls($object);
 
@@ -437,9 +425,9 @@ class Kuisioner extends CI_Controller
     {
         $kode_tahun_akademik = $this->input->get('kode_tahun_akademik');
         if (!$kode_tahun_akademik) {
-            $row = $this->db->select('kode_tahun_akademik')->from('kelas')->where('kelas_id', $kelas_id)->get()->row_object();
+            $ta_kelas = $this->kuisionerservice->getTahunAkademikByKelasId($kelas_id);
             $ta_aktif = tahun_akademik();
-            $kode_tahun_akademik = $row ? $row->kode_tahun_akademik : ($ta_aktif ? $ta_aktif->kode_tahun_akademik : null);
+            $kode_tahun_akademik = $ta_kelas ?: ($ta_aktif ? $ta_aktif->kode_tahun_akademik : null);
         }
         $kelas = $this->kelas_model->get_nama_kelas_by_kelas_id($kelas_id);
         if (!$kelas) {
@@ -482,7 +470,7 @@ class Kuisioner extends CI_Controller
 
     public function filter_layanan(){
         $kode_tahun_akademik = $this->input->post('kode_tahun_akademik');
-//        $angkatan = $this->input->post('angkatan');
+
         $kode_program_studi = $this->input->post('kode_program_studi');
 
         $header = $this->kuisionerservice->getKuisionerLayananHeader();
@@ -497,7 +485,7 @@ class Kuisioner extends CI_Controller
         $data['header'] = $header;
         $data['prodi'] = $this->kuisionerservice->getProgramStudiByKode($kode_program_studi);
         $data['tahun_akademik'] = $this->kuisionerservice->getTahunAkademikByKode($kode_tahun_akademik);
-//        $data['angkatan'] = "20".$angkatan;
+
         $data['judul'] = 'Hasil Kuisioner Pelayanan';
         $data['sub_judul'] = 'Hasil Kuisioner Pelayanan';
         $this->load->view('admin/kelas/kuisioner_layanan/V_hasil_kuisioner', $data);
@@ -518,7 +506,7 @@ class Kuisioner extends CI_Controller
         $data['sub_judul'] = 'Hasil Kuisioner Pelayanan';
         $data['prodi'] = $this->kuisionerservice->getProgramStudiByKode($kode_program_studi);
         $data['tahun_akademik'] = $this->kuisionerservice->getTahunAkademikByKode($kode_tahun_akademik);
-//        $data['angkatan'] = "20".$angkatan;
+
         $nama_prodi = isset($data['prodi']->nama_program_studi) ? $data['prodi']->nama_program_studi : '';
         $nama_ta = isset($data['tahun_akademik']->tahun_akademik) ? $data['tahun_akademik']->tahun_akademik : '';
         $data['file_name'] = "Kuisioner Pelayanan Prodi ".$nama_prodi." TA.".$nama_ta;

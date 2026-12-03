@@ -287,7 +287,7 @@ class MahasiswaService extends MY_Service {
             $query_jurusan = $this->nama_jurusan_model->get_all_byid($kode_program_studi);
             $program_studi = $query_jurusan ? $query_jurusan->singkatan_program_studi : '';
             $query = $this->mahasiswa_model->get_pagination_search($nama_angkatan, $kode_program_studi, $limit, $offset);
-            $data_count = count($this->mahasiswa_model->get_count_search($nama_angkatan, $kode_program_studi));
+            $data_count = $this->mahasiswa_model->get_count_search($nama_angkatan, $kode_program_studi);
         }
         return array('data' => $query, 'count' => $data_count, 'program_studi' => $program_studi);
     }
@@ -302,7 +302,7 @@ class MahasiswaService extends MY_Service {
 
     public function searchMahasiswaByNamePaginated($kata_kunci, $limit, $offset) {
         $data = $this->mahasiswa_model->search_by_nama($kata_kunci, $limit, $offset);
-        $count = count($this->mahasiswa_model->count_search_by_nama($kata_kunci));
+        $count = $this->mahasiswa_model->count_search_by_nama($kata_kunci);
         return array('data' => $data, 'count' => $count);
     }
 
@@ -657,20 +657,59 @@ class MahasiswaService extends MY_Service {
     }
 
     public function isMahasiswaBaru($nim) {
-        $tahun = $this->m_tahun_akademik->get_semester();
-        $angkatan_nim = substr($nim, 0, 2);
-        $sem = $tahun->semester;
-        $tahun_akademik = $tahun->tahun_akademik;
+        $this->load->service('AkademikCalculatorService');
+        return $this->akademikcalculatorservice->isMahasiswaBaru($nim);
+    }
 
-        if ($sem == 0) {
-            $semester = ($tahun_akademik - $angkatan_nim) * 2 + 2;
-        } else {
-            $semester = ($tahun_akademik - $angkatan_nim) * 2 + 1;
+    public function getTotalSksKrsBerjalan($nim, $kode_tahun_akademik) {
+        $krs_cek = $this->db->where('nim', $nim)->where('kode_tahun_akademik', $kode_tahun_akademik)->get('krs')->row();
+        if (!$krs_cek) {
+            return 0;
         }
-        if (semester_masuk_genap($nim)) {
-            $semester = $semester - 1;
-        }
+        $sks_sum = $this->db->select('SUM(sks_teori + sks_praktek + sks_praktikum) AS total_sks')
+            ->from('krs_detail')
+            ->join('matakuliah', 'matakuliah.id_matakuliah = krs_detail.id_matakuliah')
+            ->where('krs_detail.kode_krs', $krs_cek->kode_krs)
+            ->get()->row();
+        return ($sks_sum && $sks_sum->total_sks > 0) ? (int) $sks_sum->total_sks : 0;
+    }
 
-        return ($angkatan_nim == $tahun_akademik && $semester == 1);
+    public function hasKelasMahasiswaAccess($nim, $kelas_mahasiswa_id) {
+        $row = $this->db->select('km.kelas_mahasiswa_id')
+            ->from('kelas_mahasiswa km')
+            ->join('krs_detail kd', 'kd.kode_krs_detail = km.kode_krs_detail')
+            ->join('krs k', 'k.kode_krs = kd.kode_krs')
+            ->where('km.kelas_mahasiswa_id', $kelas_mahasiswa_id)
+            ->where('k.nim', $nim)
+            ->limit(1)
+            ->get()->row();
+        return !empty($row);
+    }
+
+    public function getDosenByKodeDosen($kode_dosen) {
+        return $this->db->select('kode_dosen, nama_dosen, nik, signature')
+            ->from('dosen')
+            ->where('kode_dosen', $kode_dosen)
+            ->get()->row_object();
+    }
+
+    public function hitungTotalSksByMatakuliahIds($ids) {
+        $ids = array_values(array_unique(array_filter((array) $ids)));
+        if (empty($ids)) {
+            return 0;
+        }
+        $rows = $this->db->select('id_matakuliah, (sks_teori+sks_praktek+sks_praktikum) as sks')
+            ->from('matakuliah')
+            ->where_in('id_matakuliah', $ids)
+            ->get()->result();
+        $map = array();
+        foreach ($rows as $r) {
+            $map[$r->id_matakuliah] = (int) $r->sks;
+        }
+        $total = 0;
+        foreach ($ids as $id) {
+            $total += isset($map[$id]) ? $map[$id] : 0;
+        }
+        return $total;
     }
 }

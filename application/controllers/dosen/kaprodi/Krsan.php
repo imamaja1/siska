@@ -1,6 +1,6 @@
 <?php
 
-class Krsan extends CI_Controller
+class Krsan extends Kaprodi_Controller
 {
     public function __construct()
     {
@@ -14,13 +14,7 @@ class Krsan extends CI_Controller
             'laporan/laporan_model',
         ));
         $this->load->service('KaprodiService');
-        if (!$this->session->userdata('alamat_email')) {
-            redirect('login/dosen');
-        }
 
-        if (!isKaprodi($this->session->userdata('kode_dosen'))) {
-            redirect('denied');
-        }
         $this->load->library('pagination');
     }
 

@@ -10,6 +10,7 @@ class Home extends CI_Controller {
         $this->load->model('jurusan/m_tahun_akademik');
         $this->load->service('DosenService');
         $this->load->service('MahasiswaService');
+        $this->load->service('AkademikCalculatorService');
     }
 
     public function index() {
@@ -67,8 +68,12 @@ class Home extends CI_Controller {
     }
 
     function Access_denied() {
+        if (!$this->session->userdata('nim')) {
+            redirect('login');
+            return;
+        }
         $data = array(
-            'conten' => 'mahasiswa/template/V_access_denied',
+            'content' => 'mahasiswa/template/V_access_denied',
             'judul' => 'Akses Ditolak',
             'sub_judul' => 'Akses Ditolak',
         );
@@ -77,25 +82,20 @@ class Home extends CI_Controller {
     }
 
     function Access_krs_denied() {
+        if (!$this->session->userdata('nim')) {
+            redirect('login');
+            return;
+        }
         $data = array(
-            'conten' => 'mahasiswa/template/V_access_krs_denied',
+            'content' => 'mahasiswa/template/V_access_krs_denied',
             'judul' => 'Akses Ditolak',
             'sub_judul' => 'Akses Ditolak',
         );
-        $nim = $this->session->userdata('nim');
+        $nim = (string) $this->session->userdata('nim');
         $tahun_akademik = $this->m_tahun_akademik->get_aktif();
         $data['krs_mhs'] = $this->mahasiswaservice->getKrsMhsHistorySimple($nim, $tahun_akademik);
         $data['ta'] = $tahun_akademik;
-        $tahun = $this->m_tahun_akademik->get_semester();
-        $sem = $tahun->semester;
-        $tahun_akademik_2 = $tahun->tahun_akademik;
-        $tahun_angkatan = substr($nim, 0, 2);
-        $data['semester_aktif'] = ($sem == 0)
-            ? ($tahun_akademik_2 - $tahun_angkatan) * 2 + 2
-            : ($tahun_akademik_2 - $tahun_angkatan) * 2 + 1;
-        if (semester_masuk_genap($nim)) {
-            $data['semester_aktif']--;
-        }
+        $data['semester_aktif'] = $this->akademikcalculatorservice->hitungSemesterAktif($nim);
         $this->load->view('mahasiswa/template/V_main', $data);
     }
 }

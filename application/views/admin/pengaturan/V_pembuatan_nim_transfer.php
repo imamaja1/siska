@@ -513,13 +513,13 @@ $(document).ready(function() {
                     $('#form_nim').val(res.nim);
                     $('#form_prodi_kode').val(prodiId);
                     $('#form_prodi_nama').val(prodiText);
-                    $('#nim_status_help').html('<span class="text-green"><i class="fa fa-check"></i> NIM tujuan siap (+1 urutan: ' + res.seq + ')</span>');
+                    $('#nim_status_help').html('<span class="text-green"><i class="fa fa-check"></i> NIM tujuan siap (+1 urutan: ' + $('<div>').text(res.seq || '').html() + ')</span>');
                     if (tempTransferData) {
                         $('#panel_form_mahasiswa').slideDown();
                     }
                 } else {
                     $('#nim_preview').val('');
-                    $('#nim_status_help').html('<span class="text-danger">' + (res.message || 'Gagal generate NIM') + '</span>');
+                    $('#nim_status_help').html('<span class="text-danger">' + $('<div>').text(res.message || 'Gagal generate NIM').html() + '</span>');
                 }
             },
             error: function() {

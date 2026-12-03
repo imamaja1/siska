@@ -1,7 +1,7 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Krs extends CI_Controller {
+class Krs extends Admin_Controller {
 
     var $limit = 50;
 
@@ -21,16 +21,6 @@ class Krs extends CI_Controller {
         ));
         $this->load->library(array('form_validation', 'pagination'));
 
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        } else {
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
     public function status_krs() {

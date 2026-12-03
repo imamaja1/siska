@@ -57,6 +57,7 @@
                                                 var url = "<?= site_url('admin/kuisioner/kelas/generate_kelas') ?>/" + kode_program_studi + "/" + id_matakuliah + "/" + kode_tahun_akademik_mega;
                                                 $.ajax({
                                                     url: url,
+                                                    type: 'POST',
                                                     beforeSend: function () {
                                                         $('#landing-matakuliah').html(loader);
                                                     },

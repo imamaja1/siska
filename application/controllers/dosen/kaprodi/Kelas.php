@@ -1,6 +1,6 @@
 <?php
 
-class Kelas extends CI_Controller
+class Kelas extends Kaprodi_Controller
 {
     public function __construct()
     {
@@ -20,13 +20,7 @@ class Kelas extends CI_Controller
             'jurusan/kurikulum/m_matakuliah',
         ));
         $this->load->service('KaprodiService');
-        if (!$this->session->userdata('alamat_email')) {
-            redirect('login/dosen');
-        }
 
-        if (!isKaprodi($this->session->userdata('kode_dosen'))) {
-            redirect('denied');
-        }
         $this->load->library('pagination');
     }
 
@@ -44,7 +38,7 @@ class Kelas extends CI_Controller
         $data['sub_judul'] = 'Halaman Mahasiswa';
         $data['kode_tahun_akademik'] = ta_kode();
         $data['semester'] = $this->m_tahun_akademik->get_semester();
-        $data['tahun_akademik'] = $this->kaprodiservice->order_by_get('tahun_akademik', 'kode_tahun_akademik DESC');
+        $data['tahun_akademik'] = $this->kaprodiservice->getAllTahunAkademikDesc();
         $prodi_row = $this->kaprodiservice->get_kaprodi_prodi_row_kode($this->session->userdata('kode_dosen'));
         $data['prodi'] = $prodi_row ? $prodi_row->kode_program_studi : null;
         $data['kelas'] = $this->kaprodiservice->get_kelas_by_prodi_ta($data['prodi'], $data['tahun_now']);
@@ -90,22 +84,26 @@ class Kelas extends CI_Controller
         $this->load->view('dosen/kaprodi/kelas/mahasiswa', $data);
     }
 
-    public function autocomplate() {
+    public function autocomplete() {
         $keyword = $this->input->post('keyword');
         $id_matakuliah = $this->input->post('id_matakuliah');
         $kode_tahun_akademik = $this->input->post('kode_tahun_akademik');
-        $result = $this->kelas_model->autocomplate($keyword, $id_matakuliah, $kode_tahun_akademik);
+        $result = $this->kelas_model->autocomplete($keyword, $id_matakuliah, $kode_tahun_akademik);
         if ($keyword != '') {
             if (!empty($result)) {
                 echo '<ul id="nim-list" class="list-group">';
                 foreach ($result as $nim) {
-                    echo '<li onClick="selectNim(' . e($nim->nim) . ',' . e($nim->kode_krs_detail) . ')" class="list-group-item">' . e($nim->nim) . ' - ' . e($nim->nama_mahasiswa) . '</li>';
+                    echo '<li onClick="selectNim(' . e(json_encode($nim->nim)) . ',' . e(json_encode($nim->kode_krs_detail)) . ')" class="list-group-item">' . e($nim->nim) . ' - ' . e($nim->nama_mahasiswa) . '</li>';
                 }
                 echo '</ul>';
             } else {
                 echo "Data tidak ditemukan";
             }
         }
+    }
+
+    public function autocomplate() {
+        $this->autocomplete();
     }
     public function pengampu($kelas_id) {
         $pengajar = $this->mengajar_model->get_pengajar($kelas_id);

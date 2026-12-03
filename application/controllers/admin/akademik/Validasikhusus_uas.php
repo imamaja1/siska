@@ -1,6 +1,6 @@
 <?php
 
-class validasikhusus_uas extends CI_Controller {
+class Validasikhusus_uas extends Admin_Controller {
 
     public function __construct() {
         parent::__construct();
@@ -13,16 +13,6 @@ class validasikhusus_uas extends CI_Controller {
             'akademik/Nilai_model',
         ));
         $this->load->service('ValidasiService');
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        } else {
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
         $this->load->library('pagination');
     }
 
@@ -32,7 +22,7 @@ class validasikhusus_uas extends CI_Controller {
         $ta = $this->m_tahun_akademik->get_nilai_not_26();
         $prodi = $this->Fakultas_model->getProdiFromDekan($kode_fkk['dekan']);
         $kode_prodi = array_column($prodi, 'kode_program_studi');
-//        $kode_tahun_akademik = tahun_akademik()->kode_tahun_akademik;
+
         $kelas = $this->validasiservice->get_kelas_uas_by_prodi($kode_prodi);
         foreach ($kelas as $key => $value) {
             $kelas[$key]->jum_mhs = $this->validasiservice->count_mahasiswa_in_kelas($value->kelas_id);
@@ -48,7 +38,7 @@ class validasikhusus_uas extends CI_Controller {
     }
 
     public function cari() {
-//        $id_dekan = $this->session->userdata('kode_dosen');
+
         $ta = $this->m_tahun_akademik->get_nilai_not_26();
         $data['kode_fakultas'] = $this->validasiservice->get_all_fakultas();
 
@@ -58,7 +48,7 @@ class validasikhusus_uas extends CI_Controller {
 
         $prodi = $this->Fakultas_model->getProdiFromDekan($kode_fakultas);
         $kode_prodi = array_column($prodi, 'kode_program_studi');
-//        $kode_tahun_akademik = tahun_akademik()->kode_tahun_akademik;
+
         $kelas = $this->validasiservice->get_kelas_uas_by_prodi_and_ta($kode_prodi, $kode_tahun_akademik);
 
         foreach ($kelas as $key => $value) {
@@ -70,10 +60,14 @@ class validasikhusus_uas extends CI_Controller {
         $data['sub_judul'] = 'Nilai';
         $data['kelas'] = $kelas;
         $data['select'] = $kode_tahun_akademik;
-        // echo json_encode($data['select']);
+
         $this->load->view('admin/template/V_main', $data);
     }
     public function cek_uas($id){
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            return;
+        }
         $kelas = $this->validasiservice->get_kelas_row_by_id($id);
         if ($kelas->cek_uas == 1) {
             $this->validasiservice->update_kelas($id, array('cek_uas' => 2));

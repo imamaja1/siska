@@ -24,7 +24,7 @@ class Login_dosen extends CI_Controller {
             $cek_login = $this->login_model->login_dosen($alamat_email, $sandi_pengguna);
 
             if ($cek_login->num_rows() == 1) {
-//                foreach ($cek_login->result() as $row) {
+
                 $row = $cek_login->row_object();
                     $data = array(
                         'kode_dosen' => $row->kode_dosen,
@@ -34,7 +34,7 @@ class Login_dosen extends CI_Controller {
 
                     $this->session->set_userdata($data);
                     $this->session->sess_regenerate(TRUE);
-//                }
+
                 redirect('home/dosen');
             } else {
                 $this->session->set_flashdata('pesan', 'Maaf, Alamat Email dan atau Sandi anda salah');

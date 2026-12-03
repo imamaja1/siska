@@ -108,7 +108,9 @@
 
 // */
 
-define('ENVIRONMENT', isset($_SERVER['CI_ENV']) ? $_SERVER['CI_ENV'] : 'development');
+$_is_local_host = isset($_SERVER['HTTP_HOST']) && preg_match('/^(localhost|127\.0\.0\.1|[a-z0-9.-]+\.test)(:\d+)?$/i', $_SERVER['HTTP_HOST']);
+define('ENVIRONMENT', isset($_SERVER['CI_ENV']) ? $_SERVER['CI_ENV'] : ($_is_local_host ? 'development' : 'production'));
+unset($_is_local_host);
 
 
 

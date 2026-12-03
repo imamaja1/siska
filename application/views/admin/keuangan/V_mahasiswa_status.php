@@ -21,7 +21,7 @@
                             <th id="color">No.</th>
                             <th id="color">NIM</th>
                             <th id="color">Nama Mahasiswa</th>
-                            <th id="color">Staus Perkuliahan</th>
+                            <th id="color">Status Perkuliahan</th>
                         </tr>
                         </thead>
                         <tbody>
@@ -32,17 +32,17 @@
                                 <td><?= !empty($row->nim) ? e($row->nim) : '-'  ?></td>
                                 <td><?= !empty($row->nama_mahasiswa) ? e($row->nama_mahasiswa) : '-'  ?></td>
                                 <?php if ($row->status_perkuliahan == 'A') : ?>
-                                    <td id="edit-<?= e($row->kode_status_perkuliahan) ?>"><span class="badge bg-green"><?= $row->status_perkuliahan  ?></span> <span class="text-aqua" onclick="edit('<?= e($row->kode_status_perkuliahan) ?>')"><i class="fa fa-pencil"></i></span></td>
+                                    <td id="edit-<?= e($row->kode_status_perkuliahan) ?>"><span class="badge bg-green"><?= e($row->status_perkuliahan) ?></span> <span class="text-aqua" onclick="edit('<?= e($row->kode_status_perkuliahan) ?>')"><i class="fa fa-pencil"></i></span></td>
                                 <?php elseif ($row->status_perkuliahan == 'C') : ?>
-                                    <td id="edit-<?= e($row->kode_status_perkuliahan) ?>"><span class="badge bg-orange"><?= $row->status_perkuliahan  ?></span> <span class="text-aqua" onclick="edit('<?= e($row->kode_status_perkuliahan) ?>')"><i class="fa fa-pencil"></i></span></td>
+                                    <td id="edit-<?= e($row->kode_status_perkuliahan) ?>"><span class="badge bg-orange"><?= e($row->status_perkuliahan) ?></span> <span class="text-aqua" onclick="edit('<?= e($row->kode_status_perkuliahan) ?>')"><i class="fa fa-pencil"></i></span></td>
                                 <?php elseif ($row->status_perkuliahan == 'P') : ?>
-                                    <td id="edit-<?= e($row->kode_status_perkuliahan) ?>"><span class="badge bg-aqua"><?= $row->status_perkuliahan  ?></span> <span class="text-aqua" onclick="edit('<?= e($row->kode_status_perkuliahan) ?>')"><i class="fa fa-pencil"></i></span></td>
+                                    <td id="edit-<?= e($row->kode_status_perkuliahan) ?>"><span class="badge bg-aqua"><?= e($row->status_perkuliahan) ?></span> <span class="text-aqua" onclick="edit('<?= e($row->kode_status_perkuliahan) ?>')"><i class="fa fa-pencil"></i></span></td>
                                 <?php elseif ($row->status_perkuliahan == 'B') : ?>
-                                    <td id="edit-<?= e($row->kode_status_perkuliahan) ?>"><span class="badge bg-red"><?= $row->status_perkuliahan  ?></span> <span class="text-aqua" onclick="edit('<?= e($row->kode_status_perkuliahan) ?>')"><i class="fa fa-pencil"></i></span></td>
+                                    <td id="edit-<?= e($row->kode_status_perkuliahan) ?>"><span class="badge bg-red"><?= e($row->status_perkuliahan) ?></span> <span class="text-aqua" onclick="edit('<?= e($row->kode_status_perkuliahan) ?>')"><i class="fa fa-pencil"></i></span></td>
                                 <?php elseif ($row->status_perkuliahan == 'T') : ?>
-                                    <td id="edit-<?= e($row->kode_status_perkuliahan) ?>"><span class="badge bg-navy"><?= $row->status_perkuliahan  ?></span> <span class="text-aqua" onclick="edit('<?= e($row->kode_status_perkuliahan) ?>')"><i class="fa fa-pencil"></i></span></td>
+                                    <td id="edit-<?= e($row->kode_status_perkuliahan) ?>"><span class="badge bg-navy"><?= e($row->status_perkuliahan) ?></span> <span class="text-aqua" onclick="edit('<?= e($row->kode_status_perkuliahan) ?>')"><i class="fa fa-pencil"></i></span></td>
                                 <?php elseif ($row->status_perkuliahan == 'L') : ?>
-                                    <td id="edit-<?= e($row->kode_status_perkuliahan) ?>"><span class="badge bg-navy"><?= $row->status_perkuliahan  ?></span> <span class="text-aqua" onclick="edit('<?= e($row->kode_status_perkuliahan) ?>')"><i class="fa fa-pencil"></i></span></td>
+                                    <td id="edit-<?= e($row->kode_status_perkuliahan) ?>"><span class="badge bg-navy"><?= e($row->status_perkuliahan) ?></span> <span class="text-aqua" onclick="edit('<?= e($row->kode_status_perkuliahan) ?>')"><i class="fa fa-pencil"></i></span></td>
                                 <?php endif; ?>
                             </tr>
                         <?php } ?>
@@ -67,7 +67,7 @@
                     title: 'Edit Status Perkuliahan',
                     html:true,
                     content:  res
-                });
+                }).popover('show');
             },
             error : function () {
                 console.log('gagal load');

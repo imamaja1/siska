@@ -163,7 +163,8 @@
     });
     function cek(id){
          $.ajax({
-            url: "<?= site_url('admin/akademik/validasikhusus_uts/cek_uts/')?>/"+id, 
+            url: "<?= site_url('admin/akademik/validasikhusus_uts/cek_uts/')?>/"+id,
+            type: "POST",
             success: function(result){
                 console.log(result);
             }
@@ -181,7 +182,8 @@
             confirmButtonText: 'Ya'
         }).then(function () {
              $.ajax({
-                url: "<?= site_url('admin/akademik/nilai/validasi_nilai/')?>/"+id, 
+                url: "<?= site_url('admin/akademik/nilai/validasi_nilai/')?>/"+id,
+                type: "POST",
                 success: function(result){
                     window.location.reload(true);
                 }

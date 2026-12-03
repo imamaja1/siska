@@ -1,6 +1,6 @@
 <?php
 
-class Rekap_ipk extends CI_Controller
+class Rekap_ipk extends Admin_Controller
 {
     var $limit = 50;
 
@@ -14,14 +14,6 @@ class Rekap_ipk extends CI_Controller
             'jurusan/program_studi/Jenjang_model',
             'laporan/laporan_model',
         ));
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        }
-        $id_user = $this->session->userdata('id');
-        if (!rbac_cek($class, $id_user)) {
-            redirect(site_url('denied'));
-        }
     }
 
     public function index()
@@ -42,16 +34,12 @@ class Rekap_ipk extends CI_Controller
         $tahun_angkatan = $this->input->post('angkatan');
         $kode_program_studi = $this->input->post('prodi');
 
-//        $kode = $this->Nama_jurusan_model->get_kode($kode_program_studi);
-//        $kode_jurusan = $this->Kode_jurusan_model->get_kode($kode->id_jurusan)->kode_jurusan;
-//        $kode_jenjang = $this->Jenjang_model->get_kode($kode->id_jenjang)->kode_jenjang;
 //        Data sesson
         $data_session = array(
             'sess_kode_tahun_akademik' => $kode_tahun_akademik,
             'sess_tahun_angkatan' => $tahun_angkatan,
             'sess_kode_program_studi' => $kode_program_studi,
-//            'sess_kode_jurusan' => $kode_jurusan,
-//            'sess_kode_jenjang' => $kode_jenjang
+
         );
 
         $this->session->set_userdata($data_session);
@@ -76,7 +64,6 @@ class Rekap_ipk extends CI_Controller
         }
 
         $data_count = $this->laporan_model->rekap_ipk_count($kode_tahun_akademik, $tahun_angkatan, $kode_program_studi);
-
 
         $config = array(
             'base_url' => site_url('admin/laporan/rekap_ipk/data_rekap_ipk'),
@@ -103,7 +90,7 @@ class Rekap_ipk extends CI_Controller
 
         $this->load->view('admin/template/V_main', $data);
     }
-  
+
   // tes exsport menggunakan phpexcel
     public function cetak_new()
     {
@@ -113,18 +100,14 @@ class Rekap_ipk extends CI_Controller
         $prodi = $this->Nama_jurusan_model->get_all_byid($kode_program_studi);
         $ta = $this->m_tahun_akademik->get_tahun_akademik_by_kode($kode_tahun_akademik);
         $datas = $this->laporan_model->rekap_all_ipk($kode_tahun_akademik, $tahun_angkatan, $kode_program_studi);
-//        $data['data'] = $data;
-//        echo '<pre>';
-//        var_dump($data['data']);
-//        die();
+
         $semester = ($ta && $ta->semester == 0) ? 'Genap' : 'Ganjil';
         $singkatan_prodi = $prodi ? $prodi->singkatan_program_studi : '';
         $ta_label = $ta ? $ta->tahun_akademik : '';
         $data['file_name'] = 'Rekap IPK - ' . $singkatan_prodi . ' - Angkatan: 20' . $tahun_angkatan . ' - TA : ' . $ta_label . '-' . $semester;
 
-//        $this->load->view('admin/laporan/rekap_ipk/V_spreadsheet_view_new', $data);
         // Panggil class PHPExcel nya
-//        $this->load->library("PHPExcel");
+
         require_once FCPATH . 'vendor/autoload.php';
         $excel = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
 
@@ -188,7 +171,7 @@ class Rekap_ipk extends CI_Controller
         $numrow = 4; // Set baris pertama untuk isi tabel adalah baris ke 4
         $jumlah_data = count($datas);
         $total_ipk = 0;
-      
+
         foreach ($datas as $data) { // Lakukan looping pada variabel siswa
             $excel->setActiveSheetIndex(0)->setCellValue('A' . $numrow, $no);
             $excel->setActiveSheetIndex(0)->setCellValue('B' . $numrow, $data['nim']);
@@ -211,8 +194,7 @@ class Rekap_ipk extends CI_Controller
             $numrow++; // Tambah 1 setiap kali looping
             $total_ipk = $total_ipk + $data['ipk'];
         }
-      
-      
+
         $row_total = $numrow + 1;
         $rata_ipk = $jumlah_data > 0 ? format_ipk($total_ipk / $jumlah_data) : '0';
         $excel->setActiveSheetIndex(0)->setCellValue('A' . $row_total, 'Rata - Rata IPK');
@@ -289,7 +271,7 @@ class Rekap_ipk extends CI_Controller
         $data['data'] = $this->laporan_model->ipk_rata_new($kode_tahun_akademik, $tahun_angkatan, $kode_program_studi,$this->limit, $offset);
         $data['prodi'] = $prodi;
         $data['tahun_akademik'] = $this->m_tahun_akademik->get_all_byid($kode_tahun_akademik);
-        // echo json_encode($data['data']);
+
         $this->load->view('admin/template/V_main', $data);
     }
 
@@ -300,7 +282,7 @@ class Rekap_ipk extends CI_Controller
         $prodi = $this->Nama_jurusan_model->get_all_byid($kode_program_studi);
 
         $data = $this->laporan_model->all_ipk_rata_new($kode_tahun_akademik, $tahun_angkatan, $kode_program_studi);
-        
+
         $table = '<table border="1">';
         $table .= '<tr>';
         $table .= '<th>NO.</th>';

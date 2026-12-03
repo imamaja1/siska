@@ -1,6 +1,6 @@
 <?php
 
-class Pembimbing_kkp extends CI_Controller
+class Pembimbing_kkp extends Admin_Controller
 {
     public function __construct()
     {
@@ -11,14 +11,6 @@ class Pembimbing_kkp extends CI_Controller
 
         $this->load->service('PembimbingKkpService');
 
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        }
-        $class = $this->router->fetch_class();
-        $id_user = $this->session->userdata('id');
-        if (!rbac_cek($class, $id_user)) {
-            redirect(site_url('denied'));
-        }
     }
 
     public function index()
@@ -51,10 +43,9 @@ class Pembimbing_kkp extends CI_Controller
         }else{
             $exis = ['1'];
         }
-//        $kode_mak_kkp = array('DSPB470401','MDBB340015','TDBB340127','TDBB350020','TSBB360039','TSBB370068');
+
         $kode_mak_kkp = get_kode_matakuliah_kkp();
         $kkp = $this->pembimbingkkpservice->getMahasiswaKkp($kode_mak_kkp, $exis, $tahun_akademik->kode_tahun_akademik);
-//        $dosen = $this->db->select('kode_dosen,nama_dosen')->from('dosen')->get()->result();
 
         $data['data'] = $kkp;
         $data['dosen'] = $this->m_dosen->get();

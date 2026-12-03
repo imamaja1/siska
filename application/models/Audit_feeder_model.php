@@ -54,7 +54,7 @@ class Audit_feeder_model extends CI_Model {
                   JOIN matakuliah mk ON mk.id_matakuliah = krd.id_matakuliah
                   LEFT JOIN sistem_penilaian_detail spd
                          ON kd.nilai_akhir BETWEEN spd.nilai_minimum AND spd.nilai_maksimum
-                        AND spd.kode_sistem_penilaian = 1
+                        AND spd.kode_sistem_penilaian = " . (int) KODE_SISTEM_PENILAIAN_AKTIF . "
                  WHERE k.nim = ?
                  ORDER BY k.kode_tahun_akademik, k.semester, mk.nama_matakuliah";
 
@@ -265,7 +265,7 @@ class Audit_feeder_model extends CI_Model {
             ->join('krs_detail kd', 'kd.kode_krs = k.kode_krs')
             ->join('matakuliah mk', 'mk.id_matakuliah = kd.id_matakuliah')
             ->join('khs_detail khd', 'khd.kode_krs_detail = kd.kode_krs_detail')
-            ->join('sistem_penilaian_detail spd', 'khd.nilai_akhir BETWEEN spd.nilai_minimum AND spd.nilai_maksimum AND spd.kode_sistem_penilaian = 1', 'left')
+            ->join('sistem_penilaian_detail spd', 'khd.nilai_akhir BETWEEN spd.nilai_minimum AND spd.nilai_maksimum AND spd.kode_sistem_penilaian = ' . (int) KODE_SISTEM_PENILAIAN_AKTIF, 'left')
             ->where('k.nim', $nim)
             ->where('k.kode_tahun_akademik', $kode_tahun_akademik)
             ->where('mk.kode_matakuliah', $kode_matakuliah)
@@ -278,7 +278,7 @@ class Audit_feeder_model extends CI_Model {
         foreach ($khs as $row) {
             $rows = $this->db->select('dun.level, dun.harian, dun.uts, dun.uas, dun.na, dun.ket, spd.grade AS nilai_huruf')
                 ->from('dummy_update_nilai as dun')
-                ->join('sistem_penilaian_detail spd', 'dun.na BETWEEN spd.nilai_minimum AND spd.nilai_maksimum AND spd.kode_sistem_penilaian = 1', 'left')
+                ->join('sistem_penilaian_detail spd', 'dun.na BETWEEN spd.nilai_minimum AND spd.nilai_maksimum AND spd.kode_sistem_penilaian = ' . (int) KODE_SISTEM_PENILAIAN_AKTIF, 'left')
                 ->where('dun.kode_khs_detail', $row->kode_khs_detail)
                 ->order_by('dun.level', 'ASC')
                 ->get()->result_object();
@@ -289,7 +289,7 @@ class Audit_feeder_model extends CI_Model {
 
             $rows2 = $this->db->select('dn.dummy_harian, dn.dummy_uts, dn.dummy_uas, dn.dummy_na, spd.grade AS nilai_huruf')
                 ->from('dummy_nilai as dn')
-                ->join('sistem_penilaian_detail spd', 'dn.dummy_na BETWEEN spd.nilai_minimum AND spd.nilai_maksimum AND spd.kode_sistem_penilaian = 1', 'left')
+                ->join('sistem_penilaian_detail spd', 'dn.dummy_na BETWEEN spd.nilai_minimum AND spd.nilai_maksimum AND spd.kode_sistem_penilaian = ' . (int) KODE_SISTEM_PENILAIAN_AKTIF, 'left')
                 ->where('dn.kode_khs_detail', $row->kode_khs_detail)
                 ->get()->result_object();
 

@@ -175,8 +175,8 @@ class Kelas_model extends CI_Model
             ->get()->result();
     }
 
-    function autocomplate($keyword, $id_matakuliah, $kode_tahun_akademik) {
-//        $tahun_akademik = tahun_akademik()->kode_tahun_akademik;
+    function autocomplete($keyword, $id_matakuliah, $kode_tahun_akademik) {
+
         $tahun_akademik = $kode_tahun_akademik;
         return $this->db->select('*')
             ->from('krs')
@@ -186,10 +186,17 @@ class Kelas_model extends CI_Model
             ->where('kd.id_matakuliah', $id_matakuliah)
             ->where('krs.kode_tahun_akademik', $tahun_akademik)
             ->where_not_in('kd.status', ['K'])
-            ->where('(krs.nim like "'.$keyword.'%" OR nama_mahasiswa like "%'.$keyword.'%")')
+            ->group_start()
+                ->like('krs.nim', (string) $keyword, 'after')
+                ->or_like('nama_mahasiswa', (string) $keyword)
+            ->group_end()
             ->order_by('krs.nim asc')
             ->limit(6)
             ->get()->result();
+    }
+
+    function autocomplate($keyword, $id_matakuliah, $kode_tahun_akademik) {
+        return $this->autocomplete($keyword, $id_matakuliah, $kode_tahun_akademik);
     }
 
     function cek_exis($kode_krs_detail)
@@ -212,7 +219,7 @@ class Kelas_model extends CI_Model
 
     public function get_kelas_exist($id_matakuliah, $kode_tahun_akademik)
     {
-//        $tahun_akademik = tahun_akademik()->kode_tahun_akademik;
+
         $tahun_akademik = $kode_tahun_akademik;
         return $this->db->select('*')
             ->from('kelas')

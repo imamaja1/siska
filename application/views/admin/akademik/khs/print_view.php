@@ -126,7 +126,7 @@
             <td align="center"><?php echo $i++ .'.'; ?></td>
             <td align="center"><?= e($row['kode_matakuliah']) ?></td>
             <td><?= e($row['nama_matakuliah']) ?></td>
-            <td align="center"><?= e($row['sks']) ?></center></td>
+            <td align="center"><?= e($row['sks']) ?></td>
             <td align="center"><?= e($row['grade']) ?></td>
             <td align="center"><?= e($row['sksn']) ?></td>
             <td align="center"><?= e($row['tb'] == 'A' ? 'TB' : '') ?></td>
@@ -152,14 +152,14 @@
     <tr>
         <td colspan="3"><strong>IP Semester ini</strong></td>
         <td><strong>=</strong></td>
-        <td><strong><?= e($sks > 0 ? format_ipk($sksn / $sks) : '0.00') ?></td>
+        <td><strong><?= e($sks > 0 ? format_ipk($sksn / $sks) : '0.00') ?></strong></td>
         <td colspan="2">&nbsp;</td>
     </tr>
     <?php if (substr($data['nim'],4,1) !=3) : ?>
     <tr>
         <td colspan="3"><strong>Maksimum SKS semester depan</strong></td>
         <td><strong>=</strong></td>
-        <td><strong><?= e($data['maksimum_sks']) ?></td>
+        <td><strong><?= e($data['maksimum_sks']) ?></strong></td>
         <td colspan="2">&nbsp;</td>
     </tr>
     <?php endif; ?>

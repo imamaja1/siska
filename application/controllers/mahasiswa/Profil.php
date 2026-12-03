@@ -1,6 +1,6 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
-class Profil extends CI_Controller {
+class Profil extends Mahasiswa_Controller {
 
     public function __construct() {
         parent::__construct();
@@ -11,9 +11,6 @@ class Profil extends CI_Controller {
         ));
         $this->load->library('form_validation');
         $this->load->service('MahasiswaService');
-        if ($this->session->userdata('status') !== 'login_mahasiswa') {
-            redirect('mahasiswa/Login_mahasiswa');
-        }
     }
 
     public function index() {
@@ -29,10 +26,10 @@ class Profil extends CI_Controller {
                 );
             }
         }
-        $data['conten'] = "mahasiswa/V_profil";
+        $data['content'] = "mahasiswa/V_profil";
         $data['judul'] = 'Profil Mahasiswa';
         $data['hide_page_header'] = true;
-        //$data['dosen_wali'] = count($dosen_wali) > 0 ? $dosen_wali->nama_dosen."&nbsp;(<i class='fa fa-phone'></i>&nbsp;".$dosen_wali->no_telp.")" : '-';
+
         $data['dosen_wali'] = !empty($dosen_wali) ? $dosen_wali->nama_dosen : '-';
         $data['nama_mahasiswa'] = '<p style="font-size: 20px;">Profil <b>' . $this->session->userdata('nama_mahasiswa') . '</b></p>';
         $data['data'] = $this->Mahasiswa_model->get($this->session->userdata('nim'));
@@ -42,7 +39,7 @@ class Profil extends CI_Controller {
 
     function ubah_data_mahasiswa() {
         $nim = $this->session->userdata('nim');
-        $data['conten'] = "mahasiswa/V_mahasiswa_update";
+        $data['content'] = "mahasiswa/V_mahasiswa_update";
         $data['judul'] = 'Ubah Profil Mahasiswa';
         $data['hide_page_header'] = true;
 
@@ -89,7 +86,7 @@ class Profil extends CI_Controller {
         $this->form_validation->set_rules('email', 'email', 'required|valid_email', array('required' => 'Field Email Harus diisi', 'valid_email' => 'Format Email tidak valid'));
 
         if ($this->form_validation->run() == false) {
-            $data['conten'] = "mahasiswa/V_mahasiswa_update";
+            $data['content'] = "mahasiswa/V_mahasiswa_update";
             $data['judul'] = 'Ubah Profil Mahasiswa';
 
             $data['data_mahasiswa'] = $this->Mahasiswa_model->get($nim);

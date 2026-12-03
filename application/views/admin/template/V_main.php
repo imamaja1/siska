@@ -173,12 +173,6 @@
       </script>
 
 <script>
-    function konfirmasiKeluar(url) {
-        if (confirm('Apakah Anda yakin ingin keluar?')) {
-            window.location.href = url;
-        }
-    }
-
     $(document).ready(function() {
         if (typeof selec2init === 'function') {
             selec2init();

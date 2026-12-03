@@ -4,8 +4,16 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 class Api extends CI_Controller {
 
-   public function __construct() {
+    public function __construct() {
         parent::__construct();
+        if (!$this->session->userdata('nama_login') && !$this->session->userdata('alamat_email')) {
+            $this->output
+                ->set_status_header(401)
+                ->set_content_type('application/json')
+                ->set_output(json_encode(array('status' => false, 'message' => 'Unauthorized')))
+                ->_display();
+            exit;
+        }
         $this->load->model(array(
               'akademik/Petikan_nilai_model',
               'akademik/Petikan_mahasiswa_model',
@@ -23,11 +31,13 @@ class Api extends CI_Controller {
 
    public function dosen(){
         $data = $this->authservice->getAllProgramStudi();
-    	foreach($data as $key => $item){
-           	$xx = $this->authservice->getDosenByHomebase($item->kode_program_studi);
-          	$data[$key]->data_dosen = $xx;
+        foreach($data as $key => $item){
+            $xx = $this->authservice->getDosenByHomebase($item->kode_program_studi);
+            $data[$key]->data_dosen = $xx;
         }
-     
-     	echo json_encode($data);
+
+        $this->output
+            ->set_content_type('application/json')
+            ->set_output(json_encode($data));
     }
 }

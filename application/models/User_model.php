@@ -19,7 +19,7 @@ class User_model extends CI_Model
     {
         return $this->db->select('pengguna.*, role.nama_role')
             ->from($this->table)
-            ->join('role', 'role.id_role = pengguna.id_role')
+            ->join('role', 'role.id_role = pengguna.id_role', 'left')
             ->order_by('pengguna.kode_pengguna', 'DESC')
             ->limit($limit, $offset)
             ->get()
@@ -35,7 +35,7 @@ class User_model extends CI_Model
     {
         return $this->db->select('pengguna.*, role.nama_role')
             ->from($this->table)
-            ->join('role', 'role.id_role = pengguna.id_role')
+            ->join('role', 'role.id_role = pengguna.id_role', 'left')
             ->where('pengguna.kode_pengguna', $kode)
             ->get()
             ->row();

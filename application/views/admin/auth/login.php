@@ -27,7 +27,7 @@
                         <span class="glyphicon glyphicon-envelope form-control-feedback"></span>
                     </div>
                     <div class="form-group has-feedback">
-                        <input value="<?= set_value('password') ?>" type="password" class="form-control" name="password" placeholder="Password">
+                        <input type="password" class="form-control" name="password" placeholder="Password">
                         <small class="text-danger"><?= form_error('password') ?></small>
                         <span class="glyphicon glyphicon-lock form-control-feedback"></span>
                     </div>
@@ -44,7 +44,7 @@
                         </div>
                     </div>
                     <hr>
-                    <a href="<?= site_url('auth/forgot_password'); ?>">Saya Lupas Password</a><br>
+                    <a href="<?= site_url('auth/forgot_password'); ?>">Saya Lupa Password</a><br>
                 </form>
             </div>
         </div>

@@ -1,7 +1,7 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Petikan_nilai extends CI_Controller {
+class Petikan_nilai extends Admin_Controller {
     var $limit = 50;
     
     public function __construct() {
@@ -17,16 +17,6 @@ class Petikan_nilai extends CI_Controller {
         ));
         $this->load->library('pagination');
 
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        } else {
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
     public function index() {
@@ -110,7 +100,7 @@ class Petikan_nilai extends CI_Controller {
                 $offset = 0;
                 
                 $data['data'] = $this->Petikan_nilai_model->filter($angkatan, $kode_porgram_studi, $this->limit, $offset);
-                $data_count = count($this->Petikan_nilai_model->count_data_filter($angkatan, $kode_porgram_studi));
+                $data_count = $this->Petikan_nilai_model->count_data_filter($angkatan, $kode_porgram_studi);
 
                 if ($data_count > 0) {
                     $config['base_url'] = site_url('admin/akademik/petikan_nilai/data_mahasiswa_petikan_nilai');
@@ -153,7 +143,7 @@ class Petikan_nilai extends CI_Controller {
         $offset = $this->uri->segment($uri_segment) ? $this->uri->segment($uri_segment) : 0;
         
         $data['data'] = $this->Petikan_nilai_model->filter($angkatan, $kode_porgram_studi, $this->limit, $offset);
-        $data_count = count($this->Petikan_nilai_model->count_data_filter($angkatan, $kode_porgram_studi));
+        $data_count = $this->Petikan_nilai_model->count_data_filter($angkatan, $kode_porgram_studi);
 
         if ($data_count > 0) {
             $config['base_url'] = site_url('admin/akademik/petikan_nilai/data_mahasiswa_petikan_nilai');
@@ -186,7 +176,7 @@ class Petikan_nilai extends CI_Controller {
         if ($this->input->is_ajax_request()) {
             try {
                 $data['data'] = $this->Petikan_nilai_model->cari($keyword, $this->limit, 0);
-                $data_count = count($this->Petikan_nilai_model->count_cari($keyword));
+                $data_count = $this->Petikan_nilai_model->count_cari($keyword);
                 
                 if ($data_count > 0) {
                     $data['halaman'] = '';

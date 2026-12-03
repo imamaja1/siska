@@ -1,6 +1,6 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
-class Kurikulum extends CI_Controller {
+class Kurikulum extends Mahasiswa_Controller {
 
     public function __construct() {
         parent::__construct();
@@ -10,14 +10,11 @@ class Kurikulum extends CI_Controller {
             'jurusan/program_studi/Nama_jurusan_model',
         ));
         $this->load->service('MahasiswaService');
-        if ($this->session->userdata('status') !== 'login_mahasiswa') {
-            redirect('mahasiswa/Login_mahasiswa');
-        }
     }
 
     public function index() {
         $kurikulum = $this->m_nama_kurikulum->get_byid($this->session->userdata('kode_nama_kurikulum'));
-        $data['conten'] = "mahasiswa/V_kurikulum";
+        $data['content'] = "mahasiswa/V_kurikulum";
         if ($kurikulum) {
             $data['judul'] = "Kurikulum " . $kurikulum->nama_kurikulum . " | " . $kurikulum->singkatan_program_studi . " | " . $kurikulum->angkatan;
         } else {

@@ -3,16 +3,89 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 class HelperService extends MY_Service
 {
+    private const KOP_FILE_BY_FAKULTAS = array(
+        '01' => 'FT.png',
+        '02' => 'FIB.png',
+        '03' => 'FK.png',
+        '04' => 'FEB.png',
+        '05' => 'FSD.png',
+        '06' => 'FH.png',
+        '07' => 'FP.png',
+        '08' => 'PAS.png',
+        '09' => 'FKD.png',
+    );
+
+    /** Cache per request. Data referensi (prodi, TA aktif, skala nilai) tidak berubah dalam satu request. */
+    private static $cache = array();
+
+    private static function memo($bucket, $key, callable $loader)
+    {
+        if (!isset(self::$cache[$bucket]) || !array_key_exists($key, self::$cache[$bucket])) {
+            self::$cache[$bucket][$key] = $loader();
+        }
+        return self::$cache[$bucket][$key];
+    }
+
+    public static function flushCache()
+    {
+        self::$cache = array();
+    }
+
     public function getKodeProdi($nim)
     {
-        $mah = $this->db->select('program_studi_kode')->from('mahasiswa')->where('nim', $nim)->get()->row_object();
-        if (!$mah) return null;
-        $prodi = $this->db->select('*, fk.kode_fakultas')
-            ->from('program_studi as ps')
-            ->join('fakultas fk', 'ps.kode_fakultas=fk.kode_fakultas')
-            ->where('ps.kode_program_studi', $mah->program_studi_kode)
-            ->get()->row_object();
-        return $prodi;
+        return self::memo('prodi', (string) $nim, function () use ($nim) {
+            $mah = $this->db->select('program_studi_kode')->from('mahasiswa')->where('nim', $nim)->get()->row_object();
+            if (!$mah) return null;
+            return $this->db->select('*, fk.kode_fakultas')
+                ->from('program_studi as ps')
+                ->join('fakultas fk', 'ps.kode_fakultas=fk.kode_fakultas')
+                ->where('ps.kode_program_studi', $mah->program_studi_kode)
+                ->get()->row_object();
+        });
+    }
+
+    /**
+     * Isi cache getKodeProdi untuk banyak NIM sekaligus (2 query, bukan 2 per NIM).
+     * Objek yang disimpan identik dengan hasil getKodeProdi().
+     */
+    public function warmKodeProdi(array $nims)
+    {
+        $nims = array_values(array_unique(array_filter(array_map('strval', $nims), 'strlen')));
+        $todo = array();
+        foreach ($nims as $nim) {
+            if (!isset(self::$cache['prodi']) || !array_key_exists($nim, self::$cache['prodi'])) {
+                $todo[] = $nim;
+            }
+        }
+        if (empty($todo)) {
+            return;
+        }
+
+        $nim_prodi = array();
+        foreach (array_chunk($todo, 1000) as $chunk) {
+            $rows = $this->db->select('nim, program_studi_kode')->where_in('nim', $chunk)->get('mahasiswa')->result();
+            foreach ($rows as $r) {
+                $nim_prodi[(string) $r->nim] = $r->program_studi_kode;
+            }
+        }
+
+        $kode_list = array_values(array_unique(array_values($nim_prodi)));
+        $prodi_by_kode = array();
+        if (!empty($kode_list)) {
+            $rows = $this->db->select('*, fk.kode_fakultas')
+                ->from('program_studi as ps')
+                ->join('fakultas fk', 'ps.kode_fakultas=fk.kode_fakultas')
+                ->where_in('ps.kode_program_studi', $kode_list)
+                ->get()->result();
+            foreach ($rows as $r) {
+                $prodi_by_kode[(string) $r->kode_program_studi] = $r;
+            }
+        }
+
+        foreach ($todo as $nim) {
+            $kode = isset($nim_prodi[$nim]) ? (string) $nim_prodi[$nim] : null;
+            self::$cache['prodi'][$nim] = ($kode !== null && isset($prodi_by_kode[$kode])) ? $prodi_by_kode[$kode] : null;
+        }
     }
 
     public function availableKompetensi($nim)
@@ -56,6 +129,13 @@ class HelperService extends MY_Service
     }
 
     public function kodeNamaKurikulum($nim)
+    {
+        return self::memo('kk', (string) $nim, function () use ($nim) {
+            return $this->kodeNamaKurikulumUncached($nim);
+        });
+    }
+
+    private function kodeNamaKurikulumUncached($nim)
     {
         $ex = substr($nim, 6, 1);
         $gelombang = substr($nim, 5, 1);
@@ -175,7 +255,9 @@ class HelperService extends MY_Service
 
     public function tahunAkademik()
     {
-        return $this->db->select('*')->from('tahun_akademik')->where('status', 'A')->get()->row_object();
+        return self::memo('ta', 'aktif', function () {
+            return $this->db->select('*')->from('tahun_akademik')->where('status', 'A')->get()->row_object();
+        });
     }
 
     public function semester()
@@ -187,23 +269,26 @@ class HelperService extends MY_Service
     public function dataPenilaian($nim, $semester = null)
     {
         $tahun = substr($nim, 0, 2);
-        $tahun_perubahan = $this->db->select('*')
-            ->from('krs')
-            ->where('nim', $nim)
-            ->where('kode_tahun_akademik >', 25)
-            ->get()->num_rows();
+        $tahun_perubahan = self::memo('dp_perubahan', (string) $nim, function () use ($nim) {
+            return $this->db->from('krs')
+                ->where('nim', $nim)
+                ->where('kode_tahun_akademik >', 25)
+                ->count_all_results();
+        });
         if ($tahun >= 22 || $tahun_perubahan > 0) {
-            $tmp = $this->db->select('*')
-                ->from('sistem_penilaian_detail')
-                ->where('kode_sistem_penilaian', 1)
-                ->get()->result_array();
-        } else {
-            $tmp = $this->db->select('*')
+            return self::memo('dp_skala', 'aktif', function () {
+                return $this->db->select('*')
+                    ->from('sistem_penilaian_detail')
+                    ->where('kode_sistem_penilaian', self::KODE_SISTEM_PENILAIAN_AKTIF)
+                    ->get()->result_array();
+            });
+        }
+        return self::memo('dp_skala', 'stup14', function () {
+            return $this->db->select('*')
                 ->from('stup_grade')
                 ->where('kode_nama_kurikulum', 14)
                 ->get()->result_array();
-        }
-        return $tmp;
+        });
     }
 
     public function sistemPenilaian($nim)
@@ -238,9 +323,11 @@ class HelperService extends MY_Service
         if ($id_role === 1) {
             return true;
         }
-        $this->load->model('rbac_model');
-        $data = $this->rbac_model->get_rbac($con, $id);
-        return count($data) > 0;
+        return self::memo('rbac', $id_role . '|' . $con . '|' . $id, function () use ($con, $id) {
+            $this->load->model('rbac_model');
+            $data = $this->rbac_model->get_rbac($con, $id);
+            return count($data) > 0;
+        });
     }
 
     public function rbacList($id)
@@ -350,47 +437,49 @@ class HelperService extends MY_Service
 
     public function bodoKop($nim)
     {
-        $prodi = $this->getKodeProdi($nim);
-        $res = [];
+        static $dekan_cache = array();
 
+        $prodi = $this->getKodeProdi($nim);
         if (!$prodi) {
-            return ['kop' => '', 'nama_fakultas' => '', 'dekan' => '', 'nik' => ''];
+            return array('kop' => '', 'nama_fakultas' => '', 'dekan' => '', 'nik' => '');
         }
 
-        if (substr($nim, 2, 4) == '0108' && $prodi->kode_fakultas == '08' || substr($nim, 2, 4) == '0402' && $prodi->kode_fakultas == '08') {
-            $res["kop"] = "PAS.png";
-            $res["nama_fakultas"] = "Program Pascasarjana";
-            $res["dekan"] = "Dr. Neny Sulistianingsih, M.Kom";
-            $res["nik"] = "15.7.211";
-        } else {
-            switch ($prodi->kode_fakultas) {
-                case '01':
-                    $res = ["kop" => "FT.png", "nama_fakultas" => "Fakultas Teknik", "dekan" => "Dr. Helna Wardhana, S.Kom, M.Kom", "nik" => "98.7.99"]; break;
-                case '02':
-                    $res = ["kop" => "FIB.png", "nama_fakultas" => "Fakultas Humaniora, Hukum dan Pariwisata", "dekan" => "Dr. Titik Ceriyani Miswaty, M.Pd", "nik" => "15.6.218"]; break;
-                case '03':
-                    $res = ["kop" => "FK.png", "nama_fakultas" => "Fakultas Kesehatan", "dekan" => "Baiq Fitria Rahmiati, S.Gz, M.Si", "nik" => "18.6.303"]; break;
-                case '04':
-                    $res = ["kop" => "FEB.png", "nama_fakultas" => "Fakultas Ekonomi dan Bisnis", "dekan" => "Rini Anggriani, S.E., M.M", "nik" => "19.6.353"]; break;
-                case '05':
-                    $res = ["kop" => "FSD.png", "nama_fakultas" => "Fakultas Seni dan Desain", "dekan" => "Christofer Satria, S.Sn., M.Sn.", "nik" => "17.6.296"]; break;
-                case '06':
-                    $res = ["kop" => "FH.png", "nama_fakultas" => "Fakultas Hukum", "dekan" => "Dr. Titik Ceriyani Miswaty, M.Pd", "nik" => "15.6.218"]; break;
-                case '07':
-                    $res = ["kop" => "FP.png", "nama_fakultas" => "Fakultas Pendidikan", "dekan" => "Dr. Titik Ceriyani Miswaty, M.Pd", "nik" => "15.6.218"]; break;
-                case '08':
-                    $res = ["kop" => "FT.png", "nama_fakultas" => "Pascasarjana", "dekan" => "Dr. Neny Sulistianingsih, M.Kom", "nik" => "15.7.211"]; break;
-                case '09':
-                    $res = ["kop" => "FKD.png", "nama_fakultas" => "Kedokteran", "dekan" => "dr. Karina Anindita, M.Biomed, Sp.PD., FINASIM", "nik" => "24.6.718"]; break;
+        $kode_fak = (string) ($prodi->kode_fakultas ?? '');
+        $nama_fakultas = (string) ($prodi->nama_fakultas ?? '');
+        if ((substr($nim, 2, 4) == '0108' || substr($nim, 2, 4) == '0402') && $kode_fak === '08') {
+            $nama_fakultas = 'Program Pascasarjana';
+        }
+
+        $kop = isset(self::KOP_FILE_BY_FAKULTAS[$kode_fak]) ? self::KOP_FILE_BY_FAKULTAS[$kode_fak] : '';
+        $prodi_kop = glob(FCPATH . 'assets/gambar/kop/prodi_' . $prodi->kode_program_studi . '.*');
+        if (!empty($prodi_kop)) {
+            $kop = basename($prodi_kop[0]);
+        }
+
+        $dekan_nama = '';
+        $dekan_nik = '';
+        $kode_dekan = isset($prodi->dekan) ? (string) $prodi->dekan : '';
+        if ($kode_dekan !== '') {
+            if (!array_key_exists($kode_dekan, $dekan_cache)) {
+                $dekan_cache[$kode_dekan] = $this->db->select('nama_dosen, nik')
+                    ->from('dosen')
+                    ->where('kode_dosen', $kode_dekan)
+                    ->limit(1)
+                    ->get()->row_object();
+            }
+            $dekan_row = $dekan_cache[$kode_dekan];
+            if ($dekan_row) {
+                $dekan_nama = (string) ($dekan_row->nama_dosen ?? '');
+                $dekan_nik = (string) ($dekan_row->nik ?? '');
             }
         }
 
-        $prodi_kop = glob(FCPATH . 'assets/gambar/kop/prodi_' . $prodi->kode_program_studi . '.*');
-        if (!empty($prodi_kop)) {
-            $res['kop'] = basename($prodi_kop[0]);
-        }
-
-        return $res;
+        return array(
+            'kop'           => $kop,
+            'nama_fakultas' => $nama_fakultas,
+            'dekan'         => $dekan_nama,
+            'nik'           => $dekan_nik,
+        );
     }
 
     public function pembayaranMahasiswa($nim)

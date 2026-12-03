@@ -432,13 +432,12 @@ $(document).ready(function() {
         swal({
             title: 'Sync Data',
             text: 'Update semua mahasiswa sekaligus tambah data dari ' + nama + '?',
-            icon: 'info',
-            buttons: true,
-            dangerMode: false,
-        }).then(function(ok) {
-            if (ok) {
-                startSync(id, 'sync');
-            }
+            type: 'info',
+            showCancelButton: true,
+            confirmButtonText: 'Ya',
+            cancelButtonText: 'Batal'
+        }).then(function() {
+            startSync(id, 'sync');
         });
     });
 
@@ -449,13 +448,12 @@ $(document).ready(function() {
         swal({
             title: 'Import Mahasiswa',
             text: 'Tambahkan mahasiswa baru dari ' + nama + '? (data yang sudah ada tidak akan diupdate)',
-            icon: 'info',
-            buttons: true,
-            dangerMode: false,
-        }).then(function(ok) {
-            if (ok) {
-                startSync(id, 'insert');
-            }
+            type: 'info',
+            showCancelButton: true,
+            confirmButtonText: 'Ya',
+            cancelButtonText: 'Batal'
+        }).then(function() {
+            startSync(id, 'insert');
         });
     });
 
@@ -466,13 +464,12 @@ $(document).ready(function() {
         swal({
             title: 'Cek Perbedaan Data',
             text: 'Bandingkan data mahasiswa PMB dengan SIAKAD (' + nama + ')?',
-            icon: 'info',
-            buttons: true,
-            dangerMode: false,
-        }).then(function(ok) {
-            if (ok) {
-                runCheck(id, nama);
-            }
+            type: 'info',
+            showCancelButton: true,
+            confirmButtonText: 'Ya',
+            cancelButtonText: 'Batal'
+        }).then(function() {
+            runCheck(id, nama);
         });
     });
 
@@ -512,8 +509,8 @@ $(document).ready(function() {
                             : '<span class="label label-warning">Update</span>';
                         html += '<tr>';
                         html += '<td>' + (i + 1) + '</td>';
-                        html += '<td><code>' + (item.nim || '-') + '</code></td>';
-                        html += '<td>' + (item.nama || '-') + '</td>';
+                        html += '<td><code>' + $('<div>').text(item.nim || '-').html() + '</code></td>';
+                        html += '<td>' + $('<div>').text(item.nama || '-').html() + '</td>';
                         html += '<td class="text-center">' + aksiLabel + '</td>';
                         html += '</tr>';
                     }
@@ -687,13 +684,11 @@ $(document).on('click', '.btn-update-satu', function() {
     swal({
         title: 'Update Data Mahasiswa',
         text: 'Update data ' + nim + ' (' + nama + ') sesuai data PMB?',
-        icon: 'warning',
-        buttons: true,
-        dangerMode: false,
-    }).then(function(ok) {
-        if (!ok) {
-            return;
-        }
+        type: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Ya, Update',
+        cancelButtonText: 'Batal'
+    }).then(function() {
 
         var pmbData = cekDataById[nim] || null;
         if (!pmbData) {
@@ -735,17 +730,15 @@ $(document).on('click', '.btn-tambah-prodi', function() {
     swal({
         title: 'Tambah Program Studi',
         text: 'Tambahkan program studi ' + kode + ' (' + nama + ') ke SIAKAD?',
-        icon: 'warning',
-        buttons: true,
-        dangerMode: false,
-    }).then(function(ok) {
-        if (!ok) {
-            return;
-        }
+        type: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Ya, Tambahkan',
+        cancelButtonText: 'Batal'
+    }).then(function() {
 
         $.ajax({
             url: CHECK_URLS.tambah_prodi + id + '/' + kode,
-            type: 'GET',
+            type: 'POST',
             dataType: 'json',
             timeout: 120000,
             success: function(res) {

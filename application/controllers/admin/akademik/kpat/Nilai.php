@@ -1,7 +1,7 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Nilai extends CI_Controller {
+class Nilai extends Admin_Controller {
 
     public function __construct() {
         parent::__construct();
@@ -16,16 +16,6 @@ class Nilai extends CI_Controller {
 
         $this->load->service('KPATService');
 
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        }else{
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
     public function index() {
@@ -44,14 +34,10 @@ class Nilai extends CI_Controller {
         $kode_program_studi = $this->input->post('prodi');
         $id_matakuliah = $this->input->post('id_matakuliah');
 
-//        $kode = $this->Nama_jurusan_model->get_kode($kode_program_studi);
-//        $kode_jurusan = $this->Kode_jurusan_model->get_kode($kode->id_jurusan)->kode_jurusan;
-//        $kode_jenjang = $this->Jenjang_model->get_kode($kode->id_jenjang)->kode_jenjang;
 //        Buat data session
         $data_session = array(
             'sess_kode_tahun_akademik' => $kode_tahun_akademik,
-//            'sess_kode_jurusan' => $kode_jurusan,
-//            'sess_kode_jenjang' => $kode_jenjang,
+
             'sess_id_matakuliah' => $id_matakuliah,
             'sess_kode_program_studi' => $kode_program_studi,
         );
@@ -65,8 +51,7 @@ class Nilai extends CI_Controller {
         $data['judul'] = "Akademik";
 //        extrak data session
         $kode_tahun_akademik = $this->session->userdata('sess_kode_tahun_akademik');
-//        $kode_jurusan = $this->session->userdata('sess_kode_jurusan');
-//        $kode_jenjang = $this->session->userdata('sess_kode_jenjang');
+
         $id_matakuliah = $this->session->userdata('sess_id_matakuliah');
         $kode_program_studi = $this->session->userdata('sess_kode_program_studi');
 
@@ -80,11 +65,10 @@ class Nilai extends CI_Controller {
         $kode_program_studi = $this->input->post('kode_program_studi');
         $kode_tahun_akademik = $this->input->post('kode_tahun_akademik');
 
-//        $data = $this->m_matakuliah->get_matakuliah_byid_prodi($kode_program_studi);
         $data = $this->kpatservice->getMatakuliahByProdiTa($kode_program_studi, $kode_tahun_akademik);
 
         foreach ($data as $row) {
-            echo "<option value='" . $row->id_matakuliah . "'>".e($row->kode_matakuliah) ." - ". e($row->nama_matakuliah) . "</option>";
+            echo "<option value='" . e($row->id_matakuliah) . "'>".e($row->kode_matakuliah) ." - ". e($row->nama_matakuliah) . "</option>";
         }
     }
 

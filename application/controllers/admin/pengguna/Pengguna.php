@@ -1,27 +1,16 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class pengguna extends CI_Controller
+class Pengguna extends SuperAdmin_Controller
 {
     protected $limit = 10;
+    protected $allow_impersonation_return = true;
 
     public function __construct()
     {
         parent::__construct();
-        $this->load->model('pengguna_model');
+        $this->load->service('UserService');
         $this->load->library(['pagination', 'form_validation']);
-
-        $class = $this->router->fetch_class();
-        $method = $this->router->fetch_method();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        } elseif ($method !== 'kembali') {
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
     public function index($offset = 0)
@@ -29,7 +18,7 @@ class pengguna extends CI_Controller
         $uri_segment = 5;
         $offset = $this->uri->segment($uri_segment) ?: 0;
 
-        $total = $this->pengguna_model->countAll();
+        $total = $this->userservice->countAllUsers();
 
         if ($total > 0) {
             $this->pagination->initialize([
@@ -50,7 +39,7 @@ class pengguna extends CI_Controller
             'judul'         => 'Pengguna',
             'sub_judul'     => 'Pengguna',
             'title_h1'      => 'Pengguna',
-            'data_pengguna' => $this->pengguna_model->getPagination($this->limit, $offset),
+            'data_pengguna' => $this->userservice->getPaginatedUsers($this->limit, $offset),
             'halaman'       => $this->pagination->create_links(),
             'jumlah_data'   => $total,
         ]);
@@ -61,7 +50,7 @@ class pengguna extends CI_Controller
         $this->load->view('admin/template/V_main', [
             'content'   => 'admin/pengguna/V_tambah_pengguna',
             'judul'     => 'Pengguna',
-            'roles'     => $this->pengguna_model->getAllRoles(),
+            'roles'     => $this->userservice->getUserRoles(),
             'sub_judul' => 'Tambah Data',
             'title_h1'  => '<li>Pengguna</li>',
             'title_h2'  => '<li>Tambah Data</li>',
@@ -70,13 +59,17 @@ class pengguna extends CI_Controller
 
     function simpan()
     {
-        $roles = $this->pengguna_model->getAllRoles();
+        if (strtoupper($this->input->method()) !== 'POST') {
+            redirect('admin/pengguna/pengguna');
+            return;
+        }
+        $roles = $this->userservice->getUserRoles();
 
         $this->form_validation->set_rules('nama_pengguna', 'nama_pengguna', 'required');
         $this->form_validation->set_rules('nama_login', 'nama_login', 'required');
         $this->form_validation->set_rules('sandi_pengguna', 'Sandi Pengguna', 'trim|required|min_length[8]|max_length[20]|callback_valid_password_complexity|matches[ulangi_sandi_pengguna]');
         $this->form_validation->set_rules('ulangi_sandi_pengguna', 'Ulangi Sandi Pengguna', 'trim|required');
-        $this->form_validation->set_rules('id_role', 'id_role', 'required');
+        $this->form_validation->set_rules('id_role', 'id_role', 'required|integer');
 
         if ($this->form_validation->run() == false) {
             return $this->load->view('admin/template/V_main', [
@@ -89,14 +82,26 @@ class pengguna extends CI_Controller
             ]);
         }
 
-        $data = [
+        $target_role = (int) $this->input->post('id_role');
+        if ($target_role === 1 && (int) $this->session->userdata('id_role') !== 1) {
+            redirect(site_url('denied'));
+            return;
+        }
+
+        $login_error = $this->userservice->checkDuplicateLogin($this->input->post('nama_login'));
+        if ($login_error) {
+            $this->session->set_flashdata('pesan', '<script>swal("Gagal!",' . json_encode($login_error) . ',"error")</script>');
+            return $this->tambah();
+        }
+
+        $res = $this->userservice->createUser([
             'nama_pengguna'  => $this->input->post('nama_pengguna'),
             'nama_login'     => $this->input->post('nama_login'),
-            'sandi_pengguna' => password_hash($this->input->post('sandi_pengguna'), PASSWORD_BCRYPT),
-            'id_role'        => $this->input->post('id_role'),
-        ];
+            'sandi_pengguna' => $this->input->post('sandi_pengguna', FALSE),
+            'id_role'        => $target_role,
+        ]);
 
-        if ($this->pengguna_model->add($data)) {
+        if ($res['status']) {
             $this->session->set_flashdata('pesan', '<script>swal("Sukses!","Tambah data berhasil","success")</script>');
             redirect('admin/pengguna/pengguna');
         }
@@ -104,8 +109,9 @@ class pengguna extends CI_Controller
 
     function valid_password_complexity($str)
     {
-        if (!preg_match("#.*^(?=.{8,20})(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).*$#", $str)) {
-            $this->form_validation->set_message('valid_password_complexity', 'Sandi harus memiliki panjang min. 8 karakter, max. 20 karakter, mengandung min. 1 huruf besar, 1 huruf kecil, dan 1 angka!');
+        $error = $this->userservice->validatePasswordComplexity($str);
+        if ($error) {
+            $this->form_validation->set_message('valid_password_complexity', $error);
             return false;
         }
         return true;
@@ -119,8 +125,8 @@ class pengguna extends CI_Controller
             'sub_judul'     => 'Ubah Data',
             'active_1_1'    => 'active',
             'active_1_2'    => 'active',
-            'roles'         => $this->pengguna_model->getAllRoles(),
-            'data_pengguna' => $this->pengguna_model->edit($kode),
+            'roles'         => $this->userservice->getUserRoles(),
+            'data_pengguna' => $this->userservice->getUserById($kode),
             'title_h1'      => '<li>Pengguna</li>',
             'title_h2'      => '<li>Ubah Data</li>',
         ]);
@@ -132,7 +138,8 @@ class pengguna extends CI_Controller
             redirect('admin/pengguna/pengguna');
             return;
         }
-        if ($this->pengguna_model->del($kode)) {
+        $res = $this->userservice->deleteUser($kode);
+        if ($res['status']) {
             $this->session->set_flashdata('pesan', '<script>swal("Sukses!","Hapus data berhasil","success")</script>');
             redirect('admin/pengguna/pengguna');
         }
@@ -144,14 +151,24 @@ class pengguna extends CI_Controller
             redirect('admin/pengguna/pengguna');
             return;
         }
-        $pengguna = $this->pengguna_model->edit($kode);
+        if ($this->session->userdata('is_impersonating')) {
+            $this->session->set_flashdata('pesan', '<script>swal("Info!","Silakan kembali ke akun admin utama sebelum menyamar lagi","info")</script>');
+            redirect('admin/pengguna/pengguna');
+            return;
+        }
+        $pengguna = $this->userservice->getUserById($kode);
         if (!$pengguna) {
             show_404();
+        }
+        if ((int) $pengguna->id_role === 1 && (int) $this->session->userdata('id_role') !== 1) {
+            redirect(site_url('denied'));
+            return;
         }
 
         if ($kode == $this->session->userdata('kode_pengguna')) {
             $this->session->set_flashdata('pesan', '<script>swal("Info!","Anda tidak bisa menyamar sebagai diri sendiri","info")</script>');
             redirect('admin/pengguna/pengguna');
+            return;
         }
 
         $this->session->set_userdata('is_impersonating', true);
@@ -172,6 +189,7 @@ class pengguna extends CI_Controller
             'id'            => $pengguna->kode_pengguna,
             'sekarang'      => $this->_tanggal_indo(),
         ));
+        $this->session->sess_regenerate(TRUE);
 
         redirect('home/admin');
     }
@@ -179,13 +197,15 @@ class pengguna extends CI_Controller
     function kembali()
     {
         $original = $this->session->userdata('original_admin');
-        if (!$original) {
+        if (!$original || !is_array($original)) {
             redirect('home/admin');
+            return;
         }
 
         $this->session->unset_userdata('is_impersonating');
         $this->session->unset_userdata('original_admin');
         $this->session->set_userdata($original);
+        $this->session->sess_regenerate(TRUE);
 
         redirect('home/admin');
     }
@@ -202,12 +222,16 @@ class pengguna extends CI_Controller
 
     function ubah_data()
     {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            redirect('admin/pengguna/pengguna');
+            return;
+        }
         $kode_pengguna = $this->input->post('kode_pengguna');
-        $roles = $this->pengguna_model->getAllRoles();
+        $roles = $this->userservice->getUserRoles();
 
         $this->form_validation->set_rules('nama_pengguna', 'nama_pengguna', 'required');
         $this->form_validation->set_rules('nama_login', 'nama_login', 'required');
-        $this->form_validation->set_rules('id_role', 'id_role', 'required');
+        $this->form_validation->set_rules('id_role', 'id_role', 'required|integer');
 
         if ($this->form_validation->run() == false) {
             return $this->load->view('admin/template/V_main', [
@@ -217,16 +241,28 @@ class pengguna extends CI_Controller
                 'active_1_1'    => 'active',
                 'active_1_2'    => 'active',
                 'roles'         => $roles,
-                'data_pengguna' => $this->pengguna_model->edit($kode_pengguna),
+                'data_pengguna' => $this->userservice->getUserById($kode_pengguna),
                 'title_h1'      => '<li>Pengguna</li>',
                 'title_h2'      => '<li>Tambah Data</li>',
             ]);
         }
 
-        $this->pengguna_model->update($kode_pengguna, [
+        $target_role = (int) $this->input->post('id_role');
+        if ($target_role === 1 && (int) $this->session->userdata('id_role') !== 1) {
+            redirect(site_url('denied'));
+            return;
+        }
+
+        $login_error = $this->userservice->checkDuplicateLogin($this->input->post('nama_login'), $kode_pengguna);
+        if ($login_error) {
+            $this->session->set_flashdata('pesan', '<script>swal("Gagal!",' . json_encode($login_error) . ',"error")</script>');
+            return $this->edit($kode_pengguna);
+        }
+
+        $this->userservice->updateUser($kode_pengguna, [
             'nama_pengguna' => $this->input->post('nama_pengguna'),
             'nama_login'    => $this->input->post('nama_login'),
-            'id_role'       => $this->input->post('id_role'),
+            'id_role'       => $target_role,
         ]);
 
         $this->session->set_flashdata('pesan', '<script>swal("Sukses!","Ubah Data berhasil","success")</script>');
@@ -235,6 +271,10 @@ class pengguna extends CI_Controller
 
     function ubah_password()
     {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            redirect('admin/pengguna/pengguna');
+            return;
+        }
         $kode_pengguna = $this->input->post('kode_pengguna');
 
         $this->form_validation->set_rules('sandi_pengguna', 'Sandi Pengguna', 'trim|required|min_length[8]|max_length[20]|callback_valid_password_complexity|matches[ulangi_sandi_pengguna]');
@@ -247,15 +287,13 @@ class pengguna extends CI_Controller
                 'sub_judul'     => 'Tambah Data',
                 'active_2_1'    => 'active',
                 'active_2_2'    => 'active',
-                'data_pengguna' => $this->pengguna_model->edit($kode_pengguna),
+                'data_pengguna' => $this->userservice->getUserById($kode_pengguna),
                 'title_h1'      => '<li>Pengguna</li>',
                 'title_h2'      => '<li>Tambah Data</li>',
             ]);
         }
 
-        $this->pengguna_model->update($kode_pengguna, [
-            'sandi_pengguna' => password_hash($this->input->post('sandi_pengguna'), PASSWORD_BCRYPT),
-        ]);
+        $this->userservice->updatePassword($kode_pengguna, $this->input->post('sandi_pengguna', FALSE));
 
         $this->session->set_flashdata('pesan', '<script>swal("Sukses!","Ubah sandi berhasil","success")</script>');
         redirect('admin/pengguna/pengguna');

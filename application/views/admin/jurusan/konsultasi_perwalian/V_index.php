@@ -71,7 +71,7 @@
                      data : data,
                      type : 'post',
                      beforeSend : function () {
-                         var html = "<img style='width: 100%; height: 100%' src='https://assets.website-files.com/5c7fdbdd4e3feeee8dd96dd2/5ce46f8ffd710a2c22c15e48_cust_ami.gif'/>";
+                         var html = "<div class='text-center'><img src='<?= base_url('assets/siska/img/logo-ubg.gif') ?>' alt='Loading...'></div>";
                          $("#landing").html(html);
                      },
                      success : function (res) {
@@ -94,7 +94,7 @@
                      data : data,
                      type : 'post',
                      beforeSend : function () {
-                         var html = "<img style='width: 100%; height: 100%' src='https://assets.website-files.com/5c7fdbdd4e3feeee8dd96dd2/5ce46f8ffd710a2c22c15e48_cust_ami.gif'/>";
+                         var html = "<div class='text-center'><img src='<?= base_url('assets/siska/img/logo-ubg.gif') ?>' alt='Loading...'></div>";
                          $("#landing").html(html);
                      },
                      success : function (res) {

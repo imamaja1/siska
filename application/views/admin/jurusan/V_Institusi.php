@@ -132,8 +132,8 @@
 <script>
     function editInstitusi(id) {
 
-        var nama = $("#nama-" + id).html();
-        var singkatan = $("#singkatan-" + id).html();
+        var nama = $("#nama-" + id).text();
+        var singkatan = $("#singkatan-" + id).text();
         var logo = $("#logo-" + id).data("logo");
 
         $("#kode-edit").val(id);
@@ -142,7 +142,12 @@
         $("#logo-edit").val("");
 
         if (logo) {
-            $("#logo-edit-preview").html('<img src="<?= base_url('assets/institusi/') ?>' + logo + '" alt="Logo" style="height: 50px; max-width: 120px; object-fit: contain; border: 1px solid #e2e8f0; border-radius: 4px; padding: 4px; background: #fff;">');
+            var $img = $('<img>', {
+                src: '<?= base_url('assets/institusi/') ?>' + encodeURIComponent(String(logo)),
+                alt: 'Logo',
+                style: 'height: 50px; max-width: 120px; object-fit: contain; border: 1px solid #e2e8f0; border-radius: 4px; padding: 4px; background: #fff;'
+            });
+            $("#logo-edit-preview").empty().append($img);
         } else {
             $("#logo-edit-preview").html('<span class="text-muted">Belum ada logo</span>');
         }

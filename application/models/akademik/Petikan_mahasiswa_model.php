@@ -22,27 +22,25 @@ class Petikan_mahasiswa_model extends CI_Model{
             $i=0;
             foreach ($data_kurikulum as $row)
             {
-//                $cek = $this->db->query(" SELECT *, count(krs_detail.kode_krs_detail) as jumlah FROM krs, krs_detail, khs_detail, matakuliah WHERE krs.kode_krs=krs_detail.kode_krs and krs_detail.kode_krs_detail=khs_detail.kode_krs_detail and krs_detail.kode_matakuliah='{$row->kode_matakuliah}' and krs.nim='{$nim}' and krs_detail.kode_matakuliah=matakuliah.kode_matakuliah")->row_object();
+
                 $cek = $this->db->select('*,count(kd.kode_krs_detail) as jumlah')
                     ->from('krs as k')
                     ->join('krs_detail as kd', 'k.kode_krs=kd.kode_krs')
                     ->join('khs_detail as hd', 'kd.kode_krs_detail=hd.kode_krs_detail')
                     ->join('matakuliah as m', 'kd.kode_matakuliah=m.kode_matakuliah')
-//                    ->where('hd.nilai_harian IS NOT NULL')
-//                    ->where('hd.nilai_uts IS NOT NULL')
-//                    ->where('hd.nilai_uas IS NOT NULL')
+
                     ->where('hd.nilai_akhir IS NOT NULL')
                     ->where('kd.kode_matakuliah', $row->kode_matakuliah)
                     ->where('k.nim', $nim)
                     ->get()->row_object();
-//                $data[$n]['data_nilai'][$i]['jumlah_data'] = $cek->jumlah;
+
                 $data[$n]['data_nilai'][$i]['kode_matakuliah'] = $row->kode_matakuliah;
                 $data[$n]['data_nilai'][$i]['nama_matakuliah'] = $row->nama_matakuliah;
                 $sks = $row->sks_teori+$row->sks_praktek+$row->sks_praktikum;
                 if ($cek->jumlah == 1)
                 {
                     $data[$n]['data_nilai'][$i]['sks'] = $sks;
-//                    $nilai_akhir = ($cek->nilai_harian*20/100)+($cek->nilai_uts*30/100)+($cek->nilai_uas*50/100);
+
                     $nilai_akhir = $cek->nilai_akhir * 1;
                     foreach ($data_penilaian as $key) {
                         if (($key['nilai_minimum'] <= $nilai_akhir) && ($nilai_akhir <= $key['nilai_maksimum'])) {
@@ -53,7 +51,7 @@ class Petikan_mahasiswa_model extends CI_Model{
                     }
                 }elseif ($cek->jumlah > 1)
                 {
-//                    $lebih = $this->db->query(" SELECT * FROM krs, krs_detail, khs_detail, matakuliah WHERE krs.kode_krs=krs_detail.kode_krs and krs_detail.kode_krs_detail=khs_detail.kode_krs_detail and krs_detail.kode_matakuliah='{$row->kode_matakuliah}' and krs.nim='{$nim}' and krs_detail.kode_matakuliah=matakuliah.kode_matakuliah")->result();
+
                     $lebih = $this->db->select('*')
                         ->from('krs')
                         ->join('krs_detail as kd','krs.kode_krs=kd.kode_krs')
@@ -72,25 +70,20 @@ class Petikan_mahasiswa_model extends CI_Model{
                             $data_penilaian = $this->sistem_penilaian($nim);
                         }
 
-//                    foreach ($lebih as $item) {
                         $data[$n]['data_nilai'][$i]['sks'] = $sks;
-//                        $nilai_akhir = ($item->nilai_harian*20/100)+($item->nilai_uts*30/100)+($item->nilai_uas*50/100);
+
                         $nilai_akhir = $lebih->nilai_akhir * 1;
-//                        $k=0;
+
                         foreach ($data_penilaian as $key) {
                             if (($key['nilai_minimum'] <= $nilai_akhir) && ($nilai_akhir <= $key['nilai_maksimum'])) {
-//                                $nilai['grade'][$k] = $key['grade'];
-//                                $nilai['sksn'][$k] = $key['bobot_nilai']*$sks;
+
                                 $data[$n]['data_nilai'][$i]['grade'] = $key['grade'];
                                 $data[$n]['data_nilai'][$i]['sksn'] = $key['bobot_nilai']*$sks;
                                 $data[$n]['data_nilai'][$i]['sks'] = $sks;
                             }
-//                            $k++;
+
                         }
-//                        $data[$n]['data_nilai'][$i]['grade'] = min($nilai['grade']);
-//                        $data[$n]['data_nilai'][$i]['sksn'] = max($nilai['sksn']);
-//                        $data[$n]['data_nilai'][$i]['sks'] = $sks;
-//                    }
+
                 }else{
                     $data[$n]['data_nilai'][$i]['kode_matakuliah'] = $row->kode_matakuliah;
                     $data[$n]['data_nilai'][$i]['nama_matakuliah'] = $row->nama_matakuliah;
@@ -116,7 +109,10 @@ class Petikan_mahasiswa_model extends CI_Model{
 
         $data = array();
         foreach ($query as $row) {
-            $data[] = $this->get_kode_krs_detail($row->kode_krs)->kode_matakuliah;
+            $details = $this->get_kode_krs_detail($row->kode_krs);
+            foreach ($details as $d) {
+                $data[] = $d->kode_matakuliah;
+            }
         }
 
         return $data;
@@ -139,9 +135,9 @@ class Petikan_mahasiswa_model extends CI_Model{
 
     public function get_kode_krs_detail($kode_krs)
     {
-//        $query = $this->db->query("SELECT *, krs.semester FROM krs, krs_detail, khs_detail, matakuliah WHERE krs_detail.kode_krs=krs.kode_krs and krs_detail.kode_krs_detail=khs_detail.kode_krs_detail and krs_detail.kode_matakuliah=matakuliah.kode_matakuliah and krs_detail.kode_krs=".$kode_krs."")->result();
+
         $query = $this->db->select('*, k.semester')
-            ->form('krs as k')
+            ->from('krs as k')
             ->join('krs_detail as kd', 'k.kode_krs=kd.kode_krs')
             ->join('khs_detail as hd', 'kd.kode_krs_detail=hd.kode_krs_detail')
             ->join('matakuliah as m', 'kd.kode_matakuliah=m.kode_matakuliah')

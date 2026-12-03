@@ -7,106 +7,6 @@ class KaprodiService extends MY_Service {
         parent::__construct();
     }
 
-    // ===================== GENERIC HELPERS =====================
-
-    public function get_result($select, $from, $joins = [], $where = [], $group_by = null, $order_by = null, $limit = null) {
-        $this->db->select($select)->from($from);
-        foreach ($joins as $j) {
-            $this->db->join($j[0], $j[1], isset($j[2]) ? $j[2] : '');
-        }
-        if (!empty($where)) $this->db->where($where);
-        if ($group_by) $this->db->group_by($group_by);
-        if ($order_by) $this->db->order_by($order_by);
-        if ($limit) $this->db->limit($limit);
-        return $this->db->get()->result();
-    }
-
-    public function get_result_object($select, $from, $joins = [], $where = [], $group_by = null, $order_by = null) {
-        $this->db->select($select)->from($from);
-        foreach ($joins as $j) {
-            $this->db->join($j[0], $j[1], isset($j[2]) ? $j[2] : '');
-        }
-        if (!empty($where)) $this->db->where($where);
-        if ($group_by) $this->db->group_by($group_by);
-        if ($order_by) $this->db->order_by($order_by);
-        return $this->db->get()->result_object();
-    }
-
-    public function get_row_object($select, $from, $joins = [], $where = []) {
-        $this->db->select($select)->from($from);
-        foreach ($joins as $j) {
-            $this->db->join($j[0], $j[1], isset($j[2]) ? $j[2] : '');
-        }
-        if (!empty($where)) $this->db->where($where);
-        return $this->db->get()->row_object();
-    }
-
-    public function get_row_array($select, $from, $joins = [], $where = []) {
-        $this->db->select($select)->from($from);
-        foreach ($joins as $j) {
-            $this->db->join($j[0], $j[1], isset($j[2]) ? $j[2] : '');
-        }
-        if (!empty($where)) $this->db->where($where);
-        return $this->db->get()->row_array();
-    }
-
-    public function get_row($select, $from, $joins = [], $where = []) {
-        $this->db->select($select)->from($from);
-        foreach ($joins as $j) {
-            $this->db->join($j[0], $j[1], isset($j[2]) ? $j[2] : '');
-        }
-        if (!empty($where)) $this->db->where($where);
-        return $this->db->get()->row();
-    }
-
-    public function get_result_array($select, $from, $joins = [], $where = [], $group_by = null, $order_by = null) {
-        $this->db->select($select)->from($from);
-        foreach ($joins as $j) {
-            $this->db->join($j[0], $j[1], isset($j[2]) ? $j[2] : '');
-        }
-        if (!empty($where)) $this->db->where($where);
-        if ($group_by) $this->db->group_by($group_by);
-        if ($order_by) $this->db->order_by($order_by);
-        return $this->db->get()->result_array();
-    }
-
-    public function get_all($table) {
-        return $this->db->get($table)->result_object();
-    }
-
-    public function get_where_row($table, $where) {
-        return $this->db->get_where($table, $where)->row_object();
-    }
-
-    public function get_where_row_array($table, $where) {
-        return $this->db->get_where($table, $where)->row_array();
-    }
-
-    public function update($table, $data, $where) {
-        return $this->db->where($where)->update($table, $data);
-    }
-
-    public function insert($table, $data) {
-        return $this->db->insert($table, $data);
-    }
-
-    public function delete($table, $where) {
-        return $this->db->where($where)->delete($table);
-    }
-
-    public function num_rows($select, $from, $joins = [], $where = []) {
-        $this->db->select($select)->from($from);
-        foreach ($joins as $j) {
-            $this->db->join($j[0], $j[1], isset($j[2]) ? $j[2] : '');
-        }
-        if (!empty($where)) $this->db->where($where);
-        return $this->db->get()->num_rows();
-    }
-
-    public function order_by_get($table, $order_by) {
-        return $this->db->order_by($order_by)->get($table)->result_object();
-    }
-
     // ===================== KAPRODI-SPECIFIC =====================
 
     public function get_kaprodi_prodi_array($kode_dosen) {
@@ -218,7 +118,7 @@ class KaprodiService extends MY_Service {
             ->join('mahasiswa as mah', 'mah.nim=krs.nim')
             ->join('khs_detail as khd', 'kd.kode_krs_detail=khd.kode_krs_detail')
             ->join('dummy_nilai as dumm', 'dumm.kode_khs_detail=khd.kode_khs_detail', 'left')
-            ->where('spd.kode_sistem_penilaian', 1)
+            ->where('spd.kode_sistem_penilaian', self::KODE_SISTEM_PENILAIAN_AKTIF)
             ->where('dummy_na >= spd.nilai_minimum AND dummy_na <= spd.nilai_maksimum')
             ->where('km.kelas_id', $kelas_id)
             ->order_by('dummy_na', 'desc')
@@ -456,7 +356,7 @@ class KaprodiService extends MY_Service {
             ->where('krs.kode_tahun_akademik',$ta)
             ->where('kd.id_matakuliah',$kode_matakuliah)
             ->where('kd.status','K')
-            ->where('spd.kode_sistem_penilaian', 1)
+            ->where('spd.kode_sistem_penilaian', self::KODE_SISTEM_PENILAIAN_AKTIF)
             ->where('nilai_akhir >= spd.nilai_minimum AND nilai_akhir <= spd.nilai_maksimum')
             ->where('sg.kode_nama_kurikulum', 5)
             ->where('nilai_akhir >= sg.nilai_minimum AND nilai_akhir <= sg.nilai_maksimum');
@@ -578,6 +478,7 @@ class KaprodiService extends MY_Service {
             ->from('mahasiswa')
             ->join('program_studi','program_studi.kode_program_studi = mahasiswa.program_studi_kode')
             ->join('mbkm','mahasiswa.nim = mbkm.nim')
+            ->where('mahasiswa.program_studi_kode', $kode_program_studi)
             ->where('mahasiswa.nim ',$nim)
             ->where('mbkm.kode_ta',$ta)
             ->get()->row_object();
@@ -644,14 +545,15 @@ class KaprodiService extends MY_Service {
     }
 
     public function get_dummy_update_kelas_row($kelas_id, $num, $num2) {
+        $num = (int) $num;
         $this->db->select('*');
         $this->db->from('dummy_update_kelas as duk');
         $this->db->where('id_kelas',$kelas_id);
         if ($num2 > 0) {
             $this->db->where('status','2');
         }
-        return $this->db->order_by("CASE WHEN $num > '0' THEN status END", "ASC")
-            ->order_by("CASE WHEN $num = '0' THEN level END", "DESC")
+        return $this->db->order_by("CASE WHEN {$num} > 0 THEN status END", "ASC")
+            ->order_by("CASE WHEN {$num} = 0 THEN level END", "DESC")
             ->get()->row_object();
     }
 
@@ -673,7 +575,7 @@ class KaprodiService extends MY_Service {
             ->join('block', 'block.nim = mah.nim', 'left')
             ->join('khs_detail as khd', 'kd.kode_krs_detail=khd.kode_krs_detail')
             ->join('dummy_update_nilai as dumm', 'dumm.kode_khs_detail=khd.kode_khs_detail', 'left')
-            ->where('spd.kode_sistem_penilaian', 1)
+            ->where('spd.kode_sistem_penilaian', self::KODE_SISTEM_PENILAIAN_AKTIF)
             ->where('na >= spd.nilai_minimum AND na <= spd.nilai_maksimum')
             ->where('km.kelas_id', $kelas_id)
             ->order_by('mah.nim')
@@ -699,7 +601,7 @@ class KaprodiService extends MY_Service {
             ->join('mahasiswa as mah', 'mah.nim=krs.nim')
             ->join('mbkm', 'mbkm.nim = mah.nim AND mbkm.kode_ta = '.$this->db->escape($kode_ta),'left')
             ->join('block', 'block.nim = mah.nim', 'left')
-            ->where('spd.kode_sistem_penilaian', 1)
+            ->where('spd.kode_sistem_penilaian', self::KODE_SISTEM_PENILAIAN_AKTIF)
             ->where('dun.kelas_id',$kelas)
             ->where('level',$level)
             ->where('na >= spd.nilai_minimum AND na <= spd.nilai_maksimum')
@@ -732,23 +634,23 @@ class KaprodiService extends MY_Service {
     }
 
     public function get_nilai_revisi_all($kelas, $level, $kode_ta = null) {
-        $this->db->select('mah.nim,mah.nama_mahasiswa,grade,dun.harian,dun.uts,dun.uas,dun.na,mbkm.id as mbkm_id,block.id as block_id')
+        $mbkm_join = ($kode_ta !== null)
+            ? 'mbkm.nim = mah.nim AND mbkm.kode_ta = ' . $this->db->escape($kode_ta)
+            : 'mbkm.nim = mah.nim';
+        return $this->db->select('mah.nim,mah.nama_mahasiswa,grade,dun.harian,dun.uts,dun.uas,dun.na,mbkm.id as mbkm_id,block.id as block_id')
             ->from('dummy_update_nilai as dun,sistem_penilaian_detail as spd')
             ->join('khs_detail as khd', 'khd.kode_khs_detail=dun.kode_khs_detail')
             ->join('krs_detail as kd', 'kd.kode_krs_detail=khd.kode_krs_detail')
             ->join('krs', 'krs.kode_krs=kd.kode_krs')
             ->join('mahasiswa as mah', 'mah.nim=krs.nim')
-            ->join('mbkm', 'mbkm.nim = mah.nim','left')
+            ->join('mbkm', $mbkm_join, 'left')
             ->join('block', 'block.nim = mah.nim', 'left')
-            ->where('spd.kode_sistem_penilaian', 1)
+            ->where('spd.kode_sistem_penilaian', self::KODE_SISTEM_PENILAIAN_AKTIF)
             ->where('dun.kelas_id',$kelas)
             ->where('level',$level)
             ->where('na >= spd.nilai_minimum AND na <= spd.nilai_maksimum')
-            ->group_by('mah.nim');
-        if ($kode_ta !== null) {
-            $this->db->join('mbkm', 'mbkm.nim = mah.nim AND mbkm.kode_ta = '.$this->db->escape($kode_ta),'left');
-        }
-        return $this->db->get()->result_object();
+            ->group_by('mah.nim')
+            ->get()->result_object();
     }
 
     // ===================== KPAT REVISI =====================
@@ -776,14 +678,15 @@ class KaprodiService extends MY_Service {
     }
 
     public function get_dummy_update_kelas_kpat_row($kelas_id, $num, $num2) {
+        $num = (int) $num;
         $this->db->select('*');
         $this->db->from('dummy_update_kelas_kpat as duk');
         $this->db->where('id_kelas',$kelas_id);
         if ($num2 > 0) {
             $this->db->where('status','2');
         }
-        return $this->db->order_by("CASE WHEN $num > '0' THEN status END", "ASC")
-            ->order_by("CASE WHEN $num = '0' THEN level END", "DESC")
+        return $this->db->order_by("CASE WHEN {$num} > 0 THEN status END", "ASC")
+            ->order_by("CASE WHEN {$num} = 0 THEN level END", "DESC")
             ->get()->row_object();
     }
 
@@ -804,7 +707,7 @@ class KaprodiService extends MY_Service {
             ->join('mahasiswa as mah', 'mah.nim=krs.nim')
             ->join('mbkm', 'mbkm.nim = mah.nim AND mbkm.kode_ta = '.$this->db->escape($kode_ta),'left')
             ->join('block', 'block.nim = mah.nim', 'left')
-            ->where('spd.kode_sistem_penilaian', 1)
+            ->where('spd.kode_sistem_penilaian', self::KODE_SISTEM_PENILAIAN_AKTIF)
             ->where('dun.kelas_id',$kelas)
             ->where('level',$level)
             ->where('na >= spd.nilai_minimum AND na <= spd.nilai_maksimum')
@@ -849,7 +752,7 @@ class KaprodiService extends MY_Service {
             ->join('mahasiswa as mah', 'mah.nim=krs.nim')
             ->join('mbkm', 'mbkm.nim = mah.nim AND mbkm.kode_ta = '.$this->db->escape($kode_ta),'left')
             ->join('block', 'block.nim = mah.nim', 'left')
-            ->where('spd.kode_sistem_penilaian', 1)
+            ->where('spd.kode_sistem_penilaian', self::KODE_SISTEM_PENILAIAN_AKTIF)
             ->where('dun.kelas_id',$kelas)
             ->where('level',$level)
             ->where('na >= spd.nilai_minimum AND na <= spd.nilai_maksimum')
@@ -866,7 +769,7 @@ class KaprodiService extends MY_Service {
             ->join('mahasiswa as mah', 'mah.nim=krs.nim')
             ->join('mbkm', 'mbkm.nim = mah.nim','left')
             ->join('block', 'block.nim = mah.nim', 'left')
-            ->where('spd.kode_sistem_penilaian', 1)
+            ->where('spd.kode_sistem_penilaian', self::KODE_SISTEM_PENILAIAN_AKTIF)
             ->where('dun.kelas_id',$kelas)
             ->where('level',$level)
             ->where('na >= spd.nilai_minimum AND na <= spd.nilai_maksimum')
@@ -905,7 +808,6 @@ class KaprodiService extends MY_Service {
             ->where_in('kelas.kode_program_studi', $kode_prodi)
             ->where('kelas.kode_tahun_akademik', $kode_tahun_akademik)
             ->group_by('kelas.kelas_id')
-            ->order_by('')
             ->get()->result();
     }
 
@@ -956,6 +858,14 @@ class KaprodiService extends MY_Service {
         return $this->db->where($where)->update('kelas', $data);
     }
 
+    public function update_dummy_update_kelas_kpat($where, $data) {
+        return $this->db->where($where)->update('dummy_update_kelas_kpat', $data);
+    }
+
+    public function update_konsultasi_perwalian($kode_konsultasi, $data) {
+        return $this->db->where('kode_konsultasi_perwalian', $kode_konsultasi)->update('konsultasi_perwalian', $data);
+    }
+
     // ===================== IPK =====================
 
     public function get_mahasiswa_ipk($nim) {
@@ -969,6 +879,32 @@ class KaprodiService extends MY_Service {
             ->where_not_in('semester', 'K')
             ->group_by('kode_tahun_akademik')
             ->get()->result();
+    }
+
+    public function canAccessKelas($kode_dosen, $kelas_id, $table = 'kelas') {
+        if (empty($kelas_id) || !in_array($table, array('kelas', 'kelas_kpat'), true)) {
+            return false;
+        }
+        $prodi = $this->get_kaprodi_prodi_array($kode_dosen);
+        $kode_prodi = array_column($prodi, 'kode_program_studi');
+        $kelas = $this->db->select('kode_program_studi')->where('kelas_id', $kelas_id)->limit(1)->get($table)->row();
+        return ($kelas && !empty($kode_prodi) && in_array($kelas->kode_program_studi, $kode_prodi));
+    }
+
+    public function getMahasiswaProdi($nim) {
+        return $this->db->select('program_studi_kode')->where('nim', $nim)->get('mahasiswa')->row();
+    }
+
+    public function getKonsultasiProdi($kode_konsultasi) {
+        return $this->db->select('m.program_studi_kode')
+            ->from('konsultasi_perwalian kp')
+            ->join('mahasiswa m', 'm.nim = kp.nim')
+            ->where('kp.kode_konsultasi_perwalian', $kode_konsultasi)
+            ->get()->row();
+    }
+
+    public function getAllTahunAkademikDesc() {
+        return $this->db->order_by('kode_tahun_akademik DESC')->get('tahun_akademik')->result_object();
     }
 
 }

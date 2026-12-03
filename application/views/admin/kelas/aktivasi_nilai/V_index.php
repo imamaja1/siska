@@ -54,7 +54,8 @@
     }
     function generit() {
         $.ajax({
-            url : "<?= base_url("admin/kuisioner/kelas/generit_aktivasi"); ?>"+"/"+id,
+            url : "<?= base_url("admin/kuisioner/kelas/generate_aktivasi"); ?>"+"/"+id,
+            type : "POST",
             beforeSend : function () {
                 $("#landing").html(loader);
             },

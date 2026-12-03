@@ -47,7 +47,7 @@
                                 <td><?= e($dbi->nama_program_studi) ?></td>
                                 <td align="center">
 
-                                    <button class="btn btn-default btn-xs"><?= e($this->db->query("select count(*) as cnt from bidang_ilmu_detail where id_bidang_ilmu=?", array($dbi->id_bidang_ilmu))->row()->cnt) ?></button>
+                                    <button class="btn btn-default btn-xs"><?= e($dbi->jumlah_dosen ?? 0) ?></button>
                                     <button class="btn btn-primary btn-xs" onclick="show_jumlah_dosen('<?= e($dbi->id_bidang_ilmu) ?>')">Lihat</button>
                                 </td>
                             </tr>

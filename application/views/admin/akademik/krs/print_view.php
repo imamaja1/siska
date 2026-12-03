@@ -102,7 +102,7 @@
         </table>
         <!--Start Header KRS--> 
         <h4 style="text-align: center; margin-top: -1px; font-size: 8pt">KARTU RENCANA STUDI PROGRAM STUDI <?php echo e(strtoupper($jurusan->nama_program_studi)); ?><br />
-            SEMESTER <?php echo $semester; ?> <?php echo e($krs_mahasiswa->tahun_akademik); ?></h4>
+            SEMESTER <?php echo e($semester); ?> <?php echo e($krs_mahasiswa->tahun_akademik); ?></h4>
         <table width="100%" style="font-size: 8pt; border-collapse: collapse;" cellpadding="2">
             <tr>
                 <td width="45%">

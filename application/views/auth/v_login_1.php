@@ -27,8 +27,6 @@
             }</style>
     </head>
 
-    <body>
-
     <body class="hold-transition ">
         <div class="row">
             <div class="col-xs-12 col-md-8 col-lg-4">
@@ -66,7 +64,7 @@
                         </div>
                         <div class="form-group has-feedback <?= (form_error('password')) ? 'has-error' : ''; ?>">
                             <input type="password" pattern=".{6,}" title="Minimum 6 Characters" name="password"
-                                   value="<?= set_value('password') ?>" class="form-control" placeholder="Password" required>
+                                   class="form-control" placeholder="Password" required>
                             <span class="glyphicon glyphicon-lock form-control-feedback"></span>
                             <small class="text-red"><?php echo form_error('password'); ?></small>
                         </div>

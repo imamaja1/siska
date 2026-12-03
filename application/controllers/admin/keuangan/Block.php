@@ -1,18 +1,10 @@
 <?php
 
-class Block extends CI_Controller
+class Block extends Admin_Controller
 {
     public function __construct()
     {
         parent::__construct();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        }
-        $class = $this->router->fetch_class();
-        $id_user = $this->session->userdata('id');
-        if (!rbac_cek($class, $id_user)) {
-            redirect(site_url('denied'));
-        }
         $this->load->service('KeuanganService');
     }
 
@@ -39,7 +31,17 @@ class Block extends CI_Controller
     }
 
     public function store(){
-        $this->keuanganservice->insertBlock($this->input->post());
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            return;
+        }
+        $data = array(
+            'nim' => trim((string) $this->input->post('nim')),
+            'kode_tahun_akademik' => (int) $this->input->post('kode_tahun_akademik'),
+        );
+        if ($data['nim'] !== '' && $data['kode_tahun_akademik'] > 0) {
+            $this->keuanganservice->insertBlock($data);
+        }
     }
 
     public function delete($id){

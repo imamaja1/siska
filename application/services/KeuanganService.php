@@ -227,7 +227,7 @@ class KeuanganService extends MY_Service {
     }
 
     public function getRekapSksData($kode_tahun_akademik, $kkp_skripsi) {
-        return $this->db->select('kode_status_perkuliahan,pembayaran_spp, pembayaran_sks, pembayaran_lab, krs.semester,mah.nim, nama_mahasiswa, jenis_kelamin, (sum(sks_teori) + sum(sks_praktek)) as teori, sum(sks_praktikum) as praktikum')
+        $rows = $this->db->select('kode_status_perkuliahan,pembayaran_spp, pembayaran_sks, pembayaran_lab, krs.semester,mah.nim, nama_mahasiswa, jenis_kelamin, (sum(sks_teori) + sum(sks_praktek)) as teori, sum(sks_praktikum) as praktikum')
                 ->from('krs')
                 ->join('krs_detail as kd','kd.kode_krs=krs.kode_krs')
                 ->join('mahasiswa as mah','krs.nim=mah.nim')
@@ -239,10 +239,12 @@ class KeuanganService extends MY_Service {
                 ->where_not_in('mak.kode_matakuliah', $kkp_skripsi)
                 ->group_by('mah.nim')
                 ->get()->result();
+        warm_kode_prodi(array_map(function ($r) { return $r->nim; }, $rows));
+        return $rows;
     }
 
     public function getRekapSksSkripsiData($kode_tahun_akademik, $kkp_skripsi) {
-        return $this->db->select('pengumpulan_krs,kode_status_perkuliahan,pembayaran_spp, pembayaran_sks, pembayaran_lab, krs.semester,mah.nim, nama_mahasiswa, jenis_kelamin, (sum(sks_teori) + sum(sks_praktek)) as teori, sum(sks_praktikum) as praktikum')
+        $rows = $this->db->select('pengumpulan_krs,kode_status_perkuliahan,pembayaran_spp, pembayaran_sks, pembayaran_lab, krs.semester,mah.nim, nama_mahasiswa, jenis_kelamin, (sum(sks_teori) + sum(sks_praktek)) as teori, sum(sks_praktikum) as praktikum')
                 ->from('krs')
                 ->join('krs_detail as kd','kd.kode_krs=krs.kode_krs')
                 ->join('mahasiswa as mah','krs.nim=mah.nim')
@@ -254,6 +256,8 @@ class KeuanganService extends MY_Service {
                 ->where_in('mak.kode_matakuliah', $kkp_skripsi)
                 ->group_by('mah.nim')
                 ->get()->result();
+        warm_kode_prodi(array_map(function ($r) { return $r->nim; }, $rows));
+        return $rows;
     }
 
     public function updatePembayaranStatus($kode_status_perkuliahan, $data) {

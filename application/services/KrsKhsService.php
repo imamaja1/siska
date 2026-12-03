@@ -16,6 +16,7 @@ class KrsKhsService extends MY_Service {
             'jurusan/kurikulum/m_matakuliah',
             'jurusan/program_studi/jenjang_model'
         ));
+        $this->load->service('AkademikCalculatorService');
     }
 
     public function status_krs($ta, $prodi, $angkatan, $status) {
@@ -61,113 +62,7 @@ class KrsKhsService extends MY_Service {
     }
 
     public function maksimum_sks($nim, $semester, $kode_program_studi, $status_pendaftaran = '') {
-        $data_penilaian = data_penilaian($nim, $semester - 1);
-        if ($semester !== 1) {
-            if ($semester >= 2 && $status_pendaftaran !== 'B') {
-                $tahun_akademik = $this->m_tahun_akademik->get_kode_tahun_akademik_by_semester($semester, $nim) - 1;
-                $kode_kr = $this->Krs_model->get_kode_krs($nim, $tahun_akademik);
-                
-                if ($kode_kr == 0) {
-                    $kode_krs = $this->Krs_model->get_krs_konversi($nim);
-                } else {
-                    $kode_krs = $this->Krs_model->get_kode_krs($nim, $tahun_akademik);
-                }
-
-                $data_krs = $this->Khs_model->khs($kode_krs);
-                $sksn = 0;
-                $sks = 0;
-                foreach ($data_krs as $row) {
-                    $nilai_akhir = $row->nilai_akhir * 1;
-                    $bobot = 0;
-                    foreach ($data_penilaian as $key) {
-                        if (($key['nilai_minimum'] <= $nilai_akhir) && ($nilai_akhir <= $key['nilai_maksimum'])) {
-                            $bobot = $key['bobot_nilai'];
-                        }
-                    }
-                    $sksn += ($bobot * $row->sks);
-                    $sks += $row->sks;
-                }
-                
-                if ($sks == 0) $sks = 1;
-                $ipk_semester_lalu = $sksn / $sks;
-
-            } else {
-                $tahun_akademik = $this->m_tahun_akademik->get_kode_tahun_akademik_by_semester($semester, $nim) - 1;
-                for ($x = 0; $x <= 3; $x++) {
-                    $kode_krs = $this->Krs_model->get_kode_krs($nim, $tahun_akademik);
-                    if ($kode_krs > 0) {
-                        break;
-                    } else {
-                        $tahun_akademik = $tahun_akademik - 1;
-                    }
-                }
-
-                $data_krs = $this->Khs_model->khs($kode_krs);
-                $sksn = 0;
-                $sks = 0;
-                foreach ($data_krs as $row) {
-                    $nilai_akhir = $row->nilai_akhir * 1;
-                    $bobot = 0;
-                    foreach ($data_penilaian as $key) {
-                        if (($key['nilai_minimum'] <= $nilai_akhir) && ($nilai_akhir <= $key['nilai_maksimum'])) {
-                            $bobot = $key['bobot_nilai'];
-                        }
-                    }
-                    $sksn += ($bobot * $row->sks);
-                    $sks += $row->sks;
-                }
-                if ($sks == 0) $sks = 1;
-                $ipk_semester_lalu = $sksn / $sks;
-            }
-        } elseif ($semester == 1 && $status_pendaftaran !== 'B') {
-            $tahun_akademik = $this->m_tahun_akademik->get_aktif();
-            $kode_krs = $this->Krs_model->get_kode_krs_konversi($nim, $tahun_akademik);
-            $data_krs = $this->Khs_model->khs($kode_krs);
-            $sksn = 0;
-            $sks = 0;
-            foreach ($data_krs as $row) {
-                $nilai_akhir = $row->nilai_akhir * 1;
-                $bobot = 0;
-                foreach ($data_penilaian as $key) {
-                    if (($key['nilai_minimum'] <= $nilai_akhir) && ($nilai_akhir <= $key['nilai_maksimum'])) {
-                        $bobot = $key['bobot_nilai'];
-                    }
-                }
-                $sksn += ($bobot * $row->sks);
-                $sks += $row->sks;
-            }
-            if ($sks == 0) $sks = 1;
-            $ipk_semester_lalu = $sksn / $sks;
-        } else {
-            $ipk_semester_lalu = 0;
-        }
-
-        if ($ipk_semester_lalu >= 3.5) {
-            $jumlah_maksimum_sks = 24;
-        } elseif ($ipk_semester_lalu >= 3.25) {
-            $jumlah_maksimum_sks = 23;
-        } elseif ($ipk_semester_lalu >= 3) {
-            $jumlah_maksimum_sks = 22;
-        } elseif ($ipk_semester_lalu >= 2.75) {
-            $jumlah_maksimum_sks = 21;
-        } elseif ($ipk_semester_lalu >= 2.5) {
-            $jumlah_maksimum_sks = 20;
-        } elseif ($ipk_semester_lalu >= 2.25) {
-            $jumlah_maksimum_sks = 19;
-        } elseif ($ipk_semester_lalu >= 2) {
-            $jumlah_maksimum_sks = 18;
-        } elseif ($ipk_semester_lalu >= 1.75) {
-            $jumlah_maksimum_sks = 16;
-        } elseif ($ipk_semester_lalu >= 1.5) {
-            $jumlah_maksimum_sks = 14;
-        } else {
-            $jumlah_maksimum_sks = 12;
-        }
-
-        return array(
-            'ip_semester_lalu' => $ipk_semester_lalu,
-            'beban_sks' => $jumlah_maksimum_sks
-        );
+        return $this->akademikcalculatorservice->hitungMaksimumSks($nim, $semester, $kode_program_studi, $status_pendaftaran);
     }
 
     public function getDosenSignature($nik) {
@@ -179,7 +74,10 @@ class KrsKhsService extends MY_Service {
             ->from('krs')
             ->join('mahasiswa as mah', 'krs.nim=mah.nim')
             ->join('krs_detail as kd', 'kd.kode_krs=krs.kode_krs')
-            ->where('(krs.nim like "%'.$keyword.'%" or mah.nama_mahasiswa like "%'.$keyword.'%")')
+            ->group_start()
+                ->like('krs.nim', (string) $keyword)
+                ->or_like('mah.nama_mahasiswa', (string) $keyword)
+            ->group_end()
             ->where_not_in('krs.semester','K')
             ->order_by('krs.semester','DESC')
             ->where_not_in('kd.status','K')
@@ -199,7 +97,9 @@ class KrsKhsService extends MY_Service {
 
         $khs = array();
         $khs['nim'] = $nim;
-        $khs['nama_mahasiswa'] = $this->db->get_where('mahasiswa', array('nim' => $nim))->row_object()->nama_mahasiswa;
+        $mhs_row = $this->db->get_where('mahasiswa', array('nim' => $nim))->row_object();
+        $khs['nama_mahasiswa'] = $mhs_row ? $mhs_row->nama_mahasiswa : '';
+        $status_pendaftaran = $mhs_row ? ($mhs_row->status_pendaftaran ?? 'B') : 'B';
         $khs['tahun_akademik'] = $this->m_tahun_akademik->get_byid($get_semester->kode_tahun_akademik);
         $khs['semester'] = $semester;
         $khs['kurikulum'] = nama_kurikulum_nama($nim);
@@ -214,15 +114,9 @@ class KrsKhsService extends MY_Service {
             $khs['data_nilai'][$i]['sks'] = $row->sks;
             $khs['data_nilai'][$i]['tb'] = $row->tidak_berhak;
 
-            $nilai_akhir = $row->nilai_akhir * 1;
-            $grade = '';
-            $sksn = 0;
-            foreach ($data_penilaian as $key) {
-                if (($key['nilai_minimum'] <= $nilai_akhir) && ($nilai_akhir <= $key['nilai_maksimum'])) {
-                    $grade = $key['grade'];
-                    $sksn = $key['bobot_nilai'] * $row->sks;
-                }
-            }
+            $calc = $this->akademikcalculatorservice->hitungSksn($row->nilai_akhir, $row->sks, $data_penilaian, '', true);
+            $grade = $calc['grade'];
+            $sksn = $calc['sksn'];
             $khs['data_nilai'][$i]['grade'] = $grade;
             $khs['data_nilai'][$i]['sksn'] = $sksn;
             
@@ -234,7 +128,7 @@ class KrsKhsService extends MY_Service {
         $khs['sks_total'] = $sks_total;
         if($program_studi) {
             $khs['kaprodi'] = $this->Ketua_jurusan_model->get_kaprodi($program_studi->kode_program_studi);
-            $max_sks_data = $this->maksimum_sks($nim, $get_semester->kode_tahun_akademik, $program_studi->kode_program_studi);
+            $max_sks_data = $this->maksimum_sks($nim, (int) $get_semester->semester, $program_studi->kode_program_studi, $status_pendaftaran);
             $khs['maksimum_sks'] = $max_sks_data['beban_sks'];
         }
         $khs['prodi'] = $program_studi;

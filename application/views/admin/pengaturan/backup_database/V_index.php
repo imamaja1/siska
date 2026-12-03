@@ -8,9 +8,12 @@
             </div>
             <div class="box-body">
                 <p>Unduh backup penuh seluruh database SIAKAD (struktur + data) dalam format <code>.sql</code>.</p>
-                <a href="<?= site_url('admin/pengaturan/backup_database/export'); ?>" class="btn btn-primary flat">
-                    <i class="fa fa-download"></i> Download Backup Database
-                </a>
+                <form action="<?= site_url('admin/pengaturan/backup_database/export'); ?>" method="POST" style="display:inline-block;">
+                    <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
+                    <button type="submit" class="btn btn-primary flat">
+                        <i class="fa fa-download"></i> Download Backup Database
+                    </button>
+                </form>
             </div>
         </div>
     </div>

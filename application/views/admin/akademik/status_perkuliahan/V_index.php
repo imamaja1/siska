@@ -23,12 +23,12 @@
 </div>
 
 <script>
-    var loading =  "<div class='text-center'><img src='https://assets.website-files.com/5c7fdbdd4e3feeee8dd96dd2/5ce46f8ffd710a2c22c15e48_cust_ami.gif'/></div>";
+    var loading = "<div class='text-center'><img src='<?= base_url('assets/siska/img/logo-ubg.gif') ?>' alt='Loading...'></div>";
     var kode_program_studi;
     $(function () {
         $(".datepicker").datepicker({
             format: "yyyy-mm-dd",
-            autoclose: 'ture',
+            autoclose: true,
         });
 
         $("#kode-prodi").change(function () {

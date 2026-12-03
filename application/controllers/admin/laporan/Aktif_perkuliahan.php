@@ -1,6 +1,6 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
-class Aktif_perkuliahan extends CI_Controller{
+class Aktif_perkuliahan extends Admin_Controller{
     var $limit = 50;
     public function __construct()
     {
@@ -12,16 +12,6 @@ class Aktif_perkuliahan extends CI_Controller{
             'jurusan/program_studi/Jenjang_model',
             'laporan/laporan_model',
         ));
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        }else{
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
     public function index()
@@ -42,16 +32,12 @@ class Aktif_perkuliahan extends CI_Controller{
         $tahun_angkatan = $this->input->post('angkatan');
         $kode_program_studi = $this->input->post('prodi');
 
-//        $kode = $this->Nama_jurusan_model->get_kode($kode_program_studi);
-//        $kode_jurusan = $this->Kode_jurusan_model->get_kode($kode->id_jurusan)->kode_jurusan;
-//        $kode_jenjang = $this->Jenjang_model->get_kode($kode->id_jenjang)->kode_jenjang;
 //        Data sesson
         $data_session = array(
             'sess_kode_tahun_akademik' => $kode_tahun_akademik,
             'sess_tahun_angkatan' => $tahun_angkatan,
             'sess_kode_program_studi' => $kode_program_studi,
-//            'sess_kode_jurusan' => $kode_jurusan,
-//            'sess_kode_jenjang' => $kode_jenjang
+
         );
 
         $this->session->set_userdata($data_session);
@@ -64,13 +50,9 @@ class Aktif_perkuliahan extends CI_Controller{
         $kode_tahun_akademik = $this->session->userdata('sess_kode_tahun_akademik');
         $tahun_angkatan = $this->session->userdata('sess_tahun_angkatan');
         $kode_program_studi = $this->session->userdata('sess_kode_program_studi');
-//        $kode_jenjang = $this->session->userdata('sess_kode_jenjang');
-//        $kode_jurusan = $this->session->userdata('sess_kode_jurusan');
-//        $prodi = $this->Nama_jurusan_model->get_nama_jurusan_by_kode($kode_jurusan, $kode_jenjang);
+
         $prodi = $this->Nama_jurusan_model->get_all_byid($kode_program_studi);
 
-
-//        echo 'Jumlah = '.count($data);
         $data['judul'] = 'Laporan';
         $data['sub_judul'] = 'Data mahasiswa aktif perkuliahan';
         $data['content'] = 'admin/laporan/aktif_perkuliahan/V_aktif_perkuliahan';
@@ -84,9 +66,7 @@ class Aktif_perkuliahan extends CI_Controller{
         $kode_tahun_akademik = $this->session->userdata('sess_kode_tahun_akademik');
         $tahun_angkatan = $this->session->userdata('sess_tahun_angkatan');
         $kode_program_studi = $this->session->userdata('sess_kode_program_studi');
-//        $kode_jenjang = $this->session->userdata('sess_kode_jenjang');
-//        $kode_jurusan = $this->session->userdata('sess_kode_jurusan');
-//        $prodi = $this->Nama_jurusan_model->get_nama_jurusan_by_kode($kode_jurusan, $kode_jenjang);
+
         $prodi = $this->Nama_jurusan_model->get_all_byid($kode_program_studi);
 
         $data = $this->laporan_model->aktif_perkuliahan($kode_tahun_akademik, $tahun_angkatan, $kode_program_studi);
@@ -113,7 +93,6 @@ class Aktif_perkuliahan extends CI_Controller{
         $data['file_name'] = $prodi ? $prodi->singkatan_program_studi.'-'.$prodi->nama_program_studi : '';
 
         $this->load->view('admin/laporan/aktif_perkuliahan/V_spreadsheet_view', $data);
-
 
     }
 }

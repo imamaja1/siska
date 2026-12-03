@@ -1,22 +1,12 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Api_tokens extends CI_Controller {
+class Api_tokens extends Admin_Controller {
 
     public function __construct()
     {
         parent::__construct();
         $this->load->service('ApiService');
 
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        } else {
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
     public function index()
@@ -52,13 +42,18 @@ class Api_tokens extends CI_Controller {
 
     public function simpan()
     {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            redirect(site_url('admin/pengaturan/api_tokens'));
+            return;
+        }
         $this->form_validation->set_rules('nama_aplikasi', 'Nama Aplikasi', 'required|trim');
-        $this->form_validation->set_rules('api_url', 'URL Endpoint', 'required|trim|valid_url');
+        $this->form_validation->set_rules('api_url', 'URL Endpoint', 'required|trim|valid_url|callback_valid_external_url');
         $this->form_validation->set_rules('bearer_token', 'Bearer Token', 'required|trim');
 
         if ($this->form_validation->run() == FALSE) {
             $this->session->set_flashdata('pesan', '<div class="alert animated fadeInUp alert-danger"><h6>' . validation_errors() . '</h6></div>');
             redirect(site_url('admin/pengaturan/api_tokens/tambah'));
+            return;
         }
 
         $data = [
@@ -83,6 +78,7 @@ class Api_tokens extends CI_Controller {
         if (!$token) {
             $this->session->set_flashdata('pesan', '<div class="alert animated fadeInUp alert-danger"><h6>Token tidak ditemukan.</h6></div>');
             redirect(site_url('admin/pengaturan/api_tokens'));
+            return;
         }
 
         $data = [
@@ -97,15 +93,29 @@ class Api_tokens extends CI_Controller {
         $this->load->view('admin/template/V_main', $data);
     }
 
+    public function valid_external_url($url)
+    {
+        if (!$this->apiservice->isSafeExternalUrl($url)) {
+            $this->form_validation->set_message('valid_external_url', 'URL Endpoint tidak valid atau mengarah ke jaringan lokal/internal.');
+            return false;
+        }
+        return true;
+    }
+
     public function update()
     {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            redirect(site_url('admin/pengaturan/api_tokens'));
+            return;
+        }
         $id = $this->input->post('id');
         $this->form_validation->set_rules('nama_aplikasi', 'Nama Aplikasi', 'required|trim');
-        $this->form_validation->set_rules('api_url', 'URL Endpoint', 'required|trim|valid_url');
+        $this->form_validation->set_rules('api_url', 'URL Endpoint', 'required|trim|valid_url|callback_valid_external_url');
 
         if ($this->form_validation->run() == FALSE) {
             $this->session->set_flashdata('pesan', '<div class="alert animated fadeInUp alert-danger"><h6>' . validation_errors() . '</h6></div>');
             redirect(site_url('admin/pengaturan/api_tokens/edit/' . $id));
+            return;
         }
 
         $data = [
@@ -232,6 +242,11 @@ class Api_tokens extends CI_Controller {
 
     public function tambah_prodi($id, $kode)
     {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            echo json_encode(['status' => false, 'message' => 'Metode tidak valid.']);
+            return;
+        }
         $result = $this->apiservice->tambahProdiFromPMB($id, $kode);
         echo json_encode($result);
     }

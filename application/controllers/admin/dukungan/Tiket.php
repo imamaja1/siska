@@ -1,14 +1,13 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Tiket extends CI_Controller
+class Tiket extends Admin_Controller
 {
+    protected $skip_rbac = true;
+
     public function __construct()
     {
         parent::__construct();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        }
 
         // Hanya Super Admin (role 1) yang berhak mengelola Meja Kerja Tiket & Kategori
         if ((int) $this->session->userdata('id_role') !== 1) {
@@ -87,7 +86,7 @@ class Tiket extends CI_Controller
         $user_nama = $this->session->userdata('nama_pengguna') ?: 'Super Admin';
 
         if (!empty($alasan_penolakan) && $status_baru === 'DECLINED') {
-            $this->db->where('id', $tiket_id)->update('tiket', ['alasan_penolakan' => $alasan_penolakan]);
+            $this->tiket_m->simpan_alasan_penolakan($tiket_id, $alasan_penolakan);
             $keterangan = $alasan_penolakan;
         }
 
@@ -215,6 +214,10 @@ class Tiket extends CI_Controller
 
     public function toggle_kategori($id = null)
     {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            redirect('admin/dukungan/tiket/kategori');
+            return;
+        }
         if ($id) {
             $this->tiket_m->toggle_kategori($id);
             $this->session->set_flashdata('info', '<div class="alert alert-info alert-dismissible"><button type="button" class="close" data-dismiss="alert">&times;</button><i class="icon fa fa-info"></i> Status keaktifan kategori diperbarui.</div>');

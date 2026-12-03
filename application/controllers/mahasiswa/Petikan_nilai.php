@@ -1,7 +1,7 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Petikan_nilai extends CI_Controller
+class Petikan_nilai extends Mahasiswa_Controller
 {
     private const PETIKAN_FONT_SIZES = array(8, 7.5, 7, 6.5, 6, 5.5);
 
@@ -31,10 +31,6 @@ class Petikan_nilai extends CI_Controller
         ));
         $this->load->service('MahasiswaService');
 
-        if ($this->session->userdata('status') !== 'login_mahasiswa') {
-            redirect('mahasiswa/Login_mahasiswa');
-        }
-
         $this->cek_kuisioner();
     $this->block();
     }
@@ -57,7 +53,7 @@ class Petikan_nilai extends CI_Controller
 
             redirect('home/Access_denied');
         }
-  		
+
     }
 
     public function index()
@@ -67,7 +63,7 @@ class Petikan_nilai extends CI_Controller
         if (empty($kode_nama_kurikulum)) {
             $kode_nama_kurikulum = kode_nama_kurikulum($nim);
         }
-        $data['conten'] = "mahasiswa/V_Petikan_nilai";
+        $data['content'] = "mahasiswa/V_Petikan_nilai";
         $data['judul'] = "Petikan Nilai";
         $data['data'] = $this->Petikan_nilai_model->petikan_nilai($nim, $kode_nama_kurikulum) ?: [];
         $data['mahasiswa'] = $this->mahasiswa_model->get($nim);
@@ -76,8 +72,7 @@ class Petikan_nilai extends CI_Controller
         $data['hide_page_header'] = true;
 
         $this->load->view('mahasiswa/template/V_main', $data);
-        //echo '<pre>';
-        //print_r($data['data']);
+
     }
 
     public function petikan_nilai()
@@ -87,7 +82,7 @@ class Petikan_nilai extends CI_Controller
         if (empty($kode_nama_kurikulum)) {
             $kode_nama_kurikulum = kode_nama_kurikulum($nim);
         }
-        $data['conten'] = "mahasiswa/V_Petikan_nilai";
+        $data['content'] = "mahasiswa/V_Petikan_nilai";
         $data['judul'] = "Petikan Nilai";
         $data['data'] = $this->Petikan_mahasiswa_model->petikan_nilai($nim, $kode_nama_kurikulum) ?: [];
 
@@ -110,7 +105,7 @@ class Petikan_nilai extends CI_Controller
         $axis = $this->kuisioner_model->layanan_axis($nim);
         if ($status_kuisioner == 'A' && !$this->mahasiswaservice->isMahasiswaBaru($nim)) {
             if (count($cek_pengisian) > 0 || !$axis){
-//            if (count($cek_pengisian) > 0) {
+
                 $this->session->set_flashdata('info',
                         '<div class="callout callout-info">
                     <h4><i class="fa fa-info-circle"></i> Information!</h4>
@@ -169,13 +164,7 @@ class Petikan_nilai extends CI_Controller
         $prodi = get_kode_prodi($nim);
 
         // Ambil data dekan dari tabel fakultas -> join ke tabel dosen berdasarkan fakultas.dekan
-        $dekan = null;
-        if ($prodi && !empty($prodi->dekan)) {
-            $dekan = $this->db->select('kode_dosen, nama_dosen, nik, signature')
-                ->from('dosen')
-                ->where('kode_dosen', $prodi->dekan)
-                ->get()->row_object();
-        }
+        $dekan = ($prodi && !empty($prodi->dekan)) ? $this->mahasiswaservice->getDosenByKodeDosen($prodi->dekan) : null;
 
         $nama_dekan = $dekan ? $dekan->nama_dosen : '';
         $nik_dekan  = $dekan ? $dekan->nik : '';
@@ -242,7 +231,7 @@ class Petikan_nilai extends CI_Controller
         $content_view = 'admin/akademik/petikan_nilai/cetak_petikan_nilai';
         $header_view  = 'admin/akademik/petikan_nilai/header_petikan_nilai';
         $header = $this->load->view($header_view, $data, true);
-        // echo json_encode($data);die();
+
         foreach (self::PETIKAN_FONT_SIZES as $font_size) {
             $data['font_size'] = $font_size;
 

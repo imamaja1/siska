@@ -143,7 +143,7 @@
         $("#search-box").keyup(function () {
             $.ajax({
                 type: "POST",
-                url: "<?= site_url('admin/jurusan/perwalian/autocomplate') ?>",
+                url: "<?= site_url('admin/jurusan/perwalian/autocomplete') ?>",
                 data: 'keyword=' + $(this).val(),
                 beforeSend: function () {
                     $("#search-box").css("background", "#FFF");
@@ -159,7 +159,7 @@
         $("#search-box-dosen").keyup(function () {
             $.ajax({
                 type: "POST",
-                url: "<?= site_url('admin/jurusan/perwalian/autocomplatedosen') ?>",
+                url: "<?= site_url('admin/jurusan/perwalian/autocomplete_dosen') ?>",
                 data: 'keyword=' + $(this).val(),
                 beforeSend: function () {
                     $("#search-box-dosen").css("background", "#FFF");
@@ -178,7 +178,7 @@
             var data = $(this).serialize();
             $.ajax({
                 url : url, data : data, type : 'POST',
-                beforeSend : function () { $("#landing").html("<div class='text-center'><img src='https://assets.website-files.com/5c7fdbdd4e3feeee8dd96dd2/5ce46f8ffd710a2c22c15e48_cust_ami.gif'/></div>"); },
+                beforeSend : function () { $("#landing").html("<div class='text-center'><img src='<?= base_url('assets/siska/img/logo-ubg.gif') ?>' alt='Loading...'></div>"); },
                 success : function (res) { $("#landing").html(res); },
                 error : function () { console.log('gagaal load') }
             })
@@ -190,7 +190,7 @@
             var data = $(this).serialize();
             $.ajax({
                 url : url, data : data, type : 'POST',
-                beforeSend : function () { $("#landing").html("<div class='text-center'><img src='https://assets.website-files.com/5c7fdbdd4e3feeee8dd96dd2/5ce46f8ffd710a2c22c15e48_cust_ami.gif'/></div>"); },
+                beforeSend : function () { $("#landing").html("<div class='text-center'><img src='<?= base_url('assets/siska/img/logo-ubg.gif') ?>' alt='Loading...'></div>"); },
                 success : function (res) { $("#landing").html(res); },
                 error : function () { console.log('gagaal load') }
             })
@@ -200,7 +200,7 @@
         var url = "<?= site_url('admin/jurusan/perwalian/edit_dosen_wali_perdosen') ?>/"+super_kode_dosen;
         $.ajax({
             url : url,
-            beforeSend : function () { $("#landing").html("<div class='text-center'><img src='https://assets.website-files.com/5c7fdbdd4e3feeee8dd96dd2/5ce46f8ffd710a2c22c15e48_cust_ami.gif'/></div>"); },
+            beforeSend : function () { $("#landing").html("<div class='text-center'><img src='<?= base_url('assets/siska/img/logo-ubg.gif') ?>' alt='Loading...'></div>"); },
             success : function (res) { $("#landing").html(res); }
         })
     }

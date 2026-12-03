@@ -76,7 +76,8 @@
                                     title="Edit Kategori & Form">
                                 <i class="fa fa-edit"></i> Edit
                             </button>
-                            <a href="<?= site_url('admin/dukungan/tiket/toggle_kategori/' . $kat->id) ?>" 
+                            <a href="#" 
+                               onclick="siskaPostAction('<?= site_url('admin/dukungan/tiket/toggle_kategori/' . $kat->id) ?>'); return false;"
                                class="btn btn-<?= $kat->is_active ? 'default' : 'success' ?> btn-xs flat" 
                                title="<?= $kat->is_active ? 'Nonaktifkan' : 'Aktifkan' ?>">
                                 <i class="fa fa-power-off"></i> <?= $kat->is_active ? 'Off' : 'On' ?>
@@ -173,11 +174,16 @@
 </div>
 
 <script>
+function escHtml(str) {
+    return String(str == null ? '' : str).replace(/[&<>"']/g, function(m) {
+        return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];
+    });
+}
 function renderFieldRow(f) {
     f = f || { name: '', label: '', type: 'text', required: true, placeholder: '' };
     var html = '<tr>' +
-        '<td><input type="text" name="field_name[]" class="form-control input-sm" placeholder="url_menu / langkah_error" value="' + (f.name || '') + '" required></td>' +
-        '<td><input type="text" name="field_label[]" class="form-control input-sm" placeholder="URL Menu / Langkah Error" value="' + (f.label || '') + '" required></td>' +
+        '<td><input type="text" name="field_name[]" class="form-control input-sm" placeholder="url_menu / langkah_error" value="' + escHtml(f.name || '') + '" required></td>' +
+        '<td><input type="text" name="field_label[]" class="form-control input-sm" placeholder="URL Menu / Langkah Error" value="' + escHtml(f.label || '') + '" required></td>' +
         '<td>' +
             '<select name="field_type[]" class="form-control input-sm">' +
                 '<option value="text" ' + (f.type === 'text' ? 'selected' : '') + '>Teks Singkat (Text)</option>' +

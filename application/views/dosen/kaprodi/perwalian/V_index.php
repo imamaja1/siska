@@ -74,7 +74,7 @@
      $(document).ready(function () {
          $("#form-filter").submit(function (e) {
              e.preventDefault();
-             if (!$(this).validate())
+             if (!$(this).valid())
              {
                  swal("Required",'Form tidak boleh kosong','error');
              }else{
@@ -85,7 +85,7 @@
                      data : data,
                      type : 'post',
                      beforeSend : function () {
-                         var html = "<img style='width: 100%; height: 100%' src='https://assets.website-files.com/5c7fdbdd4e3feeee8dd96dd2/5ce46f8ffd710a2c22c15e48_cust_ami.gif'/>";
+                         var html = "<div class='text-center'><img src='<?= base_url('assets/siska/img/logo-ubg.gif') ?>' alt='Loading...'></div>";
                          $("#landing").html(html);
                      },
                      success : function (res) {
@@ -99,7 +99,7 @@
 
          $("#form-cari").submit(function (e) {
              e.preventDefault();
-             if (!$(this).validate())
+             if (!$(this).valid())
              {
                  swal("Required",'Form tidak boleh kosong','error');
              }else{
@@ -110,7 +110,7 @@
                      data : data,
                      type : 'post',
                      beforeSend : function () {
-                         var html = "<img style='width: 100%; height: 100%' src='https://assets.website-files.com/5c7fdbdd4e3feeee8dd96dd2/5ce46f8ffd710a2c22c15e48_cust_ami.gif'/>";
+                         var html = "<div class='text-center'><img src='<?= base_url('assets/siska/img/logo-ubg.gif') ?>' alt='Loading...'></div>";
                          $("#landing").html(html);
                      },
                      success : function (res) {
@@ -129,8 +129,8 @@
          $("#search-box-dosen").keyup(function () {
              $.ajax({
                  type: "POST",
-                 url: "<?= site_url('dosen/kaprodi/Konsultasi_perwalian/autocomplatedosen') ?>",
-                 data: 'keyword=' + $(this).val(),
+                 url: "<?= site_url('dosen/kaprodi/Konsultasi_perwalian/autocomplete_dosen') ?>",
+                 data: { keyword: $(this).val() },
                  beforeSend: function () {
                      $("#search-box-dosen").css("background", "#FFF");
                  },
@@ -145,11 +145,11 @@
      
      var super_kode_dosen;
      function perdosen(){
-         var url = "<?= site_url('dosen/kaprodi/Konsultasi_perwalian/filter_perdosen') ?>/"+super_kode_dosen;
+         var url = "<?= site_url('dosen/kaprodi/Konsultasi_perwalian/filter_perdosen') ?>/"+encodeURIComponent(super_kode_dosen || '');
          $.ajax({
              url : url,
              beforeSend : function () {
-                 $("#landing").html("<div class='text-center'><img src='https://assets.website-files.com/5c7fdbdd4e3feeee8dd96dd2/5ce46f8ffd710a2c22c15e48_cust_ami.gif'/></div>");
+                 $("#landing").html("<div class='text-center'><img src='<?= base_url('assets/siska/img/logo-ubg.gif') ?>' alt='Loading...'></div>");
              },
              success : function (res) {
                  $("#landing").html(res);

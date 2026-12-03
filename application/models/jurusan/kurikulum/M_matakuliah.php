@@ -1,6 +1,6 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
-class m_matakuliah extends CI_Model {
+class M_matakuliah extends CI_Model {
 
     private $table = "matakuliah";
 
@@ -27,7 +27,7 @@ class m_matakuliah extends CI_Model {
     function get_nama_matakuliah($id_matakuliah) {
         $query = $this->db->where('id_matakuliah', $id_matakuliah)->get($this->table)->row_object();
 
-        return $query->nama_matakuliah;
+        return $query ? $query->nama_matakuliah : '';
     }
 
     public function get_matakuliah_byid_prodi($kode_program_studi) {
@@ -38,7 +38,7 @@ class m_matakuliah extends CI_Model {
     }
 
     public function get_matakuliah_byid_kurikulum($kode_nama_kurikulum) {
-//        return $this->db->query("SELECT * FROM nama_kurikulum, matakuliah WHERE nama_kurikulum.kode_program_studi=matakuliah.kode_program_studi and kode_nama_kurikulum={$kode_nama_kurikulum}")->result();
+
         return $this->db->select('*')
             ->from('nama_kurikulum as nk')
             ->join('matakuliah as mak', 'nk.kode_program_studi=mak.kode_program_studi')

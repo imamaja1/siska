@@ -19,7 +19,7 @@ class Rbac_model extends CI_Model
         return $this->db->select('access.nama_controller as nama')
             ->from('access')
             ->where('id_role', $id_role)
-//            ->where_in('nama_controller', $con)
+
             ->get()->result_array();
     }
 }

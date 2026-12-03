@@ -1,6 +1,6 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Distribusi_perwalian extends CI_Controller {
+class Distribusi_perwalian extends Admin_Controller {
 
     public function __construct()
     {
@@ -11,16 +11,6 @@ class Distribusi_perwalian extends CI_Controller {
             'jurusan/M_tahun_akademik',
         ));
 
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        } else {
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
     public function index()
@@ -195,15 +185,13 @@ class Distribusi_perwalian extends CI_Controller {
         $jumlah_konsultasi = 0;
         if ($jumlah_perwalian > 0) {
             $nim_list = array_column($nims, 'nim');
-            $jumlah_konsultasi = $this->db->where_in('nim', $nim_list)
-                ->count_all_results('konsultasi_perwalian');
+            $jumlah_konsultasi = $this->Perwalian_model->countKonsultasiByNims($nim_list);
         }
 
         echo json_encode(array(
             'status' => true,
-            'jumlah' => count($groups),
-            'jumlah_null' => $jumlah_null,
-            'html' => $html,
+            'jumlah_perwalian' => $jumlah_perwalian,
+            'jumlah_konsultasi' => $jumlah_konsultasi,
         ));
     }
 
@@ -770,14 +758,7 @@ class Distribusi_perwalian extends CI_Controller {
         }
 
         if (!empty($nim)) {
-            $sql = "INSERT INTO konsultasi_perwalian (kode_tahun_akademik, nim, kode_dosen, status_cetak)
-                    SELECT ?, p.nim, p.kode_dosen, 'N'
-                    FROM perwalian p
-                    WHERE p.nim = ? AND NOT EXISTS (
-                        SELECT 1 FROM konsultasi_perwalian kp
-                        WHERE kp.nim = p.nim AND kp.kode_tahun_akademik = ?)";
-            $created = $this->db->query($sql, array($kode_tahun_akademik, $nim, $kode_tahun_akademik));
-            $affected = $created ? $this->db->affected_rows() : 0;
+            $affected = $this->Perwalian_model->buatKonsultasiPerwalianByNim($kode_tahun_akademik, $nim);
             $message = $affected > 0
                 ? 'Record konsultasi untuk NIM ' . $nim . ' berhasil dibuat.'
                 : 'NIM ' . $nim . ' sudah memiliki record konsultasi untuk tahun akademik tersebut.';

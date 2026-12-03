@@ -1,19 +1,11 @@
 <?php
 
 
-class Pembayaran_mahasiswa extends CI_Controller
+class Pembayaran_mahasiswa extends Admin_Controller
 {
     public function __construct()
     {
         parent::__construct();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        }
-        $class = $this->router->fetch_class();
-        $id_user = $this->session->userdata('id');
-        if (!rbac_cek($class, $id_user)) {
-            redirect(site_url('denied'));
-        }
         $this->load->service('PerkuliahanService');
     }
 

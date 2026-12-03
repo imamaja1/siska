@@ -2,19 +2,16 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Home extends CI_Controller {
+class Home extends Mahasiswa_Controller {
 
     public function __construct() {
         parent::__construct();
         $this->load->service('MahasiswaService');
-        if ($this->session->userdata('status') !== 'login_mahasiswa') {
-            redirect('mahasiswa/Login_mahasiswa');
-        }
     }
 
     public function index() {
         $nim = $this->session->userdata('nim');
-        $data['conten'] = "mahasiswa/V_dashbord";
+        $data['content'] = "mahasiswa/V_dashbord";
         $data['judul'] = "Dashboard";
         $data['hide_page_header'] = true;
         $data['prodi'] = get_kode_prodi($nim);
@@ -44,22 +41,8 @@ class Home extends CI_Controller {
         $data['ipk_kumulatif'] = $sks_lulus > 0 ? number_format($sksn_lulus / $sks_lulus, 2) : '0.00';
 
         // SKS KRS semester berjalan
-        $sks_krs = 0;
         $ta = $data['tahun_akademik'];
-        if ($ta) {
-            $krs_cek = $this->db->where('nim', $nim)->where('kode_tahun_akademik', $ta->kode_tahun_akademik)->get('krs')->row();
-            if ($krs_cek) {
-                $sks_sum = $this->db->select('SUM(sks_teori + sks_praktek + sks_praktikum) AS total_sks')
-                    ->from('krs_detail')
-                    ->join('matakuliah', 'matakuliah.id_matakuliah = krs_detail.id_matakuliah')
-                    ->where('krs_detail.kode_krs', $krs_cek->kode_krs)
-                    ->get()->row();
-                if ($sks_sum && $sks_sum->total_sks > 0) {
-                    $sks_krs = (int) $sks_sum->total_sks;
-                }
-            }
-        }
-        $data['sks_krs'] = $sks_krs;
+        $data['sks_krs'] = $ta ? $this->mahasiswaservice->getTotalSksKrsBerjalan($nim, $ta->kode_tahun_akademik) : 0;
 
         $this->load->view('mahasiswa/template/V_main', $data);
     }

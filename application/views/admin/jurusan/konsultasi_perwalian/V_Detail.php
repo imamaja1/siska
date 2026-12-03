@@ -72,7 +72,7 @@
                     <button type="button" class="btn btn-default flat" onclick="tutup()"><i class="fa fa-remove"></i>
                         Tutup
                     </button>
-                    <button type="submit" class="btn btn-success flat " onclick="input(<?= e($perwalian->nim) ?>)"><i class="fa fa-check-circle"></i> Simpan
+                    <button type="submit" class="btn btn-success flat " onclick="input(<?= e(json_encode($perwalian->nim)) ?>)"><i class="fa fa-check-circle"></i> Simpan
                     </button>
                 </div>
             </div>
@@ -87,16 +87,18 @@
     function input(nim) {
         if ($('#isi_konsultasi').val() && $('#tanggapan').val()) {       
             $.ajax({
-                url: "<?= base_url('dosen/Konsultasi_perwalian/tambah_konsultasi_krs_new') ?>/" + nim,
+                url: "<?= site_url('dosen/Konsultasi_perwalian/tambah_konsultasi_krs_new') ?>/" + encodeURIComponent(nim),
                 type: 'POST',
                 data: {
                     isi_konsultasi: $('#isi_konsultasi').val(),
                     tanggapan: $('#tanggapan').val()
                 },
+                success: function() {
+                    $("#exampleModal").modal('hide');
+                    $("#modal-view").modal('hide');
+                    view(nim);
+                }
             });
-            $("#exampleModal").modal('hide');
-            $("#modal-view").modal('hide');
-            view(nim);
         }
     }
 </script>

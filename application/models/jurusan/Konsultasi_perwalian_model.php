@@ -39,19 +39,19 @@ class Konsultasi_perwalian_model extends CI_Model
 
     public function count_data_filter($angkatan, $kode_program_studi)
     {
+        $this->db->select('COUNT(DISTINCT kp.nim) AS total', false)
+            ->from('konsultasi_perwalian as kp')
+            ->join('mahasiswa as mah', 'kp.nim=mah.nim')
+            ->join('perwalian as per', 'kp.nim=per.nim')
+            ->join('dosen', 'dosen.kode_dosen=per.kode_dosen');
+        if ($kode_program_studi == 1) {
+            $this->db->where_in('mah.program_studi_kode', array('1', '3'));
+        } else {
+            $this->db->where('mah.program_studi_kode', $kode_program_studi);
+        }
+        $row = $this->db->where('substring(kp.nim,1,2)', $angkatan)->get()->row();
 
-            $query = $this->db->select('kp.nim, nama_mahasiswa, nama_dosen')
-                ->from('konsultasi_perwalian as kp')
-                ->join('mahasiswa as mah', 'kp.nim=mah.nim')
-                ->join('perwalian as per', 'kp.nim=per.nim')
-                ->join('dosen', 'dosen.kode_dosen=per.kode_dosen')
-                ->where('mah.program_studi_kode', $kode_program_studi)
-                ->where('substring(kp.nim,1,2)', $angkatan)
-                ->group_by('kp.nim')
-                ->order_by('kp.nim ASC')
-                ->get()->result();
-
-        return $query;
+        return (int) $row->total;
     }
 
     public function cari($keyword, $limit, $offset)
@@ -73,20 +73,17 @@ class Konsultasi_perwalian_model extends CI_Model
 
     public function count_cari($keyword)
     {
-        $query = $this->db->select('kp.nim, nama_mahasiswa, nama_dosen')
+        $row = $this->db->select('COUNT(DISTINCT kp.nim) AS total', false)
             ->from('konsultasi_perwalian as kp')
             ->join('mahasiswa as mah', 'kp.nim=mah.nim')
             ->join('perwalian as per', 'kp.nim=per.nim')
             ->join('dosen', 'dosen.kode_dosen=per.kode_dosen')
             ->like('nama_mahasiswa',$keyword,'both')
             ->or_like('mah.nim',$keyword,'both')
-            ->group_by('kp.nim')
-            ->order_by('kp.nim ASC')
-            ->get()->result();
+            ->get()->row();
 
-        return $query;
+        return (int) $row->total;
     }
-
     public function detail($nim){
         return $this->db->select('*')
             ->from('konsultasi_perwalian as kp')
@@ -155,7 +152,7 @@ class Konsultasi_perwalian_model extends CI_Model
                 $tmp = $this->db->select('kpd.*,sp.semester')
                         ->from('konsultasi_perwalian as kp')
                         ->join('konsultasi_perwalian_detail as kpd', 'kp.kode_konsultasi_perwalian = kpd.kode_konsultasi_perwalian')
-                        ->join('status_perkuliahan as sp','kp.kode_tahun_akademik=sp.kode_tahun_akademik and sp.nim ='.$nim)
+                        ->join('status_perkuliahan as sp','kp.kode_tahun_akademik=sp.kode_tahun_akademik and sp.nim ='.$this->db->escape($nim))
                         ->where('kp.nim', $nim)
                         ->where('kp.kode_tahun_akademik', $value->kode_tahun_akademik)
                         ->get()->result_object();

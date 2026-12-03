@@ -1,12 +1,9 @@
 <?php
 
-class Absensi_kehadiran extends CI_Controller {
+class Absensi_kehadiran extends Dosen_Controller {
 
     public function __construct() {
         parent::__construct();
-        if (!$this->session->userdata('alamat_email')) {
-            redirect('login/dosen');
-        }
         $this->load->service('DosenService');
     }
 

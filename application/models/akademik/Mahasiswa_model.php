@@ -2,7 +2,7 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class mahasiswa_model extends CI_Model {
+class Mahasiswa_model extends CI_Model {
 
     private $table = 'mahasiswa';
     private $provinsi = 'provinsi';
@@ -78,18 +78,16 @@ class mahasiswa_model extends CI_Model {
     public function get_count_search($angkatan, $kode_program_studi) {
         if ($angkatan < 19)
         {
-            return $this->db->select('*')
-                ->from($this->table)
+            return $this->db->from($this->table)
                 ->where('mid(nim,1,2)', $angkatan)
                 ->where('program_studi_kode', $kode_program_studi)
                 ->where_in('mid(nim,6,1)', array('1', '2', '3'))
-                ->get()->result();
+                ->count_all_results();
         }else{
-            return $this->db->select('*')
-                ->from($this->table)
+            return $this->db->from($this->table)
                 ->where('mid(nim,1,2)', $angkatan)
                 ->where('program_studi_kode', $kode_program_studi)
-                ->get()->result();
+                ->count_all_results();
         }
     }
 
@@ -118,7 +116,7 @@ class mahasiswa_model extends CI_Model {
     }
 
     public function count_search_by_nama($kata_kunci) {
-        return $this->db->select('*')->from($this->table)->like('nama_mahasiswa', $kata_kunci)->get()->result();
+        return $this->db->from($this->table)->like('nama_mahasiswa', $kata_kunci)->count_all_results();
     }
 
     function get_mahasiswa_by_nim($nim) {
@@ -157,16 +155,55 @@ class mahasiswa_model extends CI_Model {
 
     public function get_mahasiswa_transfer($tahun_akademik)
     {
-        $query = $this->db->select('*, mah.nim, ps.nama_program_studi')            
-            ->from('mahasiswa as mah')          	
+        $query = $this->db->select('*, mah.nim, ps.nama_program_studi')
+            ->from('mahasiswa as mah')
           	->join('program_studi as ps', 'mah.program_studi_kode=ps.kode_program_studi', 'LEFT')
             ->join('krs', 'mah.nim=krs.nim and krs.semester="K"', 'LEFT')
             ->where_not_in('status_pendaftaran','B')
-//            ->where('krs.semester','K')
+
             ->where('substr(mah.nim,1,2)', $tahun_akademik)
             ->group_by('mah.nim')
             ->get()->result_object();
         return $query;
+    }
+
+    public function getListAngkatan()
+    {
+        return $this->db->query("select distinct(substr(nim,1,2)) as angkatan from mahasiswa order by angkatan desc")->result();
+    }
+
+    private function applyImpersonasiFilter($prodi_filter, $angkatan_filter, $keyword)
+    {
+        $this->db->from('mahasiswa as mah');
+        $this->db->join('program_studi as ps', 'mah.program_studi_kode = ps.kode_program_studi', 'left');
+        if ($prodi_filter) {
+            $this->db->where('mah.program_studi_kode', $prodi_filter);
+        }
+        if ($angkatan_filter) {
+            $this->db->where('substr(mah.nim,1,2)', $angkatan_filter);
+        }
+        if ($keyword !== '') {
+            $this->db->group_start()
+                ->like('mah.nim', $keyword)
+                ->or_like('mah.nama_mahasiswa', $keyword)
+                ->group_end();
+        }
+    }
+
+    public function countFiltered($prodi_filter, $angkatan_filter, $keyword)
+    {
+        $this->db->select('count(*) as total', false);
+        $this->applyImpersonasiFilter($prodi_filter, $angkatan_filter, $keyword);
+        $row = $this->db->get()->row();
+        return $row ? (int) $row->total : 0;
+    }
+
+    public function getFilteredPaginated($prodi_filter, $angkatan_filter, $keyword, $limit, $offset)
+    {
+        $this->db->select('mah.nim, mah.nama_mahasiswa, ps.nama_program_studi');
+        $this->applyImpersonasiFilter($prodi_filter, $angkatan_filter, $keyword);
+        $this->db->order_by('mah.nim', 'desc');
+        return $this->db->limit((int) $limit, (int) $offset)->get()->result();
     }
 
 }

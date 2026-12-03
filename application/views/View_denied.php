@@ -4,7 +4,7 @@
         <meta charset="utf-8">
         <meta http-equiv="X-UA-Compatible" content="IE=edge">
         <?php if (isset($judul) || isset($sub_judul)): ?>
-            <title>SIAKAD Universitas Bumigora | <?php echo $judul . " - " . $sub_judul; ?></title>
+            <title>SIAKAD Universitas Bumigora | <?= e($judul ?? '') . " - " . e($sub_judul ?? '') ?></title>
         <?php else: ?>
             <title>SIAKAD Universitas Bumigora</title>
         <?php endif; ?>

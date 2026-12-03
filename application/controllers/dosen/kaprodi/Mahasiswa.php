@@ -2,7 +2,7 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Mahasiswa extends CI_Controller {
+class Mahasiswa extends Kaprodi_Controller {
 
     public function __construct() {
         parent::__construct();
@@ -14,13 +14,6 @@ class Mahasiswa extends CI_Controller {
         ));
         $this->load->service('KaprodiService');
 
-        if (!$this->session->userdata('alamat_email')) {
-            redirect('login/dosen');
-        }
-
-        if (!isKaprodi($this->session->userdata('kode_dosen'))) {
-            redirect(site_url('denied'));
-        }
     }
 
     public function index() {

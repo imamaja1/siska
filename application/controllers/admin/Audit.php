@@ -1,6 +1,6 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
-class Audit extends CI_Controller
+class Audit extends Admin_Controller
 {
     function __construct()
     {
@@ -10,16 +10,6 @@ class Audit extends CI_Controller
             'jurusan/program_studi/Nama_jurusan_model',
         ));
         $this->load->service('CekService');
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        }else{
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
     public function index()
@@ -48,7 +38,7 @@ class Audit extends CI_Controller
         $data['tahun_akademik'] = $this->m_tahun_akademik->get_semester();
         $prodi_obj = $this->Nama_jurusan_model->get_kode_by_program_studi($kode_program_studi);
         if (!$prodi_obj) {
-            $prodi_obj = $this->db->select('nama_program_studi')->from('program_studi')->where('kode_program_studi', $kode_program_studi)->get()->row_object();
+            $prodi_obj = $this->Nama_jurusan_model->get_all_byid($kode_program_studi);
         }
         $data['prodi'] = $prodi_obj;
 

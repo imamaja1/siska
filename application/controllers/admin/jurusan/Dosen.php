@@ -1,7 +1,7 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Dosen extends CI_Controller {
+class Dosen extends Admin_Controller {
 
     var $limit = 500;
 
@@ -10,16 +10,6 @@ class Dosen extends CI_Controller {
         // Memuat Service
         $this->load->service('DosenService');
         
-        // Pengecekan sesi & RBAC
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        } else {
-            $id_user = $this->session->userdata('id');
-            if (!rbac_cek($class, $id_user)) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
     public function index($offset = 0) {

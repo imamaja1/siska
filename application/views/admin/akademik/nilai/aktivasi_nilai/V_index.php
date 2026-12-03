@@ -56,6 +56,7 @@
     function generit() {
         $.ajax({
             url : "<?= base_url("admin/akademik/nilai/generit_aktivasi"); ?>"+"/"+id,
+            type : "POST",
             beforeSend : function () {
                 $("#landing").html(loader);
             },

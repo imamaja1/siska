@@ -94,7 +94,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
                             Kata Sandi
                         </label>
                         <div class="relative">
-                            <input class="w-full pl-3.5 pr-10 py-2.5 rounded-lg border <?= form_error('sandi') ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500' : 'border-slate-300 focus:border-sky-600 focus:ring-sky-600' ?> text-slate-900 bg-white focus:bg-white text-sm focus:ring-1 transition-all outline-none" id="sandi" name="sandi" placeholder="••••••••••••••••" required type="password" autocomplete="current-password" value="<?= set_value('sandi') ?>">
+                            <input class="w-full pl-3.5 pr-10 py-2.5 rounded-lg border <?= form_error('sandi') ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500' : 'border-slate-300 focus:border-sky-600 focus:ring-sky-600' ?> text-slate-900 bg-white focus:bg-white text-sm focus:ring-1 transition-all outline-none" id="sandi" name="sandi" placeholder="••••••••••••••••" required type="password" autocomplete="current-password">
                             <button aria-label="Lihat kata sandi" class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 transition-colors" id="togglePassword" type="button">
                                 <i class="fa-solid fa-lock text-xs" id="lockIcon"></i>
                             </button>

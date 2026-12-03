@@ -230,7 +230,7 @@ class ValidasiService extends MY_Service {
             ->join('mahasiswa as mah', 'mah.nim=krs.nim')
             ->join('mbkm', 'mbkm.nim = mah.nim AND mbkm.kode_ta = '.$this->db->escape($kode_ta), 'left')
             ->join('block', 'block.nim = mah.nim', 'left')
-            ->join('sistem_penilaian_detail as spd', 'dun.na BETWEEN spd.nilai_minimum AND spd.nilai_maksimum AND spd.kode_sistem_penilaian = 1', 'left')
+            ->join('sistem_penilaian_detail as spd', 'dun.na BETWEEN spd.nilai_minimum AND spd.nilai_maksimum AND spd.kode_sistem_penilaian = ' . self::KODE_SISTEM_PENILAIAN_AKTIF, 'left')
             ->where('dun.kelas_id', $kelas_id)
             ->where('level', $level)
             ->group_by('mah.nim')
@@ -244,7 +244,7 @@ class ValidasiService extends MY_Service {
             ->join('krs_detail as kd', 'kd.kode_krs_detail = khd.kode_krs_detail')
             ->join('krs', 'krs.kode_krs = kd.kode_krs')
             ->join('mahasiswa as mah', 'mah.nim = krs.nim')
-            ->join('sistem_penilaian_detail as spd', 'dun.na BETWEEN spd.nilai_minimum AND spd.nilai_maksimum AND spd.kode_sistem_penilaian = 1', 'left')
+            ->join('sistem_penilaian_detail as spd', 'dun.na BETWEEN spd.nilai_minimum AND spd.nilai_maksimum AND spd.kode_sistem_penilaian = ' . self::KODE_SISTEM_PENILAIAN_AKTIF, 'left')
             ->where('dun.kelas_id', $kelas_id)
             ->group_by(array('dun.kode_khs_detail', 'dun.level'))
             ->order_by('dun.level', 'ASC')
@@ -280,7 +280,7 @@ class ValidasiService extends MY_Service {
             ->join('block', 'block.nim = mah.nim', 'left')
             ->join('khs_detail as khd', 'kd.kode_krs_detail=khd.kode_krs_detail')
             ->join('dummy_update_nilai as dun', 'dun.kode_khs_detail=khd.kode_khs_detail')
-            ->join('sistem_penilaian_detail as spd', 'dun.na BETWEEN spd.nilai_minimum AND spd.nilai_maksimum AND spd.kode_sistem_penilaian = 1', 'left')
+            ->join('sistem_penilaian_detail as spd', 'dun.na BETWEEN spd.nilai_minimum AND spd.nilai_maksimum AND spd.kode_sistem_penilaian = ' . self::KODE_SISTEM_PENILAIAN_AKTIF, 'left')
             ->where('kelas.kelas_id', $id)
             ->where('dun.level', $level)
             ->where('block.nim', null)
@@ -304,7 +304,7 @@ class ValidasiService extends MY_Service {
     public function get_all_sistem_penilaian_detail() {
         return $this->db->select('*')
             ->from('sistem_penilaian_detail')
-            ->where('kode_sistem_penilaian=', 1)
+            ->where('kode_sistem_penilaian=', self::KODE_SISTEM_PENILAIAN_AKTIF)
             ->order_by('bobot_nilai', 'desc')
             ->get()->result();
     }

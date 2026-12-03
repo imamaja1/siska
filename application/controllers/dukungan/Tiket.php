@@ -12,8 +12,8 @@ class Tiket extends CI_Controller
     public function __construct()
     {
         parent::__construct();
-        $this->detect_user();
         $this->load->model('dukungan/Tiket_model', 'tiket_m');
+        $this->detect_user();
     }
 
     private function detect_user()
@@ -25,9 +25,9 @@ class Tiket extends CI_Controller
             $nama = $this->session->userdata('nama_pengguna') ?: 'Pengguna Sistem';
             $role_id = $this->session->userdata('id_role');
             if ($role_id) {
-                $r = $this->db->select('nama_role')->where('id_role', $role_id)->get('role')->row();
-                if ($r && stripos($nama, $r->nama_role) === false) {
-                    $nama .= ' (' . $r->nama_role . ')';
+                $nama_role = $this->tiket_m->get_nama_role($role_id);
+                if ($nama_role && stripos($nama, $nama_role) === false) {
+                    $nama .= ' (' . $nama_role . ')';
                 }
             }
             $this->user_nama = $nama;
@@ -266,6 +266,10 @@ class Tiket extends CI_Controller
 
     public function konfirmasi_selesai($tiket_id = null)
     {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            redirect('dukungan/tiket/data');
+            return;
+        }
         if (empty($tiket_id)) {
             redirect('dukungan/tiket/data');
         }

@@ -71,7 +71,7 @@ class AuthService extends MY_Service {
     }
 
     public function getDosenByHomebase($kode_program_studi) {
-        return $this->db->select('*')
+        return $this->db->select('kode_dosen, nidn, nama_dosen, gelar_depan, gelar_belakang, homebase')
             ->from('dosen')
             ->where('homebase', $kode_program_studi)
             ->get()->result_object();

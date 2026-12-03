@@ -202,12 +202,16 @@ class Ion_auth_model extends CI_Model {
             $form_validation_class = new ReflectionClass("CI_Form_validation");
 
             $error_prefix = $form_validation_class->getProperty("_error_prefix");
-            $error_prefix->setAccessible(TRUE);
+            if (PHP_VERSION_ID < 80100) {
+                $error_prefix->setAccessible(TRUE);
+            }
             $this->error_start_delimiter = $error_prefix->getValue($this->form_validation);
             $this->message_start_delimiter = $this->error_start_delimiter;
 
             $error_suffix = $form_validation_class->getProperty("_error_suffix");
-            $error_suffix->setAccessible(TRUE);
+            if (PHP_VERSION_ID < 80100) {
+                $error_suffix->setAccessible(TRUE);
+            }
             $this->error_end_delimiter = $error_suffix->getValue($this->form_validation);
             $this->message_end_delimiter = $this->error_end_delimiter;
         } else {
@@ -318,7 +322,7 @@ class Ion_auth_model extends CI_Model {
             $db_password = $salt . substr(sha1($salt . $password), 0, -$this->salt_length);
         }
 
-        if ($db_password == $hash_password_db->password) {
+        if (hash_equals((string) $hash_password_db->password, (string) $db_password)) {
             return TRUE;
         } else {
             return FALSE;
@@ -352,13 +356,6 @@ class Ion_auth_model extends CI_Model {
 
         if (function_exists('random_bytes')) {
             $buffer = random_bytes($raw_salt_len);
-            if ($buffer) {
-                $buffer_valid = true;
-            }
-        }
-
-        if (!$buffer_valid && function_exists('mcrypt_create_iv') && !defined('PHALANGER')) {
-            $buffer = mcrypt_create_iv($raw_salt_len, MCRYPT_DEV_URANDOM);
             if ($buffer) {
                 $buffer_valid = true;
             }
@@ -487,12 +484,12 @@ class Ion_auth_model extends CI_Model {
         if (!isset($id)) {
             $this->set_error('deactivate_unsuccessful');
             return FALSE;
-        } elseif ($this->ion_auth->logged_in() && $this->user()->row()->id == $id) {
+        } elseif ($this->ion_auth->logged_in() && ($cur_user = $this->user()->row()) && ($cur_user->id_user ?? $cur_user->id ?? null) == $id) {
             $this->set_error('deactivate_current_user_unsuccessful');
             return FALSE;
         }
 
-        $activation_code = sha1(md5(microtime()));
+        $activation_code = bin2hex(random_bytes(20));
         $this->activation_code = $activation_code;
 
         $data = array(
@@ -615,7 +612,7 @@ class Ion_auth_model extends CI_Model {
 
         $user = $query->row();
 
-        $old_password_matches = $this->hash_password_db($user->id, $old);
+        $old_password_matches = $this->hash_password_db($user->id_user, $old);
 
         if ($old_password_matches === TRUE) {
             // store the new password and reset the remember code so all remembered instances have to re-login
@@ -789,11 +786,12 @@ class Ion_auth_model extends CI_Model {
                 }
             }
 
-            $password = $this->salt();
+            $password = bin2hex(random_bytes(8));
 
             $data = array(
                 'password' => $this->hash_password($password, $salt),
                 'forgotten_password_code' => NULL,
+                'forgotten_password_time' => NULL,
                 'active' => 1,
             );
 
@@ -863,6 +861,7 @@ class Ion_auth_model extends CI_Model {
 
         $this->trigger_events('extra_set');
 
+        $this->db->trans_start();
         $this->db->insert($this->tables['users'], $user_data);
 
         $id = $this->db->insert_id();
@@ -878,10 +877,11 @@ class Ion_auth_model extends CI_Model {
                 $this->add_to_group($group, $id);
             }
         }
+        $this->db->trans_complete();
 
         $this->trigger_events('post_register');
 
-        return (isset($id)) ? $id : FALSE;
+        return ($this->db->trans_status() !== FALSE && isset($id)) ? $id : FALSE;
     }
 
     /**
@@ -1026,7 +1026,7 @@ class Ion_auth_model extends CI_Model {
                 $this->db->where('ip_address', $ip_address);
                 $this->db->where('login', $identity);
             } else if (strlen($identity) > 0)
-                $this->db->or_where('login', $identity);
+                $this->db->where('login', $identity);
             $qres = $this->db->get($this->tables['login_attempts']);
             return $qres->num_rows();
         }
@@ -1055,10 +1055,14 @@ class Ion_auth_model extends CI_Model {
             $ip_address = $this->_prepare_ip($this->input->ip_address());
 
             $this->db->select('time');
-            if ($this->config->item('track_login_ip_address', 'ion_auth'))
+            if ($this->config->item('track_login_ip_address', 'ion_auth')) {
                 $this->db->where('ip_address', $ip_address);
-            else if (strlen($identity) > 0)
-                $this->db->or_where('login', $identity);
+                if (strlen($identity) > 0) {
+                    $this->db->where('login', $identity);
+                }
+            } else if (strlen($identity) > 0) {
+                $this->db->where('login', $identity);
+            }
             $this->db->order_by('id', 'desc');
             $qres = $this->db->get($this->tables['login_attempts'], 1);
 
@@ -1094,9 +1098,10 @@ class Ion_auth_model extends CI_Model {
         if ($this->config->item('track_login_attempts', 'ion_auth')) {
             $ip_address = $this->_prepare_ip($this->input->ip_address());
 
-            $this->db->where(array('ip_address' => $ip_address, 'login' => $identity));
-            // Purge obsolete login attempts
-            $this->db->or_where('time <', time() - $expire_period, FALSE);
+            $this->db->group_start()
+                ->where(array('ip_address' => $ip_address, 'login' => $identity))
+                ->or_where('time <', time() - $expire_period, FALSE)
+                ->group_end();
 
             return $this->db->delete($this->tables['login_attempts']);
         }
@@ -1249,7 +1254,7 @@ class Ion_auth_model extends CI_Model {
             $or_where_in = (!empty($group_ids) && !empty($group_names)) ? 'or_where_in' : 'where_in';
             // if group name was used we do one more join with groups
             if (!empty($group_names)) {
-                $this->db->join($this->tables['groups'], $this->tables['users_groups'] . '.' . $this->join['groups'] . ' = ' . $this->tables['groups'] . '.id_user', 'inner');
+                $this->db->join($this->tables['groups'], $this->tables['users_groups'] . '.' . $this->join['groups'] . ' = ' . $this->tables['groups'] . '.id_group', 'inner');
                 $this->db->where_in($this->tables['groups'] . '.name', $group_names);
             }
             if (!empty($group_ids)) {
@@ -1364,7 +1369,7 @@ class Ion_auth_model extends CI_Model {
                     $group_name = $this->_cache_groups[$group_id];
                 } else {
                     $group = $this->group($group_id)->result();
-                    $group_name = $group[0]->name;
+                    $group_name = !empty($group) ? $group[0]->name : '';
                     $this->_cache_groups[$group_id] = $group_name;
                 }
                 $this->_cache_user_in_group[$user_id][$group_id] = $group_name;
@@ -1482,6 +1487,10 @@ class Ion_auth_model extends CI_Model {
         $this->trigger_events('pre_update_user');
 
         $user = $this->user($id)->row();
+        if (!$user) {
+            $this->set_error('update_unsuccessful');
+            return FALSE;
+        }
 
         $this->db->trans_begin();
 
@@ -1510,7 +1519,7 @@ class Ion_auth_model extends CI_Model {
         }
 
         $this->trigger_events('extra_where');
-        $this->db->update($this->tables['users'], $data, array('id_user' => $user->id));
+        $this->db->update($this->tables['users'], $data, array('id_user' => ($user->id_user ?? $user->id)));
 
         if ($this->db->trans_status() === FALSE) {
             $this->db->trans_rollback();
@@ -1618,7 +1627,7 @@ class Ion_auth_model extends CI_Model {
             'identity' => $user->{$this->identity_column},
             $this->identity_column => $user->{$this->identity_column},
             'email' => $user->email,
-            'id_user' => $user->id, //everyone likes to overwrite id so we'll use user_id
+            'id_user' => ($user->id_user ?? $user->id), //everyone likes to overwrite id so we'll use user_id
             'old_last_login' => $user->last_login,
             'last_check' => time(),
         );
@@ -1645,7 +1654,7 @@ class Ion_auth_model extends CI_Model {
 
         $user = $this->user($id)->row();
 
-        $salt = $this->salt();
+        $salt = bin2hex(random_bytes(20));
 
         $this->db->update($this->tables['users'], array('remember_code' => $salt), array('id_user' => $id));
 
@@ -1659,16 +1668,26 @@ class Ion_auth_model extends CI_Model {
                 $expire = $this->config->item('user_expire', 'ion_auth');
             }
 
+            $is_secure = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+                || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https')
+                || (isset($_SERVER['HTTP_X_FORWARDED_SSL']) && strtolower($_SERVER['HTTP_X_FORWARDED_SSL']) === 'on');
+
             set_cookie(array(
                 'name' => $this->config->item('identity_cookie_name', 'ion_auth'),
                 'value' => $user->{$this->identity_column},
-                'expire' => $expire
+                'expire' => $expire,
+                'secure' => $is_secure,
+                'httponly' => TRUE,
+                'samesite' => 'Lax',
             ));
 
             set_cookie(array(
                 'name' => $this->config->item('remember_cookie_name', 'ion_auth'),
                 'value' => $salt,
-                'expire' => $expire
+                'expire' => $expire,
+                'secure' => $is_secure,
+                'httponly' => TRUE,
+                'samesite' => 'Lax',
             ));
 
             $this->trigger_events(array('post_remember_user', 'remember_user_successful'));
@@ -1708,13 +1727,13 @@ class Ion_auth_model extends CI_Model {
         if ($query->num_rows() == 1) {
             $user = $query->row();
 
-            $this->update_last_login($user->id);
+            $this->update_last_login($user->id_user);
 
             $this->set_session($user);
 
             // extend the users cookies if the option is enabled
             if ($this->config->item('user_extend_on_login', 'ion_auth')) {
-                $this->remember_user($user->id);
+                $this->remember_user($user->id_user);
             }
 
             $this->trigger_events(array('post_login_remembered_user', 'post_login_remembered_user_successful'));
@@ -1789,6 +1808,9 @@ class Ion_auth_model extends CI_Model {
 
         // restrict change of name of the admin group
         $group = $this->db->get_where($this->tables['groups'], array('id_group' => $group_id))->row();
+        if (!$group) {
+            return FALSE;
+        }
         if ($this->config->item('admin_group', 'ion_auth') === $group->name && $group_name !== $group->name) {
             $this->set_error('group_name_admin_not_alter');
             return FALSE;
@@ -1826,7 +1848,7 @@ class Ion_auth_model extends CI_Model {
             return FALSE;
         }
         $group = $this->group($group_id)->row();
-        if ($group->name == $this->config->item('admin_group', 'ion_auth')) {
+        if (!$group || $group->name == $this->config->item('admin_group', 'ion_auth')) {
             $this->trigger_events(array('post_delete_group', 'post_delete_group_notallowed'));
             $this->set_error('group_delete_notallowed');
             return FALSE;

@@ -209,7 +209,7 @@
     function aktif(id) {
         $.ajax({
             url: "<?= site_url('admin/jurusan/tahun_akademik/ubah_status/') ?>" + id + "/A",
-            type: "GET",
+            type: "POST",
             dataType: "json",
             success: function (res) {
                 if (res.status) {
@@ -225,7 +225,7 @@
     function nonaktif(id) {
         $.ajax({
             url: "<?= site_url('admin/jurusan/tahun_akademik/ubah_status/') ?>" + id + "/N",
-            type: "GET",
+            type: "POST",
             dataType: "json",
             success: function (res) {
                 if (res.status) {
@@ -241,7 +241,7 @@
     function aktifKrs(id) {
         $.ajax({
             url: "<?= site_url('admin/jurusan/tahun_akademik/ubah_status_krs/') ?>" + id + "/A",
-            type: "GET",
+            type: "POST",
             dataType: "json",
             success: function (res) {
                 if (res.status) {
@@ -257,7 +257,7 @@
     function nonaktifKrs(id) {
         $.ajax({
             url: "<?= site_url('admin/jurusan/tahun_akademik/ubah_status_krs/') ?>" + id + "/N",
-            type: "GET",
+            type: "POST",
             dataType: "json",
             success: function (res) {
                 if (res.status) {

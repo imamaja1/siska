@@ -192,9 +192,10 @@
         super_kelas_id = kelas_id;
         var url = "<?= site_url('dosen/penilaian/pesan_uas') ?>/" + kelas_id +'/prodi/dosen';
         console.log(url);
-        $.ajax({
-            url: url,
-            success: function (res) {
+            $.ajax({
+                url: url,
+                type: "POST",
+                success: function (res) {
                 // console.log(res);
                 $("#landing-pesan").html(res);
                 $("#modal-pesan").modal('show');

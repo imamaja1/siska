@@ -9,11 +9,6 @@ class Lupa_password extends CI_Controller
         $this->load->model('lupa_password_model', 'm_reset');
     }
 
-    public function coba()
-    {
-        echo $token = substr(sha1(rand()), 0, 30);
-    }
-
     public function index()
     {
         $this->form_validation->set_rules('email', 'Email', 'required|valid_email', array('required' => 'Field Email harus diisi', 'valid_email' => 'Format email tidak valid'));
@@ -23,15 +18,19 @@ class Lupa_password extends CI_Controller
             $data['captcha_soal'] = $this->generate_captcha();
             $this->load->view('auth/v_lupa_password', $data);
         } else {
-            $captcha_input = (int) $this->input->post('captcha');
-            if ($captcha_input !== (int) $this->session->userdata('captcha_answer')) {
+            $expected_captcha = $this->session->userdata('captcha_answer');
+            $raw_captcha = trim((string) $this->input->post('captcha'));
+            $this->session->unset_userdata(array('captcha_answer', 'captcha_text'));
+
+            if ($expected_captcha === null || $raw_captcha === '' || !preg_match('/^-?\d+$/', $raw_captcha) || (int) $raw_captcha !== (int) $expected_captcha) {
                 $this->session->set_flashdata('email_salah', '<div class="alert animated fadeInUp alert-danger">
                         <h6>Jawaban verifikasi salah. Silakan coba lagi.</h6>
                     </div>');
                 redirect(site_url('Lupa_password'), 'refresh');
+                return;
             }
 
-            $email = $this->input->post('email');
+            $email = trim((string) $this->input->post('email'));
             $clean = $this->security->xss_clean($email);
 
             $since = date('Y-m-d H:i:s', strtotime('-1 hour'));
@@ -40,6 +39,7 @@ class Lupa_password extends CI_Controller
                         <h6>Terlalu banyak permintaan reset. Silakan coba lagi setelah 1 jam.</h6>
                     </div>');
                 redirect(site_url('Lupa_password'), 'refresh');
+                return;
             }
 
             $userInfo = $this->m_reset->getUserInfoByEmail($clean);
@@ -48,6 +48,7 @@ class Lupa_password extends CI_Controller
                         <h6>Email yang anda inputkan tidak terdaftar.</h6>
                     </div>');
                 redirect(site_url('Lupa_password'), 'refresh');
+                return;
             }
             $status = $userInfo['status'];
             $token = $this->m_reset->insertToken($clean, $status);
@@ -56,13 +57,12 @@ class Lupa_password extends CI_Controller
             $link = '<a href="' . $url . '">' . $url . '</a>';
 
             $message = '';
-            $message .= '<strong>Salam Hangat, </strong><br>Anda menerima email ini karena ada permintaan untuk memperbaharui  
+            $message .= '<strong>Salam Hangat, </strong><br>Anda menerima email ini karena ada permintaan untuk memperbaharui
                  password anda.<br>';
             $message .= '<strong>Silakan klik link ini : </strong> ' . $link;
             $message .= '<br>Jika terdapat permasalahan, mohon menghubungi bagian SDC / PUSTIK untuk mendapatkan keterangan lebih lanjut.';
             $message .= '<br>Terima Kasih.';
 
-            // echo $message; //send this through mail
             $this->load->library('email');
             $config = array();
             $config['charset'] = 'utf-8';
@@ -76,7 +76,7 @@ class Lupa_password extends CI_Controller
             $config['smtp_pass'] = $this->config->item('smtp_pass');
             $config['crlf'] = "\r\n";
             $config['newline'] = "\r\n";
-            // $config['wordwrap'] = TRUE;
+
             //memanggil library email dan set konfigurasi untuk pengiriman email
 
             $this->email->initialize($config);
@@ -85,8 +85,6 @@ class Lupa_password extends CI_Controller
             $this->email->to($email);
             $this->email->subject("Reset Password SIAKAD");
 
-            // $message = "<p>Anda melakukan permintaan reset password</p>";
-            // $message .= "<a href='" . site_url('welcome/reset_password/' . $reset_key) . "'>klik reset password</a>";
             $this->email->message($message);
 
             if ($this->email->send()) {
@@ -104,17 +102,24 @@ class Lupa_password extends CI_Controller
 
     public function reset_password()
     {
-        $token = $this->base64url_decode($this->uri->segment(4));
-        $cleanToken = $this->security->xss_clean($token);
+        $raw_seg = (string) ($this->uri->segment(4) ?? '');
+        $token = $this->base64url_decode($raw_seg);
+        if ($token === false || $token === '') {
+            $this->session->set_flashdata('pesan', '<div class="alert animated shake alert-danger"><h5>Error !</h5>
+                        <h6>Link reset password tidak valid.</h6>
+                    </div>');
+            redirect(site_url('Lupa_password'), 'refresh');
+            return;
+        }
+        $cleanToken = (string) $this->security->xss_clean($token);
 
-        $user_info = $this->m_reset->isTokenValid($cleanToken); //either false or array();
-//        var_dump($user_info);
-//        die();
+        $user_info = $this->m_reset->isTokenValid($cleanToken); //either false or string name
         if (!$user_info) {
             $this->session->set_flashdata('pesan', '<div class="alert animated shake alert-danger"><h5>Error !</h5>
                         <h6>Link reset password sudah digunakan atau kadaluarsa.</h6>
                     </div>');
             redirect(site_url('Lupa_password'), 'refresh');
+            return;
         }
 
         $data = array(
@@ -129,11 +134,8 @@ class Lupa_password extends CI_Controller
         if ($this->form_validation->run() == FALSE) {
             $this->load->view('auth/v_reset_password', $data);
         } else {
-            $post = $this->input->post(NULL, TRUE);
-            $cleanPost = $this->security->xss_clean($post);
-            $cleanPost['email'] = $user_info;
-            unset($cleanPost['passconf']);
-            if (!$this->m_reset->updatePassword($cleanPost['password'], $cleanToken)) {
+            $new_password = (string) $this->input->post('password', FALSE);
+            if (!$this->m_reset->updatePassword($new_password, $cleanToken)) {
                 $this->session->set_flashdata(['pesan' => '<h5>Error !</h5><h6>Sistem gagal menyimpan perubahan password, mohon menghubungi bagian SDC untuk melakukan reset password anda.</h6>', 'tipe' => 'danger']);
             } else {
                 $this->session->set_flashdata(['pesan' => '<h5>Berhasil.</h5><h6>Password baru telah tersimpan. Silahkan login.</h6>', 'tipe' => 'success']);
@@ -145,20 +147,21 @@ class Lupa_password extends CI_Controller
 
     public function base64url_encode($data)
     {
-        return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
+        return rtrim(strtr(base64_encode((string) $data), '+/', '-_'), '=');
     }
 
     public function base64url_decode($data)
     {
+        $data = (string) $data;
         return base64_decode(str_pad(strtr($data, '-_', '+/'), strlen($data) % 4, '=', STR_PAD_RIGHT));
     }
 
     private function generate_captcha()
     {
         $ops = ['+', '-'];
-        $op = $ops[array_rand($ops)];
-        $a = rand(1, 20);
-        $b = rand(1, 20);
+        $op = $ops[random_int(0, 1)];
+        $a = random_int(1, 20);
+        $b = random_int(1, 20);
         if ($op == '-' && $b > $a) {
             $tmp = $a;
             $a = $b;

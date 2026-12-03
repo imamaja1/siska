@@ -1,20 +1,12 @@
 <?php
 
-class Kop_prodi extends CI_Controller
+class Kop_prodi extends Admin_Controller
 {
+    protected $rbac_controllers = 'Nama_jurusan';
+
     public function __construct()
     {
         parent::__construct();
-
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        }
-
-        $id_user = $this->session->userdata('id');
-        if (!rbac_cek('Nama_jurusan', $id_user)) {
-            redirect(site_url('denied'));
-        }
-
         $this->load->service('KopProdiService');
     }
 
@@ -39,12 +31,22 @@ class Kop_prodi extends CI_Controller
 
     public function upload($kode_program_studi)
     {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            echo json_encode(array('status' => false, 'msg' => 'Metode tidak valid.'));
+            return;
+        }
         $res = $this->kopprodiservice->uploadKop($kode_program_studi);
         echo json_encode($res);
     }
 
     public function reset($kode_program_studi)
     {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            echo json_encode(array('status' => false, 'msg' => 'Metode tidak valid.'));
+            return;
+        }
         $res = $this->kopprodiservice->resetKop($kode_program_studi);
         echo json_encode($res);
     }

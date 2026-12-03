@@ -1,6 +1,6 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
-class Mengajar extends CI_Controller{
+class Mengajar extends Admin_Controller{
 
     function __construct()
     {
@@ -11,16 +11,6 @@ class Mengajar extends CI_Controller{
            'jurusan/m_tahun_akademik',
            'jurusan/m_dosen',
         ));
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        }else{
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
     public function index()
@@ -62,17 +52,17 @@ class Mengajar extends CI_Controller{
         $datas = $this->kelas_model->get_kelas_by_kode_makul($id_matakuliah, $kode_tahun_akademik);
         foreach ($datas as $data)
         {
-            echo "<option value='".$data->kelas_id."' >".e($data->nama_kelas)."</option><br>";
+            echo "<option value='".e($data->kelas_id)."' >".e($data->nama_kelas)."</option><br>";
         }
     }
 
-    public function autocomplate() {
+    public function autocomplete() {
         $keyword = $this->input->post('keyword');
-        $result = $this->m_dosen->autocomplate($keyword);
+        $result = $this->m_dosen->autocomplete($keyword);
         if (!empty($result)) {
             echo '<ul id="nim-list" class="list-group">';
             foreach ($result as $row) {
-                echo '<li onClick="selectNim(' . e($row->kode_dosen) . ',' . e(json_encode($row->nama_dosen)) . ')" class="list-group-item">' . e($row->nama_dosen) . '</li>';
+                echo '<li onClick="selectNim(' . e(json_encode($row->kode_dosen)) . ',' . e(json_encode($row->nama_dosen)) . ')" class="list-group-item">' . e($row->nama_dosen) . '</li>';
             }
             echo '</ul>';
         } else {
@@ -80,9 +70,13 @@ class Mengajar extends CI_Controller{
         }
     }
 
-    public function autocomplate_dinamic() {
+    public function autocomplate() {
+        $this->autocomplete();
+    }
+
+    public function autocomplete_dinamic() {
         $keyword = $this->input->post('keyword');
-        $result = $this->m_dosen->autocomplate($keyword);
+        $result = $this->m_dosen->autocomplete($keyword);
         if (!empty($result)) {
             echo '<ul id="nim-list" class="list-group">';
             foreach ($result as $row) {
@@ -94,19 +88,25 @@ class Mengajar extends CI_Controller{
         }
     }
 
+    public function autocomplate_dinamic() {
+        $this->autocomplete_dinamic();
+    }
+
     public function simpan_mengajar()
     {
         $kelas_id = $this->input->post('kelas_id');
         $kode_dosen = $this->input->post('kode_dosen');
 
-        foreach ($kode_dosen as $key => $value)
-        {
-            $data_mengajar = array(
-                'kode_dosen' => $value,
-                'kelas_id' => $kelas_id
-            );
+        if (is_array($kode_dosen)) {
+            foreach ($kode_dosen as $key => $value)
+            {
+                $data_mengajar = array(
+                    'kode_dosen' => $value,
+                    'kelas_id' => $kelas_id
+                );
 
-            $this->mengajar_model->simpan($data_mengajar);
+                $this->mengajar_model->simpan($data_mengajar);
+            }
         }
 
         $this->session->set_flashdata('info',
@@ -116,6 +116,10 @@ class Mengajar extends CI_Controller{
 
     public function hapus($id)
     {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            redirect(site_url('admin/kuisioner/mengajar'));
+            return;
+        }
         $hapus = $this->mengajar_model->hapus($id);
 
         if ($hapus)

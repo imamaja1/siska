@@ -10,6 +10,7 @@ class NilaiService extends MY_Service {
             'akademik/Mahasiswa_model',
             'jurusan/m_tahun_akademik'
         ));
+        $this->load->service('AkademikCalculatorService');
     }
 
     /**
@@ -219,15 +220,16 @@ class NilaiService extends MY_Service {
             ->get()->result();
 
         $this->load->model('akademik/nilai_model');
+        $batch = array();
         foreach ($nilai as $row) {
-            $data_nilai = array(
+            $batch[$row->dummy_id] = array(
                 'nilai_harian' => $row->dummy_harian,
                 'nilai_uts' => $row->dummy_uts,
                 'nilai_uas' => $row->dummy_uas,
                 'nilai_akhir' => $row->dummy_na,
             );
-            $this->nilai_model->validasi_dekan($row->dummy_id, $data_nilai);
         }
+        $this->nilai_model->validasi_dekan_batch($batch);
 
         if ($tipe == 'uts') {
             $this->db->where('kelas_id', $kelas_id)->update('kelas', array('status_nilai_uts' => 'T', 'validasi_nilai_uts' => 'T', 'validasi_dekan_uts' => 'T', 'valid_uts' => '2'));
@@ -241,44 +243,45 @@ class NilaiService extends MY_Service {
 
     public function get_grade($nim, $semester, $nilai_akhir) {
         $data_penilaian = data_penilaian($nim, $semester);
-        $grade = "";
-        $keterangan = "";
-        $na = $nilai_akhir * 1;
-        foreach ($data_penilaian as $key) {
-            if (($key['nilai_minimum'] <= $na) && ($na <= $key['nilai_maksimum'])) {
-                $grade = $key['grade'];
-                $keterangan = $key['keterangan'];
-            }
-        }
-        return array('grade' => $grade, 'keterangan' => $keterangan);
+        $resolved = $this->akademikcalculatorservice->resolveGradeFromArray($nilai_akhir, (array) $data_penilaian, '', true);
+        return array('grade' => $resolved['grade'], 'keterangan' => $resolved['keterangan']);
     }
 
     public function get_persentase_penginputan_prodi($kode_program_studi, $kode_tahun_akademik) {
         $this->load->model('akademik/nilai_model');
         $matakuliah = $this->nilai_model->get_all_matakuliah_by_tahun_akademik_and_jurusan($kode_tahun_akademik, $kode_program_studi);
+        if (empty($matakuliah)) {
+            return [];
+        }
+
+        $ids = [];
+        foreach ($matakuliah as $row) {
+            $ids[] = $row->id_matakuliah;
+        }
+
+        // Satu query agregat untuk seluruh matakuliah (sebelumnya 2 query per matakuliah).
+        $agregat = [];
+        foreach (array_chunk(array_values(array_unique($ids)), 500) as $chunk) {
+            $rows = $this->db->select('kd.id_matakuliah, COUNT(*) AS semua, SUM(khd.nilai_akhir IS NOT NULL) AS terisi', false)
+                ->from('krs_detail as kd')
+                ->join('khs_detail as khd', 'kd.kode_krs_detail=khd.kode_krs_detail')
+                ->join('matakuliah as mak', 'mak.id_matakuliah=kd.id_matakuliah')
+                ->join('krs', 'krs.kode_krs=kd.kode_krs')
+                ->where('krs.kode_tahun_akademik', $kode_tahun_akademik)
+                ->where_not_in('kd.status', ['K'])
+                ->where_in('kd.id_matakuliah', $chunk)
+                ->group_by('kd.id_matakuliah')
+                ->get()->result();
+            foreach ($rows as $r) {
+                $agregat[$r->id_matakuliah] = $r;
+            }
+        }
+
         $hasil = [];
         $i = 0;
         foreach ($matakuliah as $row) {
-            $total = $this->db->select('kd.kode_krs_detail,mak.kode_matakuliah, nama_matakuliah,nilai_akhir')
-                ->from('krs_detail as kd')
-                ->join('khs_detail as khd', 'kd.kode_krs_detail=khd.kode_krs_detail')
-                ->join('matakuliah as mak', 'mak.id_matakuliah=kd.id_matakuliah')
-                ->join('krs', 'krs.kode_krs=kd.kode_krs')
-                ->where('krs.kode_tahun_akademik', $kode_tahun_akademik)
-                ->where_not_in('status', ['K'])
-                ->where('kd.id_matakuliah', $row->id_matakuliah)
-                ->get()->num_rows();
-
-            $terisi = $this->db->select('kd.kode_krs_detail,mak.kode_matakuliah, nama_matakuliah,nilai_akhir')
-                ->from('krs_detail as kd')
-                ->join('khs_detail as khd', 'kd.kode_krs_detail=khd.kode_krs_detail')
-                ->join('matakuliah as mak', 'mak.id_matakuliah=kd.id_matakuliah')
-                ->join('krs', 'krs.kode_krs=kd.kode_krs')
-                ->where('krs.kode_tahun_akademik', $kode_tahun_akademik)
-                ->where_not_in('status', ['K'])
-                ->where('nilai_akhir IS NOT NULL')
-                ->where('kd.id_matakuliah', $row->id_matakuliah)
-                ->get()->num_rows();
+            $total = isset($agregat[$row->id_matakuliah]) ? (int) $agregat[$row->id_matakuliah]->semua : 0;
+            $terisi = isset($agregat[$row->id_matakuliah]) ? (int) $agregat[$row->id_matakuliah]->terisi : 0;
 
             $hasil[$i]['semua'] = $total;
             $hasil[$i]['terisi'] = $terisi;
@@ -291,7 +294,6 @@ class NilaiService extends MY_Service {
         }
         return $hasil;
     }
-
     public function get_persentase_penginputan_semua($kode_tahun_akademik) {
         $this->load->model('jurusan/program_studi/nama_jurusan_model');
         $prodi = $this->nama_jurusan_model->get();
@@ -341,7 +343,7 @@ class NilaiService extends MY_Service {
             return array();
         }
 
-        $sistem_penilaian = $this->db->where('kode_sistem_penilaian', '1')
+        $sistem_penilaian = $this->db->where('kode_sistem_penilaian', self::KODE_SISTEM_PENILAIAN_AKTIF)
             ->order_by('kode_sistem_penilaian_detail', 'ASC')
             ->get('sistem_penilaian_detail')
             ->result();
@@ -420,7 +422,7 @@ class NilaiService extends MY_Service {
             ->join('mbkm','mbkm.nim = mah.nim','left')
             ->join('khs_detail as khd', 'kd.kode_krs_detail=khd.kode_krs_detail')
             ->where('kelas.kelas_id', $kelas_id)
-            ->where('spd.kode_sistem_penilaian', 1)
+            ->where('spd.kode_sistem_penilaian', self::KODE_SISTEM_PENILAIAN_AKTIF)
             ->group_by('nama_mahasiswa')
             ->order_by('substr(mah.nim,1,2) asc')
             ->order_by('substr(mah.nim,6,1) asc')
@@ -437,7 +439,7 @@ class NilaiService extends MY_Service {
 
         $data['query4'] = $this->db->select('*')
             ->from('sistem_penilaian_detail')
-            ->where('kode_sistem_penilaian=', 1)
+            ->where('kode_sistem_penilaian=', self::KODE_SISTEM_PENILAIAN_AKTIF)
             ->order_by('bobot_nilai', 'desc')
             ->get()->result();
       
@@ -656,6 +658,36 @@ class NilaiService extends MY_Service {
         $sql .= " WHERE krs.kode_tahun_akademik=? AND substr(krs.nim,3,3)=? ";
         $sql .= " ORDER BY substr(matakuliah.kode_matakuliah,6,1), right(matakuliah.kode_matakuliah,4), matakuliah.nama_matakuliah ";
         return $this->db->query($sql, array($kode_tahun_akademik, $kode_jurusan_jenjang))->result();
+    }
+
+    public function getLogAktivitasByNim($nim) {
+        return $this->db->select('l.*, mak.nama_matakuliah, mak.kode_matakuliah')
+            ->from('log_aktivitas_nilai as l')
+            ->join('matakuliah as mak', 'mak.id_matakuliah=l.id_matakuliah', 'left')
+            ->where('l.nim', $nim)
+            ->order_by('l.id', 'DESC')
+            ->get()->result();
+    }
+
+    public function getMahasiswaWithProdiByNim($nim) {
+        return $this->db->select('mhs.*, ps.nama_program_studi')
+            ->from('mahasiswa as mhs')
+            ->join('program_studi as ps', 'ps.kode_program_studi=mhs.program_studi_kode', 'left')
+            ->where('mhs.nim', $nim)
+            ->get()->row_object();
+    }
+
+    public function getTidakBerhakByKrsDetail($kode_krs_detail) {
+        $row = $this->db->where('kode_krs_detail', $kode_krs_detail)->get('khs_detail')->row();
+        return $row ? $row->tidak_berhak : 'N';
+    }
+
+    public function getNimSemesterByKrsDetail($kode_krs_detail) {
+        return $this->db->select('krs.nim, krs.semester')
+            ->from('krs_detail as kd')
+            ->join('krs', 'krs.kode_krs=kd.kode_krs')
+            ->where('kd.kode_krs_detail', $kode_krs_detail)
+            ->get()->row_object();
     }
 }
 ?>

@@ -1,6 +1,6 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
-class Kalender extends CI_Controller{
+class Kalender extends Mahasiswa_Controller{
 
     public function __construct()
     {
@@ -10,9 +10,6 @@ class Kalender extends CI_Controller{
             'jurusan/m_tahun_akademik',
         ));
         $this->load->service('MahasiswaService');
-        if ($this->session->userdata('status') !== 'login_mahasiswa') {
-            redirect('mahasiswa/Login_mahasiswa');
-        }
 
     }
 
@@ -24,7 +21,7 @@ class Kalender extends CI_Controller{
         }
         $tahun_akadmeik = $ta->ta;
         $data = array(
-            'conten' => 'mahasiswa/V_kalender',
+            'content' => 'mahasiswa/V_kalender',
             'judul' => 'Kalender Akademik ' . $tahun_akadmeik,
         );
 

@@ -194,7 +194,7 @@
                 sesuai: <?= (int) $summary_audit['sesuai'] ?>,
                 selisih: <?= (int) $summary_audit['selisih'] ?>,
                 status_keterangan: '<?= e($summary_audit['sesuai']) ?> Sesuai, <?= e($summary_audit['selisih']) ?> Selisih',
-                nama_siska: '<?= $siska ? addslashes($siska->nama_mahasiswa) : '' ?>',
+                nama_siska: <?= json_encode($siska ? $siska->nama_mahasiswa : '') ?>,
                 status_siska: '<?= $siska ? ($siska->status === 'A' ? 'Aktif' : 'Non-Aktif') : '-' ?>'
             });
         }

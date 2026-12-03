@@ -2,18 +2,10 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Daftar extends CI_Controller {
+class Daftar extends Admin_Controller {
 
     function __construct() {
         parent::__construct();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        }
-        $class = $this->router->fetch_class();
-        $id_user = $this->session->userdata('id');
-        if (!rbac_cek($class, $id_user)) {
-            redirect(site_url('denied'));
-        }
         $this->load->model(array(
             'akademik/krs_model',
             'kuisioner/kelas_model',
@@ -26,6 +18,7 @@ class Daftar extends CI_Controller {
         ));
 
         $this->load->service('MbkmService');
+        $this->load->service('AkademikCalculatorService');
     }
 
     public function index() {
@@ -54,14 +47,7 @@ class Daftar extends CI_Controller {
         $data['sub_judul'] = 'Log Aktivitas MBKM';
         $data['title_h1'] = '<li><a href="' . site_url('admin/mbkm/daftar') . '"><i class="fa fa-globe"></i> MBKM</a></li>';
         $data['title_h2'] = '<li class="active">Log Aktivitas MBKM</li>';
-        $this->db->select('l.*, mak.nama_matakuliah, mak.kode_matakuliah, mhs.nama_mahasiswa, ta.tahun_akademik as nama_tahun_akademik, ta.semester as semester_ta');
-        $this->db->from('log_aktivitas_nilai as l');
-        $this->db->join('matakuliah as mak', 'mak.id_matakuliah=l.id_matakuliah', 'left');
-        $this->db->join('mahasiswa as mhs', 'mhs.nim=l.nim', 'left');
-        $this->db->join('tahun_akademik as ta', 'ta.kode_tahun_akademik=l.kode_tahun_akademik', 'left');
-        $this->db->where('l.sumber', 'mbkm');
-        $this->db->order_by('l.id', 'DESC');
-        $data['log'] = $this->db->get()->result();
+        $data['log'] = $this->mbkmservice->getMbkmLog();
         $this->load->view('admin/template/V_main', $data);
     }
 
@@ -73,7 +59,7 @@ class Daftar extends CI_Controller {
         $data['ta'] = $ta;
         $data['mahasiswa'] = $this->mbkmservice->getMahasiswaMbkm($ta);
         $this->load->view('admin/mbkm/V_data_mhs_mbkm',$data);
-        // echo json_encode($data);
+
     }
 
     public function search_mahasiswa($nim = '', $ta = '') {
@@ -173,23 +159,13 @@ class Daftar extends CI_Controller {
         $update = $this->mbkmservice->updateNilaiMhs($id, $nilai);
 
         if ($update) {
-            $nim_row = $this->db->select('mhs.nim')
-                ->from('khs_detail as khd')
-                ->join('krs_detail as krd','krd.kode_krs_detail = khd.kode_krs_detail')
-                ->join('krs','krs.kode_krs = krd.kode_krs')
-                ->join('mahasiswa as mhs','mhs.nim = krs.nim')
-                ->where('khd.kode_khs_detail', $id)
-                ->get()->row_object();
+            $nim_row = $this->mbkmservice->getNimByKodeKhsDetail($id);
 
             $grade = '-';
             if ($nim_row) {
                 $data_penilaian = sistem_penilaian($nim_row->nim);
-                foreach ($data_penilaian as $key) {
-                    if (($key['nilai_minimum'] <= $nilai) && ($nilai <= $key['nilai_maksimum'])) {
-                        $grade = $key['grade'];
-                        break;
-                    }
-                }
+                $resolved = $this->akademikcalculatorservice->resolveGradeFromArray($nilai, (array) $data_penilaian, '-', false);
+                $grade = $resolved['grade'];
             }
 
             $res['status'] = 1;
@@ -258,7 +234,7 @@ class Daftar extends CI_Controller {
         $khs['nama_mahasiswa'] = $this->mbkmservice->getNamaMahasiswa($nim);
         $khs['tahun_akademik'] = $ta->tahun_akademik;
         $khs['semester'] = $semester;
-        // die();
+
         $i = 0;
         foreach ($data_krs as $row) {
             $khs['nim'] = $nim;
@@ -267,13 +243,9 @@ class Daftar extends CI_Controller {
             $khs['data_nilai'][$i]['nama_matakuliah'] = $row->nama_matakuliah;
             $khs['data_nilai'][$i]['sks'] = $row->sks;
             $khs['data_nilai'][$i]['tb'] = $row->tidak_berhak;
-            $nilai_akhir = $row->nilai_akhir * 1;
-            foreach ($data_penilaian as $key) {
-                if (($key['nilai_minimum'] <= $nilai_akhir) && ($nilai_akhir <= $key['nilai_maksimum'])) {
-                    $khs['data_nilai'][$i]['grade'] = $key['grade'];
-                    $khs['data_nilai'][$i]['sksn'] = $key['bobot_nilai'] * $row->sks;
-                }
-            }
+            $calc = $this->akademikcalculatorservice->hitungSksn($row->nilai_akhir, $row->sks, (array) $data_penilaian, '-', true);
+            $khs['data_nilai'][$i]['grade'] = $calc['grade'];
+            $khs['data_nilai'][$i]['sksn'] = $calc['sksn'];
             $khs['sksn'] = $khs['sksn'] + $khs['data_nilai'][$i]['sks'];
             $khs['kaprodi'] = $this->Ketua_jurusan_model->get_kaprodi($program_studi->kode_program_studi);
             $khs['maksimum_sks'] = 20;
@@ -283,7 +255,7 @@ class Daftar extends CI_Controller {
 
         $data['data'] = $khs;
         $data['prodi'] = $program_studi;
-        // echo json_encode($khs);
+
         $this->load->view('admin/mbkm/print_view_khs_aktif', $data);
     }
     public function print_view_non_aktif($nim, $kode_ta) {
@@ -318,13 +290,9 @@ class Daftar extends CI_Controller {
             $khs['data_nilai'][$i]['nama_matakuliah'] = $row->nama_matakuliah;
             $khs['data_nilai'][$i]['sks'] = $row->sks;
             $khs['data_nilai'][$i]['tb'] = $row->tidak_berhak;
-            $nilai_akhir = $row->nilai_akhir * 1;
-            foreach ($data_penilaian as $key) {
-                if (($key['nilai_minimum'] <= $nilai_akhir) && ($nilai_akhir <= $key['nilai_maksimum'])) {
-                    $khs['data_nilai'][$i]['grade'] = $key['grade'];
-                    $khs['data_nilai'][$i]['sksn'] = $key['bobot_nilai'] * $row->sks;
-                }
-            }
+            $calc = $this->akademikcalculatorservice->hitungSksn($row->nilai_akhir, $row->sks, (array) $data_penilaian, '-', true);
+            $khs['data_nilai'][$i]['grade'] = $calc['grade'];
+            $khs['data_nilai'][$i]['sksn'] = $calc['sksn'];
             $khs['sksn'] = $khs['sksn'] + $khs['data_nilai'][$i]['sks'];
             $khs['kaprodi'] = $this->Ketua_jurusan_model->get_kaprodi($program_studi->kode_program_studi);
             $khs['maksimum_sks'] = 20;

@@ -1,53 +1,66 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
-class pengguna_model extends CI_Model {
 
-    private $table = "pengguna";
-
-    function get() {
-        return $this->db->get($this->table)->result();
+/**
+ * Backward-compatible facade delegating to User_model.
+ */
+class Pengguna_model extends CI_Model
+{
+    private function userModel()
+    {
+        if (!isset($this->user_model)) {
+            $this->load->model('User_model', 'user_model');
+        }
+        return $this->user_model;
     }
 
-    function countAll() {
-        return $this->db->count_all($this->table);
+    public function get()
+    {
+        return $this->userModel()->getAll();
     }
 
-    function add($data = []) {
-        return $this->db->insert($this->table, $data);
+    public function countAll()
+    {
+        return $this->userModel()->countAll();
     }
 
-    function edit($kode) {
-        return $this->db->get_where($this->table, array('kode_pengguna' => $kode))->row();
+    public function add($data = [])
+    {
+        return $this->userModel()->insert($data);
     }
 
-    function del($kode) {
-        return $this->db->delete($this->table, array('kode_pengguna' => $kode));
+    public function edit($kode)
+    {
+        return $this->userModel()->findById($kode);
     }
 
-    function get_pagination($limit, $offset) {
-        return $this->db->select('*')
-            ->from('pengguna')
-            ->join('role', 'role.id_role=pengguna.id_role', 'left')
-            ->limit($limit)
-            ->offset($offset)
-            ->get()->result();
+    public function del($kode)
+    {
+        return $this->userModel()->delete($kode);
     }
 
-    function getPagination($limit, $offset) {
+    public function get_pagination($limit, $offset)
+    {
+        return $this->userModel()->getPaginated($limit, $offset);
+    }
+
+    public function getPagination($limit, $offset)
+    {
         return $this->get_pagination($limit, $offset);
     }
 
-    function update($kode, $data = []) {
-        return $this->db->update($this->table, $data, array('kode_pengguna' => $kode));
-    }
-
-    function update_password($id_pengguna, $data)
+    public function update($kode, $data = [])
     {
-        return $this->db->where('kode_pengguna', $id_pengguna)->update('pengguna',$data);
+        return $this->userModel()->update($kode, $data);
     }
 
-    function getAllRoles() {
-        return $this->db->get('role')->result();
+    public function update_password($id_pengguna, $data)
+    {
+        return $this->userModel()->update($id_pengguna, $data);
     }
 
+    public function getAllRoles()
+    {
+        return $this->userModel()->getAllRoles();
+    }
 }

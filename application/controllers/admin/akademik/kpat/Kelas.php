@@ -1,7 +1,7 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Kelas extends CI_Controller
+class Kelas extends Admin_Controller
 {
 
     var $limit = 50;
@@ -20,21 +20,11 @@ class Kelas extends CI_Controller
 
         $this->load->service('KPATService');
 
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        } else {
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
     }
   	public function add_kelas() {
       	$tahun_akademik = $this->input->post('ta');
         $nama_kelas_id = $this->input->post('nama_kelas_id');
-        //$tahun_akademik = tahun_akademik()->kode_tahun_akademik;
+
         $kode_program_studi = $this->session->userdata('kode_program_studi_sess');
         $id_matakuliah = $this->session->userdata('id_matakuliah_sess');
         $data_kelas = array(
@@ -51,7 +41,7 @@ class Kelas extends CI_Controller
             $res['status'] = 0;
         }
         echo json_encode($res);
-        //echo json_encode($data_kelas);
+
     }
   	public function tidak_kelas($matakuliah_id, $kode_tahun_akademik) {
         $sub = $this->kpatservice->getKelasMahasiswaDetail($matakuliah_id, $kode_tahun_akademik);
@@ -68,9 +58,13 @@ class Kelas extends CI_Controller
             $data['semua_mhs'] = $query_builder->get()->result();
         }
         $this->load->view('admin/akademik/kpat/kelas/partial/V_mahasiswa_no_kelas', $data);
-        
+
     }
   	public function generate_kelas($kode_program_studi, $id_matakuliah, $kode_tahun_akademik) {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            return;
+        }
        	$matakuliah_kelas = $this->kelas_kpat_model->get_matakuliah_kelas($kode_tahun_akademik, $kode_program_studi, $id_matakuliah);
         $nama_kelas = $this->kelas_kpat_model->get_nama_kelas();
         $data_mahasiswa = $this->nama_jurusan_model->get_mahasiswa_kelas_by_kode_prodi($kode_program_studi, $id_matakuliah);
@@ -114,7 +108,7 @@ class Kelas extends CI_Controller
         $data['data'] = $query;
         $this->load->view('admin/akademik/kpat/kelas/partial/V_matakuliah', $data);
     }
-    
+
     public function get_nama_kelas($kode_program_studi, $id_matakuliah, $kode_tahun_akademik) {
         $kode_tahun_akademik = $kode_tahun_akademik;
         $data_sess = array(
@@ -130,8 +124,12 @@ class Kelas extends CI_Controller
         $data['nama_kelas'] = $this->kelas_kpat_model->get_kelas_combobox($kode_tahun_akademik, $kode_program_studi, $id_matakuliah);
         $this->load->view('admin/akademik/kpat/kelas/partial/V_nama_kelas', $data);
     }
-    
+
     public function hapus_kelas($kelas_id) {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            return;
+        }
         $hapus = $this->kpatservice->hapusKelasKpat($kelas_id);
 
         if ($hapus) {
@@ -162,8 +160,11 @@ class Kelas extends CI_Controller
         $this->load->view('admin/akademik/kpat/kelas/partial/V_mahasiswa_kelas', $data);
     }
     public function simpan_pengampu($kelas_id) {
-        //    $kelas_id = $this->input->post('kelas_id');
+
         $kode_dosen = $this->input->post('kode_dosen');
+        if (!is_array($kode_dosen)) {
+            return;
+        }
 
         foreach ($kode_dosen as $key => $value) {
             $data_mengajar = array(
@@ -180,6 +181,10 @@ class Kelas extends CI_Controller
         return $this->load->view('admin/akademik/kpat/kelas/partial/V_pengampu', $data);
     }
     public function hapus_pengampu($id) {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            return;
+        }
         $hapus = $this->mengajar_model_kpat->hapus($id);
 
         if ($hapus) {
@@ -195,11 +200,13 @@ class Kelas extends CI_Controller
     public function pindah_kelas() {
         $kelas_mahsiswa_id = $this->input->post('kelas_mahasiswa_id');
         $kelas_id = $this->input->post('kelas_id');
-        foreach ($kelas_mahsiswa_id as $key => $value) {
-            $data_update = array(
-                'kelas_id' => $kelas_id,
-            );
-            $pindah = $this->kelas_kpat_model->pindah_kelas($data_update, $value);
+        if (is_array($kelas_mahsiswa_id)) {
+            foreach ($kelas_mahsiswa_id as $key => $value) {
+                $data_update = array(
+                    'kelas_id' => $kelas_id,
+                );
+                $pindah = $this->kelas_kpat_model->pindah_kelas($data_update, $value);
+            }
         }
         $this->session->set_flashdata('info',
                 '<script>swal("Success", "Data berhasil diubah", "success");</script>'
@@ -226,16 +233,16 @@ class Kelas extends CI_Controller
         }
         echo json_encode($res);
     }
-    public function autocomplate() {
+    public function autocomplete() {
         $keyword = $this->input->post('keyword');
         $id_matakuliah = $this->input->post('id_matakuliah');
         $kode_tahun_akademik = $this->input->post('kode_tahun_akademik');
-        $result = $this->kelas_kpat_model->autocomplate($keyword, $id_matakuliah, $kode_tahun_akademik);
+        $result = $this->kelas_kpat_model->autocomplete($keyword, $id_matakuliah, $kode_tahun_akademik);
         if ($keyword != '') {
             if (!empty($result)) {
                 echo '<ul id="nim-list" class="list-group">';
                 foreach ($result as $nim) {
-                    echo '<li onClick="selectNim(' . e($nim->nim) . ',' . e($nim->kode_krs_detail) . ')" class="list-group-item">' . e($nim->nim) . ' - ' . e($nim->nama_mahasiswa) . '</li>';
+                    echo '<li onClick="selectNim(' . e(json_encode($nim->nim)) . ',' . e(json_encode($nim->kode_krs_detail)) . ')" class="list-group-item">' . e($nim->nim) . ' - ' . e($nim->nama_mahasiswa) . '</li>';
                 }
                 echo '</ul>';
             } else {
@@ -243,7 +250,15 @@ class Kelas extends CI_Controller
             }
         }
     }
+
+    public function autocomplate() {
+        $this->autocomplete();
+    }
     public function hapus($kelas_mahasiswa_id) {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            return;
+        }
         $hapus = $this->kelas_kpat_model->hapus($kelas_mahasiswa_id);
 
         if ($hapus) {
@@ -256,16 +271,18 @@ class Kelas extends CI_Controller
 
         echo json_encode($res);
     }
-    
+
     public function add_mahasiswa() {
         $kode_krs_detail = $this->input->post('kode_krs_detail');
         $kelas_id = $this->input->post('kelas_id');
-        foreach ($kode_krs_detail as $key => $value) {
-            $data_insert = array(
-                'kelas_id' => $kelas_id,
-                'kode_krs_detail' => $value,
-            );
-            $this->kpatservice->tambahMahasiswaKpat($data_insert);
+        if (is_array($kode_krs_detail)) {
+            foreach ($kode_krs_detail as $key => $value) {
+                $data_insert = array(
+                    'kelas_id' => $kelas_id,
+                    'kode_krs_detail' => $value,
+                );
+                $this->kpatservice->tambahMahasiswaKpat($data_insert);
+            }
         }
     }
 }

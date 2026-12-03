@@ -2,13 +2,12 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Cetak_nilai extends CI_Controller {
+class Cetak_nilai extends Dosen_Controller {
+
+    protected $allow_admin_access = true;
 
     public function __construct() {
         parent::__construct();
-        if (!$this->session->userdata('alamat_email') && !$this->session->userdata('nama_login')) {
-            redirect(site_url('login/dosen'));
-        }
         $this->load->library('qrcode/ciqrcode');
         $this->load->service('DosenAkademikService');
     }
@@ -27,12 +26,6 @@ class Cetak_nilai extends CI_Controller {
         $data['query4'] = $this->dosenakademikservice->getCetakQuery4();
         $data['nama_dosen'] = $this->dosenakademikservice->getCetakNamaDosen($id);
 
-       // $data['data'] = base_url() . 'verifikasi/nilai/' . hash("sha256", $id);
-       // $data['level'] = 'C';
-       // $data['size'] = 2;
-       // $data['savename'] = FCPATH . 'tes.png';
-       // $this->ciqrcode->generate($data);
-
         if ($data['query1']) {
             $namafile = $data['query1']->mtkm . " - " . $data['query1']->nama_matakuliah . " - Kelas " . $data['query1']->nama_kelas . ".pdf";
         } else {
@@ -47,7 +40,6 @@ class Cetak_nilai extends CI_Controller {
         $mpdf->WriteHTML($html);
         $mpdf->Output($namafile, "D");
 
-//      $this->load->view("dosen/V_cetak_nilai", $data);
     }
 
 }

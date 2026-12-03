@@ -332,7 +332,7 @@ class Perwalian_model extends CI_Model
         );
     }
 
-    function autocomplate($keyword)
+    function autocomplete($keyword)
     {
         return $this->db->select('*')
             ->from('perwalian')
@@ -341,6 +341,11 @@ class Perwalian_model extends CI_Model
             ->order_by('nim')
             ->limit(6)
             ->get()->result_object();
+    }
+
+    function autocomplate($keyword)
+    {
+        return $this->autocomplete($keyword);
     }
 
     function cek_mahasiswa_baru($ta)
@@ -843,4 +848,23 @@ class Perwalian_model extends CI_Model
             ->get()->result();
     }
 
+    public function countKonsultasiByNims(array $nim_list)
+    {
+        if (empty($nim_list)) {
+            return 0;
+        }
+        return (int) $this->db->where_in('nim', $nim_list)->count_all_results('konsultasi_perwalian');
+    }
+
+    public function buatKonsultasiPerwalianByNim($kode_tahun_akademik, $nim)
+    {
+        $sql = "INSERT INTO konsultasi_perwalian (kode_tahun_akademik, nim, kode_dosen, status_cetak)
+                SELECT ?, p.nim, p.kode_dosen, 'N'
+                FROM perwalian p
+                WHERE p.nim = ? AND NOT EXISTS (
+                    SELECT 1 FROM konsultasi_perwalian kp
+                    WHERE kp.nim = p.nim AND kp.kode_tahun_akademik = ?)";
+        $created = $this->db->query($sql, array($kode_tahun_akademik, $nim, $kode_tahun_akademik));
+        return $created ? $this->db->affected_rows() : 0;
+    }
 }

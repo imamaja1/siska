@@ -1,7 +1,7 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Impersonasi_mahasiswa extends CI_Controller
+class Impersonasi_mahasiswa extends Admin_Controller
 {
     protected $limit = 20;
 
@@ -13,14 +13,6 @@ class Impersonasi_mahasiswa extends CI_Controller
             'jurusan/m_tahun_akademik',
             'jurusan/program_studi/nama_jurusan_model',
         ));
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        }
-        $id_user = $this->session->userdata('id');
-        if (!rbac_cek($class, $id_user)) {
-            redirect(site_url('denied'));
-        }
     }
 
     public function index()
@@ -31,34 +23,11 @@ class Impersonasi_mahasiswa extends CI_Controller
         $offset = (int) $this->input->get('hal') ?: 0;
 
         $data['list_prodi'] = $this->nama_jurusan_model->get();
-        $data['list_angkatan'] = $this->db->query("select distinct(substr(nim,1,2)) as angkatan from mahasiswa order by angkatan desc")->result();
+        $data['list_angkatan'] = $this->Mahasiswa_model->getListAngkatan();
         $data['prodi_filter'] = $prodi_filter;
         $data['angkatan_filter'] = $angkatan_filter;
 
-        $apply_filter = function ($db) use ($prodi_filter, $angkatan_filter, $keyword) {
-            $db->from('mahasiswa as mah');
-            $db->join('program_studi as ps', 'mah.program_studi_kode = ps.kode_program_studi', 'left');
-            if ($prodi_filter) {
-                $db->where('mah.program_studi_kode', $prodi_filter);
-            }
-            if ($angkatan_filter) {
-                $db->where('substr(mah.nim,1,2)', $angkatan_filter);
-            }
-            if ($keyword !== '') {
-                $db->group_start()
-                   ->like('mah.nim', $keyword)
-                   ->or_like('mah.nama_mahasiswa', $keyword)
-                   ->group_end();
-            }
-        };
-
-        $this->db->select('count(*) as total', false);
-        $apply_filter($this->db);
-        $total = $this->db->get()->row()->total;
-
-        $this->db->select('mah.nim, mah.nama_mahasiswa, ps.nama_program_studi');
-        $apply_filter($this->db);
-        $this->db->order_by('mah.nim', 'desc');
+        $total = $this->Mahasiswa_model->countFiltered($prodi_filter, $angkatan_filter, $keyword);
 
         if ($total > $this->limit) {
             $this->load->library('pagination');
@@ -76,7 +45,7 @@ class Impersonasi_mahasiswa extends CI_Controller
             ]);
         }
         $data['pagination'] = ($total > $this->limit) ? $this->pagination->create_links() : '';
-        $data['mahasiswa'] = $this->db->limit($this->limit, $offset)->get()->result();
+        $data['mahasiswa'] = $this->Mahasiswa_model->getFilteredPaginated($prodi_filter, $angkatan_filter, $keyword, $this->limit, $offset);
 
         $this->load->view('admin/template/V_main', [
             'content'   => 'admin/impersonasi/V_mahasiswa',
@@ -90,6 +59,10 @@ class Impersonasi_mahasiswa extends CI_Controller
     public function menyamar($nim)
     {
         if (strtoupper($this->input->method()) !== 'POST') {
+            redirect('admin/impersonasi_mahasiswa');
+            return;
+        }
+        if ($this->session->userdata('is_impersonating')) {
             redirect('admin/impersonasi_mahasiswa');
             return;
         }
@@ -108,6 +81,12 @@ class Impersonasi_mahasiswa extends CI_Controller
             'kode_pengguna' => $this->session->userdata('kode_pengguna'),
             'id_role'       => $this->session->userdata('id_role'),
             'id'            => $this->session->userdata('id'),
+            'sekarang'      => $this->session->userdata('sekarang'),
+        ]);
+
+        $this->session->unset_userdata([
+            'nama_pengguna', 'nama_login', 'kode_pengguna', 'id_role', 'id', 'sekarang',
+            'kode_dosen', 'nama_dosen', 'alamat_email',
         ]);
 
         $this->session->set_userdata([
@@ -119,6 +98,7 @@ class Impersonasi_mahasiswa extends CI_Controller
             'foto'                => $mahasiswa->foto,
             'jenis_kelamin'       => $mahasiswa->jenis_kelamin,
         ]);
+        $this->session->sess_regenerate(TRUE);
 
         redirect('mahasiswa/home');
     }

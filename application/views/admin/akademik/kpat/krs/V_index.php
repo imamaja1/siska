@@ -18,7 +18,7 @@
                     <select required class="form-control" name="tahun_akademik">
                         <option value="" selected disabled>Pilih</option>
                         <?php foreach ($tahun_akademik as $row) { ?>
-                            <option value="<?= e($row->kode_tahun_akademik) ?>"><?php echo $row->tahun_akademik; if($row->semester == 0){echo "- Genap";}else{echo "- Ganjil";}?></option>
+                            <option value="<?= e($row->kode_tahun_akademik) ?>"><?= e($row->tahun_akademik); ?><?= ($row->semester == 0) ? "- Genap" : "- Ganjil"; ?></option>
                         <?php } ?>
                     </select>
                 </div>
@@ -120,7 +120,7 @@
         $("#search-box").keyup(function(){
             $.ajax({
                 type: "POST",
-                url: "<?= site_url('admin/akademik/kpat/krs/autocomplate')  ?>",
+                url: "<?= site_url('admin/akademik/kpat/krs/autocomplete')  ?>",
                 data:'keyword='+$(this).val(),
                 beforeSend: function(){
                     $("#search-box").css("background","#FFF url(LoaderIcon.gif) no-repeat 165px");

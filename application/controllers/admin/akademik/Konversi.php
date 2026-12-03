@@ -1,6 +1,6 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
-class Konversi extends CI_Controller{
+class Konversi extends Admin_Controller{
 
     public function __construct()
     {
@@ -19,16 +19,6 @@ class Konversi extends CI_Controller{
             'akademik/Krs_detail_model',
         ));
 
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        }else{
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
         $this->load->service('PerkuliahanService');
     }
 
@@ -46,8 +36,7 @@ class Konversi extends CI_Controller{
 
     public function konversi($nim)
     {
-//        $nama_kurikulum = $this->m_nama_kurikulum->get_nama_kurikulum_by_nim($nim);
-//        $kode_nama_kurikulum = $nama_kurikulum->kode_nama_kurikulum;
+
         $kode_nama_kurikulum = kode_nama_kurikulum($nim);
         $data['content'] = 'admin/akademik/konversi/V_konversi';
         $data['judul'] = 'Akademik';
@@ -97,7 +86,6 @@ class Konversi extends CI_Controller{
             redirect('admin/akademik/konversi/edit/' . $nim);
         }
     }
-
 
     public function ubah_krs_nilai_konversi() {
         $input = filter_input_array(INPUT_POST);

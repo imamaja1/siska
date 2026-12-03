@@ -2,13 +2,12 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class home extends CI_Controller {
+class Home extends Admin_Controller {
+
+    protected $skip_rbac = true;
 
     public function __construct() {
         parent::__construct();
-        if (!$this->session->userdata('nama_login')) {
-            redirect(site_url('login_admin/login'));
-        }
     }
 
     public function index() {

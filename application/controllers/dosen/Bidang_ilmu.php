@@ -1,16 +1,9 @@
 <?php
 
-class Bidang_ilmu extends CI_Controller {
+class Bidang_ilmu extends Dosen_Controller {
 
     public function __construct() {
         parent::__construct();
-//        $this->load->model(array(
-//            'jurusan/bidang_ilmu',
-//            'jurusan/bidang_ilmu_detail',
-//        ));
-        if (!$this->session->userdata('alamat_email')) {
-            redirect('login/dosen');
-        }
         $this->load->service('DosenService');
     }
 
@@ -28,6 +21,11 @@ class Bidang_ilmu extends CI_Controller {
     }
 
     public function add_bidang_ilmu($id_bidang) {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            echo json_encode("false");
+            return;
+        }
 
         $kode_dosen = $this->session->userdata('kode_dosen');
 
@@ -58,6 +56,14 @@ class Bidang_ilmu extends CI_Controller {
     }
 
     public function hapus_bidang_ilmu_detail($id_bidang_ilmu_detail) {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            return;
+        }
+        if (!$this->dosenservice->hasBidangIlmuDetailAccess($this->session->userdata('kode_dosen'), $id_bidang_ilmu_detail)) {
+            show_error('Anda tidak memiliki akses untuk menghapus bidang ilmu ini.', 403, 'Akses Ditolak');
+            return;
+        }
         $this->dosenservice->deleteBidangIlmuDetail($id_bidang_ilmu_detail);
     }
 
@@ -82,7 +88,7 @@ class Bidang_ilmu extends CI_Controller {
             $data['data_bidang_ilmu'] = $this->dosenservice->getBidangIlmuByProdiDistinct($program_studi['kode_program_studi']);
             $data['data_bidang_ilmu2'] = $this->dosenservice->getBidangIlmuDetailByProdi($program_studi['kode_program_studi']);
             $data['dosen'] = $this->dosenservice->getDosenByHomebase($program_studi['kode_program_studi']);
-            
+
             $data['total_dosen'] = count($data['dosen']);
 
             $data['dosen_sudah_ngisi'] = $this->dosenservice->getDosenSudahBidang($program_studi['kode_program_studi']);
@@ -91,7 +97,7 @@ class Bidang_ilmu extends CI_Controller {
             $data['sudah_ngisi'] = count($data['dosen_sudah_ngisi']);
             $data['belum_ngisi'] = count($data['dosen_belum_ngisi']);
         } else {
-            
+
         }
 
         $this->load->view('dosen/template/V_main', $data);
@@ -116,24 +122,20 @@ class Bidang_ilmu extends CI_Controller {
             $data['data_bidang_ilmu'] = $this->dosenservice->getBidangIlmuByProdiSub($kode_dosen);
             $data['data_bidang_ilmu2'] = $this->dosenservice->getBidangIlmuDetailByProdiSub($kode_dosen);
              $data['dosen'] = $this->dosenservice->getDosenByHomebaseSub($kode_dosen);
-            
-            $data['total_dosen'] = count($data['dosen']);
 
+            $data['total_dosen'] = count($data['dosen']);
 
              $data['dosen_sudah_ngisi'] = $this->dosenservice->getDosenSudahBidangSub($kode_dosen);
             $data['dosen_belum_ngisi'] = $this->dosenservice->getDosenBelumBidangSub($kode_dosen);
 
-                    
             $data['sudah_ngisi'] = count($data['dosen_sudah_ngisi']);
             $data['belum_ngisi'] = count($data['dosen_belum_ngisi']);
         } else {
-            
+
         }
 
         $this->load->view('dosen/template/V_main', $data);
     }
-
-   
 
     public function jumlah_dosen($id) {
         $query = $this->dosenservice->getJumlahDosenBidang($id);

@@ -184,4 +184,39 @@ class KuisionerService extends MY_Service {
         }
         return $data;
     }
+
+    public function getCetakAllData($kode_tahun_akademik) {
+        $this->load->model(array('kuisioner/kelas_model', 'kuisioner/kuisioner_model'));
+        $tahun_akademik = $this->db->select('*, tahun_akademik as ta')
+            ->from('tahun_akademik')
+            ->where('kode_tahun_akademik', $kode_tahun_akademik)
+            ->get()
+            ->row_object();
+
+        $matakuliah = $this->kelas_model->get_matakuliah_by_kode_tahun_akademik($kode_tahun_akademik);
+        $items = array();
+        foreach ($matakuliah as $mak) {
+            $kelas_list = $this->kelas_model->get_kelas_by_kode_makul($mak->id_matakuliah, $kode_tahun_akademik);
+            foreach ($kelas_list as $kel) {
+                $kelas_obj = $this->kelas_model->get_nama_kelas_by_kelas_id($kel->kelas_id);
+                $top = $this->kuisioner_model->get_matakuliah_dan_dosen($kode_tahun_akademik, $mak->id_matakuliah, $kel->kelas_id);
+                $data = $this->kuisioner_model->get_hasil_kuisioner($kode_tahun_akademik, $mak->id_matakuliah, $kel->kelas_id);
+                $items[] = array(
+                    'nama_kelas'     => $kelas_obj ? $kelas_obj->nama_kelas : '',
+                    'top'            => $top,
+                    'data'           => $data,
+                    'tahun_akademik' => $tahun_akademik,
+                );
+            }
+        }
+        return array(
+            'tahun_akademik' => $tahun_akademik,
+            'items'          => $items,
+        );
+    }
+
+    public function getTahunAkademikByKelasId($kelas_id) {
+        $row = $this->db->select('kode_tahun_akademik')->from('kelas')->where('kelas_id', $kelas_id)->get()->row_object();
+        return $row ? $row->kode_tahun_akademik : null;
+    }
 }

@@ -204,7 +204,8 @@
     });
     function cek(id){
          $.ajax({
-            url: "<?= site_url('admin/akademik/validasikhusus_uas/cek_uas/')?>/"+id, 
+            url: "<?= site_url('admin/akademik/validasikhusus_uas/cek_uas/')?>/"+id,
+            type: "POST",
             success: function(result){
                 console.log(result);
             }
@@ -222,7 +223,8 @@
             confirmButtonText: 'Ya'
         }).then(function () {
              $.ajax({
-                url: "<?= site_url('admin/akademik/nilai/validasi_nilai_uas/')?>/"+id, 
+                url: "<?= site_url('admin/akademik/nilai/validasi_nilai_uas/')?>/"+id,
+                type: "POST",
                 success: function(result){
                     window.location.reload(true);
                 }

@@ -29,21 +29,23 @@
                             <td><?= !empty($row->nama_dosen) ? e($row->nama_dosen) : '<span class="text-muted">-</span>' ?></td>
                             <td align="center">
                                 <form id="form-file-<?= e($row->kode_kaprodi) ?>" action="" enctype="multipart/form-data" method="post">
-                                    <input id="upload-<?= e($row->kode_kaprodi) ?>" name="foto" type="file" style="display: none" onchange="readURL(this,<?= e($row->kode_kaprodi) ?>);">
+                                    <input id="upload-<?= e($row->kode_kaprodi) ?>" name="foto" type="file" style="display: none" onchange="readURL(this,<?= e(json_encode($row->kode_kaprodi)) ?>);">
                                 </form>
                                 <?php if (empty($row->tanda_tangan) || !file_exists(FCPATH . 'assets/signature_kaprodi/' . $row->tanda_tangan)) : ?>
-                                    <img src="<?= base_url('assets/gambar/notfound.png') ?>" onclick="cot(<?= e($row->kode_kaprodi) ?>)" id="upload_link-<?= e($row->kode_kaprodi) ?>"  style="height:70px; cursor:pointer;" alt="Klik untuk upload">
+                                    <img src="<?= base_url('assets/gambar/notfound.png') ?>" onclick="cot(<?= e(json_encode($row->kode_kaprodi)) ?>)" id="upload_link-<?= e($row->kode_kaprodi) ?>"  style="height:70px; cursor:pointer;" alt="Klik untuk upload">
                                 <?php else: ?>
-                                    <img src="<?= base_url('assets/signature_kaprodi/'.$row->tanda_tangan) ?>" onclick="cot(<?= e($row->kode_kaprodi) ?>)" id="upload_link-<?= e($row->kode_kaprodi) ?>"  style="height:70px; cursor:pointer;" alt="Klik untuk ganti">
+                                    <img src="<?= base_url('assets/signature_kaprodi/' . rawurlencode($row->tanda_tangan)) ?>" onclick="cot(<?= e(json_encode($row->kode_kaprodi)) ?>)" id="upload_link-<?= e($row->kode_kaprodi) ?>"  style="height:70px; cursor:pointer;" alt="Klik untuk ganti">
                                 <?php endif; ?>
                             </td>
                             <td align="center">
-                                <a href="#" class="btn btn-xs btn-info flat" onclick="editKaprodi(<?= e($row->kode_kaprodi) ?>)"><i class="fa fa-edit"></i> Ubah</a>
-                                <a href="#" class="btn btn-xs btn-danger flat" onclick="hapus('<?= site_url('admin/jurusan/program_studi/ketua_jurusan/hapus/' . $row->kode_kaprodi) ?>')"><i class="fa fa-trash"></i> Hapus</a>
+                                <a href="#" class="btn btn-xs btn-info flat" onclick="editKaprodi(<?= e(json_encode($row->kode_kaprodi)) ?>)"><i class="fa fa-edit"></i> Ubah</a>
+                                <a href="#" class="btn btn-xs btn-danger flat" onclick="hapus('<?= site_url('admin/jurusan/program_studi/ketua_jurusan/hapus/' . rawurlencode($row->kode_kaprodi)) ?>')"><i class="fa fa-trash"></i> Hapus</a>
                             </td>
-                    <p style="display: none;" id="tanda-tangan-<?= e($row->kode_kaprodi) ?>"><?= e($row->tanda_tangan) ?></p>
-                    <p style="display: none;" id="kode-nama-jurusan-<?= e($row->kode_kaprodi) ?>"><?= e($row->kode_program_studi) ?></p>
-                    <p style="display: none;" id="kode-dosen-<?= e($row->kode_kaprodi) ?>"><?= e($row->kode_dosen) ?></p>
+                    <td style="display: none;">
+                        <p id="tanda-tangan-<?= e($row->kode_kaprodi) ?>"><?= e($row->tanda_tangan) ?></p>
+                        <p id="kode-nama-jurusan-<?= e($row->kode_kaprodi) ?>"><?= e($row->kode_program_studi) ?></p>
+                        <p id="kode-dosen-<?= e($row->kode_kaprodi) ?>"><?= e($row->kode_dosen) ?></p>
+                    </td>
                     </tr>
                 <?php } ?>
                 </tbody>
@@ -84,8 +86,8 @@
                         </select>
                     </div>
                     <div class="form-group">
-                        <label>Tandan Tangan Dosen</label>
-                        <input type="file" accept="image/jpeg;image/x-png;image/gif" name="tanda_tangan" class="form-control"/>
+                        <label>Tanda Tangan Dosen</label>
+                        <input type="file" accept="image/jpeg,image/png,image/gif" name="tanda_tangan" class="form-control"/>
                     </div>
                 </div>
                 <div class="modal-footer">

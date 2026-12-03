@@ -120,6 +120,10 @@ class ProgramStudiService extends MY_Service {
         return false;
     }
 
+    public function hapusKodeJurusan($id) {
+        return $this->kode_jurusan_model->hapus($id);
+    }
+
     // --- KOMPETENSI LOGIC ---
 
     public function getKompetensiLengkap() {

@@ -90,7 +90,7 @@
                     data : data,
                     type : "post",
                     beforeSend : function () {
-                        $("#landing").html("<div class='text-center'><img src='https://assets.website-files.com/5c7fdbdd4e3feeee8dd96dd2/5ce46f8ffd710a2c22c15e48_cust_ami.gif'/></div>");
+                        $("#landing").html("<div class='text-center'><img src='<?= base_url('assets/siska/img/logo-ubg.gif') ?>' alt='Loading...'></div>");
                     },
                     success : function (res) {
                         $("#landing").html(res);
@@ -113,6 +113,7 @@
             }).then(function () {
                 $.ajax({
                     url : url,
+                    type : 'POST',
                     success : function (res) {
                         var obj = JSON.parse(res);
                         if (obj.status === true){

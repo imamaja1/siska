@@ -2,23 +2,20 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Ganti_sandi extends CI_Controller {
+class Ganti_sandi extends Mahasiswa_Controller {
 
     function __construct() {
         parent::__construct();
-//        $this->load->model('jurusan/m_dosen');
+
         $this->load->library('form_validation');
         $this->load->service('MahasiswaService');
 
-        if ($this->session->userdata('status') !== 'login_mahasiswa') {
-            redirect('mahasiswa/Login_mahasiswa');
-        }
     }
 
     function index() {
 
         $data = array(
-            'conten' => 'mahasiswa/V_ganti_sandi',
+            'content' => 'mahasiswa/V_ganti_sandi',
             'judul' => 'Ganti Sandi',
         );
 
@@ -27,7 +24,7 @@ class Ganti_sandi extends CI_Controller {
 
     function ganti_sandi_proses() {
         $data = array(
-            'conten' => 'mahasiswa/V_ganti_sandi',
+            'content' => 'mahasiswa/V_ganti_sandi',
             'judul' => 'Ganti Sandi',
         );
 

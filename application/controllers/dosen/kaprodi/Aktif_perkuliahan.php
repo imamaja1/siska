@@ -1,7 +1,7 @@
 <?php
 defined('BASEPATH') or exit('No direct script access allowed');
 
-class Aktif_perkuliahan extends CI_Controller
+class Aktif_perkuliahan extends Kaprodi_Controller
 {
     var $limit = 50;
 
@@ -15,14 +15,7 @@ class Aktif_perkuliahan extends CI_Controller
             'jurusan/program_studi/Jenjang_model',
             'laporan/laporan_model',
         ));
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('alamat_email')) {
-            redirect('login/dosen');
-        }
-
-        if (!isKaprodi($this->session->userdata('kode_dosen'))) {
-            redirect('denied');
-        }
+        $this->load->service('KaprodiService');
     }
 
     public function index()
@@ -36,22 +29,29 @@ class Aktif_perkuliahan extends CI_Controller
         $this->load->view('dosen/template/V_main', $data);
     }
 
+    private function _authorize_prodi($kode_program_studi)
+    {
+        $rows = $this->kaprodiservice->get_kaprodi_prodi_array($this->session->userdata('kode_dosen'));
+        $allowed = array_column($rows, 'kode_program_studi');
+        if (empty($kode_program_studi) || !in_array($kode_program_studi, $allowed)) {
+            show_error('Anda tidak memiliki akses ke program studi ini.', 403, 'Akses Ditolak');
+            exit;
+        }
+    }
+
     public function filter()
     {
         $kode_tahun_akademik = $this->input->post('tahun_akademik');
         $tahun_angkatan = $this->input->post('angkatan');
         $kode_program_studi = $this->input->post('prodi');
+        $this->_authorize_prodi($kode_program_studi);
 
-//        $kode = $this->Nama_jurusan_model->get_kode($kode_program_studi);
-//        $kode_jurusan = $this->Kode_jurusan_model->get_kode($kode->id_jurusan)->kode_jurusan;
-//        $kode_jenjang = $this->Jenjang_model->get_kode($kode->id_jenjang)->kode_jenjang;
 //        Data sesson
         $data_session = array(
             'sess_kode_tahun_akademik' => $kode_tahun_akademik,
             'sess_tahun_angkatan' => $tahun_angkatan,
             'sess_kode_program_studi' => $kode_program_studi,
-//            'sess_kode_jurusan' => $kode_jurusan,
-//            'sess_kode_jenjang' => $kode_jenjang
+
         );
 
         $this->session->set_userdata($data_session);
@@ -64,6 +64,7 @@ class Aktif_perkuliahan extends CI_Controller
         $kode_tahun_akademik = $this->session->userdata('sess_kode_tahun_akademik');
         $tahun_angkatan = $this->session->userdata('sess_tahun_angkatan');
         $kode_program_studi = $this->session->userdata('sess_kode_program_studi');
+        $this->_authorize_prodi($kode_program_studi);
         $prodi = $this->Nama_jurusan_model->get_all_byid($kode_program_studi);
         $data['angkatan'] = $tahun_angkatan;
         $data['ta'] = $this->m_tahun_akademik->get_tahun_akademik_by_kode($kode_tahun_akademik);
@@ -84,6 +85,7 @@ class Aktif_perkuliahan extends CI_Controller
         $kode_tahun_akademik = $this->session->userdata('sess_kode_tahun_akademik');
         $tahun_angkatan = $this->session->userdata('sess_tahun_angkatan');
         $kode_program_studi = $this->session->userdata('sess_kode_program_studi');
+        $this->_authorize_prodi($kode_program_studi);
         $prodi = $this->Nama_jurusan_model->get_all_byid($kode_program_studi);
 
         $data = $this->laporan_model->aktif_perkuliahan($kode_tahun_akademik, $tahun_angkatan, $kode_program_studi);
@@ -135,7 +137,6 @@ class Aktif_perkuliahan extends CI_Controller
         );
 
         $this->load->view('dosen/kaprodi/aktif_perkuliahan/V_spreadsheet_view', $view_data);
-
 
     }
 }

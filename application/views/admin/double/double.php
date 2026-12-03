@@ -31,10 +31,10 @@
                 <td><?= $no++ ?></td>
                 <td><?= !empty($d->kode_krs) ? e($d->kode_krs) : '-' ?></td>
                 <td><?= !empty($d->nim) ? e($d->nim) : '-' ?></td>
-                <td><?= $d->semester; ?></td>
-                <td><?= $d->cnim; ?></td>
+                <td><?= e($d->semester); ?></td>
+                <td><?= e($d->cnim); ?></td>
                 <td>
-                    <a href="<?= site_url('admin/double/detail/' . $d->nim . '/' . $d->semester) ?>"
+                    <a href="<?= site_url('admin/double/detail/' . rawurlencode($d->nim) . '/' . rawurlencode($d->semester)) ?>"
                        class="btn btn-sm btn-success">Nilai</a>
                 </td>
             </tr>

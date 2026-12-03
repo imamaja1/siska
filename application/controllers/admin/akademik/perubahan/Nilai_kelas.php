@@ -1,7 +1,7 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Nilai_kelas extends CI_Controller {
+class Nilai_kelas extends Admin_Controller {
 
     public function __construct() {
         parent::__construct();
@@ -10,16 +10,6 @@ class Nilai_kelas extends CI_Controller {
             'jurusan/m_tahun_akademik',
         ));
         $this->load->service('NilaiService');
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        } else {
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
     public function index() {
@@ -83,19 +73,11 @@ class Nilai_kelas extends CI_Controller {
             $nilai_akhir = isset($input['edit_nilai_akhir']) ? $input['edit_nilai_akhir'] : null;
             $tidak_berhak = isset($input['tidak_berhak']) ? $input['tidak_berhak'] : 'N';
 
-            $updated = $this->nilaiservice->edit_khs_detail_full($kode_krs_detail, $nilai_harian, $nilai_uts, $nilai_uas, $nilai_akhir, $tidak_berhak);
-            if (!$updated) {
-                $this->db->insert('khs_detail', array('kode_krs_detail' => $kode_krs_detail));
-                $this->nilaiservice->edit_khs_detail_full($kode_krs_detail, $nilai_harian, $nilai_uts, $nilai_uas, $nilai_akhir, $tidak_berhak);
-            }
+            $this->nilaiservice->edit_khs_detail_full($kode_krs_detail, $nilai_harian, $nilai_uts, $nilai_uas, $nilai_akhir, $tidak_berhak);
 
             $grade = '';
             if ($nilai_akhir !== null && $nilai_akhir !== '') {
-                $mhs = $this->db->select('krs.nim, krs.semester')
-                    ->from('krs_detail as kd')
-                    ->join('krs', 'krs.kode_krs=kd.kode_krs')
-                    ->where('kd.kode_krs_detail', $kode_krs_detail)
-                    ->get()->row_object();
+                $mhs = $this->nilaiservice->getNimSemesterByKrsDetail($kode_krs_detail);
                 if ($mhs) {
                     $grade_data = $this->nilaiservice->get_grade($mhs->nim, $mhs->semester, $nilai_akhir);
                     $grade = $grade_data['grade'];

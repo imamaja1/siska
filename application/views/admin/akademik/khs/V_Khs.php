@@ -2,7 +2,7 @@
     <div class="col-md-12 col-sm-12 col-xs-12">
         <div class="box box-solid">
             <div class="box-body">
-                <a href="<?= site_url('admin/akademik/khs/serch') ?>" class="btn btn-success btn-flat btn-sm"><i class="fa fa-search"></i> Cari KHS</a>
+                <a href="<?= site_url('admin/akademik/khs/search') ?>" class="btn btn-success btn-flat btn-sm"><i class="fa fa-search"></i> Cari KHS</a>
             </div>
         </div>
     </div>
@@ -14,7 +14,7 @@
                 <strong><i class="fa fa-search-plus"></i> Filter KHS</strong>
             </div>
             <div class="box-body">
-                <form class="form-horizontal" method="POST" action="Khs/filter">
+                <form class="form-horizontal" method="POST" action="<?= site_url('admin/akademik/khs/filter') ?>">
             <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
                     <div class="form-group">
                         <label class="control-label col-sm-2">Angkatan <span class="text-danger">*</span> : </label>

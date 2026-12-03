@@ -2,23 +2,12 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Ganti_sandi extends CI_Controller {
+class Ganti_sandi extends Admin_Controller {
 
     public function __construct() {
         parent::__construct();
         $this->load->library('form_validation');
-        $this->load->model('jurusan/m_dosen');
-        $this->load->model('pengguna_model');
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        }else{
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
+        $this->load->service('UserService');
     }
 
     public function index() {
@@ -41,12 +30,10 @@ class Ganti_sandi extends CI_Controller {
         $this->form_validation->set_rules('ulangi_sandi_pengguna', 'Ulangi Sandi Pengguna', 'trim|required|min_length[8]|max_length[20]|callback_valid_password_complexity', array('required' => 'Field Ulangi Sandi harus diisi', 'min_length' => 'Field Ulangi Sandi minimal harus sebanyak 8 karakter', 'max_length' => 'Field Ulangi Sandi maksimal harus sebanyak 20 karakter'));
 
         if ($this->form_validation->run() == TRUE) {
-            $sandi_pengguna = password_hash($this->input->post('sandi_pengguna'), PASSWORD_BCRYPT);
-
-            // Persiapan data
-            $pengguna = array('sandi_pengguna' => $sandi_pengguna);
-
-            $this->pengguna_model->update_password($this->session->userdata('kode_pengguna'), $pengguna);
+            $this->userservice->updatePassword(
+                $this->session->userdata('kode_pengguna'),
+                $this->input->post('sandi_pengguna', FALSE)
+            );
 
             $this->session->set_flashdata('pesan', '<script>swal("Sukses!","Ganti Sandi Berhasil","success")</script>');
 
@@ -56,12 +43,12 @@ class Ganti_sandi extends CI_Controller {
     }
 
     function valid_password_complexity($str) {
-        if (!preg_match("#.*^(?=.{8,20})(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).*$#", $str)) {
-            $this->form_validation->set_message('valid_password_complexity', 'Sandi harus memiliki panjang min. 8 karakter, max. 20 karakter, mengandung min. 1 huruf besar, 1 huruf kecil, dan 1 angka!');
+        $error = $this->userservice->validatePasswordComplexity($str);
+        if ($error) {
+            $this->form_validation->set_message('valid_password_complexity', $error);
             return false;
-        } else {
-            return true;
         }
+        return true;
     }
 
 }

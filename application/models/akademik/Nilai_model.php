@@ -58,23 +58,10 @@ class Nilai_model extends CI_Model {
 
     }
 
-//    function get_nilai_per_matakuliah_for_update($kode_tahun_akademik, $kode_program_studi, $id_matakuliah, $limit, $offset) {
 //
-//        $query1 = $this->db->select('krs.nim, krs.kode_krs, kode_khs_detail, nama_mahasiswa, kd.status, khd.nilai_harian, khd.nilai_uts, khd.nilai_uas, khd.nilai_akhir, khd.tidak_berhak')
-//            ->from('krs')
-//            ->join('krs_detail as kd','krs.kode_krs=kd.kode_krs')
-//            ->join('khs_detail as khd','kd.kode_krs_detail=khd.kode_krs_detail')
-//            ->join('mahasiswa as mah','krs.nim=mah.nim')
-//            ->where('mah.program_studi_kode', $kode_program_studi)
-//            ->where('kode_tahun_akademik', $kode_tahun_akademik)
-//            ->where('id_matakuliah',$id_matakuliah)
-//            ->where_not_in('kd.status','K')
-//            ->where_not_in('krs.semester','K')
-//            ->get_compiled_select();
+
 //
-//        return $this->db->query($query1." ORDER BY substr(mah.nim,1,2) ASC, substr(mah.nim,-4,4) ASC LIMIT ".$limit." OFFSET ".$offset)->result();
-//    }
-  
+
   // baru 18/4/2022
   function get_nilai_per_matakuliah_for_update($kode_tahun_akademik, $kode_program_studi, $id_matakuliah, $kelas_id = 0, $limit = 500, $offset = 0)
     {
@@ -126,7 +113,6 @@ class Nilai_model extends CI_Model {
             ->get()->result();
         return $query;
     }
-  
 
     function get_nilai_per_mahasiswa_for_update($kode_tahun_akademik, $kode_program_studi, $id_matakuliah, $nim) {
 
@@ -176,7 +162,7 @@ class Nilai_model extends CI_Model {
             return FALSE;
         }
     }
-  
+
     public function validasi_dekan($kode_khs_detail, $data_nilai)
     {
         $row = $this->db->where('kode_khs_detail', $kode_khs_detail)->get('khs_detail')->row();
@@ -196,6 +182,88 @@ class Nilai_model extends CI_Model {
             }
             if (!empty($lama)) {
                 log_aktivitas_nilai('update', array_keys($lama), $lama, $baru, 'validasi_dekan', $kode_khs_detail);
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Validasi dekan secara batch: 2 query preload + update_batch + 1 insert_batch log.
+     *
+     * @param array $items Map [kode_khs_detail => ['nilai_harian' => ..., ...]]
+     * @return bool
+     */
+    public function validasi_dekan_batch(array $items)
+    {
+        if (empty($items)) {
+            return true;
+        }
+        $ids = array_keys($items);
+
+        $existing = array();
+        $meta = array();
+        foreach (array_chunk($ids, 500) as $chunk) {
+            $rows = $this->db->select('khd.*, kd.id_matakuliah, krs.nim, krs.kode_tahun_akademik')
+                ->from('khs_detail as khd')
+                ->join('krs_detail as kd', 'kd.kode_krs_detail=khd.kode_krs_detail', 'left')
+                ->join('krs', 'krs.kode_krs=kd.kode_krs', 'left')
+                ->where_in('khd.kode_khs_detail', $chunk)
+                ->get()->result();
+            foreach ($rows as $r) {
+                $existing[$r->kode_khs_detail] = $r;
+                $meta[$r->kode_khs_detail] = $r;
+            }
+        }
+
+        $updates = array();
+        $logs = array();
+        $id_user = $this->session->userdata('id');
+        $nama_login = $this->session->userdata('nama_login');
+
+        foreach ($items as $kode_khs_detail => $data_nilai) {
+            $u = $data_nilai;
+            $u['kode_khs_detail'] = $kode_khs_detail;
+            $updates[] = $u;
+
+            if (isset($existing[$kode_khs_detail])) {
+                $row = $existing[$kode_khs_detail];
+                $lama = array();
+                $baru = array();
+                foreach (array('nilai_harian', 'nilai_uts', 'nilai_uas', 'nilai_akhir') as $field) {
+                    if (array_key_exists($field, $data_nilai)) {
+                        $l = isset($row->$field) ? $row->$field : null;
+                        if ($l != $data_nilai[$field]) {
+                            $lama[$field] = $l;
+                            $baru[$field] = $data_nilai[$field];
+                        }
+                    }
+                }
+                if (!empty($lama)) {
+                    $m = $meta[$kode_khs_detail];
+                    $logs[] = array(
+                        'kode_khs_detail'     => $kode_khs_detail,
+                        'kode_krs_detail'     => $m->kode_krs_detail,
+                        'nim'                 => $m->nim,
+                        'id_matakuliah'       => $m->id_matakuliah,
+                        'kode_tahun_akademik' => $m->kode_tahun_akademik,
+                        'aksi'                => 'update',
+                        'kolom'               => implode(',', array_keys($lama)),
+                        'nilai_lama'          => json_encode($lama),
+                        'nilai_baru'          => json_encode($baru),
+                        'sumber'              => 'validasi_dekan',
+                        'id_user'             => $id_user,
+                        'nama_login'          => $nama_login,
+                    );
+                }
+            }
+        }
+
+        foreach (array_chunk($updates, 500) as $chunk) {
+            $this->db->update_batch('khs_detail', $chunk, 'kode_khs_detail');
+        }
+        if (!empty($logs)) {
+            foreach (array_chunk($logs, 500) as $chunk) {
+                $this->db->insert_batch('log_aktivitas_nilai', $chunk);
             }
         }
         return true;

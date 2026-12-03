@@ -1,6 +1,6 @@
 <?php
 
-class Pembayaran extends CI_Controller
+class Pembayaran extends Admin_Controller
 {
     public function __construct()
     {
@@ -14,14 +14,6 @@ class Pembayaran extends CI_Controller
                 'keuangan/Status_perkuliahan_model',
                 'akademik/Mahasiswa_model',
         ));
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        }
-        $class = $this->router->fetch_class();
-        $id_user = $this->session->userdata('id');
-        if (!rbac_cek($class, $id_user)) {
-            redirect(site_url('denied'));
-        }
         $this->load->service('KeuanganService');
     }
 
@@ -32,9 +24,8 @@ class Pembayaran extends CI_Controller
         $data['sub_judul'] = "Rekap Pembyaran";
         $data['judul_sub_judul'] = '';
         $data['tahun_akademik'] = $this->m_tahun_akademik->get();
-//        $data['tahun_angkatan'] = $this->m_tahun_akademik->tahun_angkatan();
+
         $data['program_studi'] = $this->Nama_jurusan_model->get();
-//        $data['nim_mahasiswa'] = $this->Mahasiswa_model->get_nim();
 
         $this->load->view('admin/template/V_main', $data);
     }
@@ -83,12 +74,24 @@ class Pembayaran extends CI_Controller
     }
 
     public function store(){
-        $input = $this->input->post();
-        $jenis_bayar = $this->input->post('jenis_pembayaran_id');
-        if (($jenis_bayar !== '4') && ($jenis_bayar !== '21') && ($jenis_bayar !== '22')){
-            unset($input['jml_sks']);
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            return;
         }
-        $input['nominal_pembayaran'] = str_replace('.','',$this->input->post('nominal_pembayaran'));
+        $jenis_bayar = (string) $this->input->post('jenis_pembayaran_id');
+        $input = array(
+            'nim'                 => trim((string) $this->input->post('nim')),
+            'jenis_pembayaran_id' => $jenis_bayar,
+            'nominal_pembayaran'  => str_replace('.', '', (string) $this->input->post('nominal_pembayaran')),
+            'rekening_id'         => $this->input->post('rekening_id'),
+            'tgl_pembayaran'      => $this->input->post('tgl_pembayaran'),
+            'kode_tahun_akademik' => $this->input->post('kode_tahun_akademik'),
+            'semester'            => $this->input->post('semester'),
+            'keterangan'          => $this->input->post('keterangan'),
+        );
+        if ($jenis_bayar === '4' || $jenis_bayar === '21' || $jenis_bayar === '22') {
+            $input['jml_sks'] = $this->input->post('jml_sks');
+        }
         $this->keuanganservice->insertPembayaran($input);
     }
 
@@ -99,6 +102,10 @@ class Pembayaran extends CI_Controller
     }
 
     public function delete($id){
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            return;
+        }
         $this->keuanganservice->deletePembayaran($id);
     }
 
@@ -115,22 +122,24 @@ class Pembayaran extends CI_Controller
         $this->load->view('admin/template/V_main', $data);
     }
 
-    public function autocomplate() {
+    public function autocomplete() {
         $keyword = $this->input->post('keyword');
         $result = $this->keuanganservice->autocompleteMahasiswa($keyword);
         if ($keyword !== "") {
             if (!empty($result)) {
                 echo '<ul id="nim-list" class="list-group">';
                 foreach ($result as $nim) {
-                    $nama = "'" . e($nim->nama_mahasiswa) . "'";
-
-                    echo '<li onClick="selectNim('. e($nim->nim) . ',' .$nama. ')" class="list-group-item">' . e($nim->nim) . '-'.e($nim->nama_mahasiswa).'</li>';
+                    echo '<li onClick="selectNim(' . e(json_encode($nim->nim)) . ',' . e(json_encode($nim->nama_mahasiswa)) . ')" class="list-group-item">' . e($nim->nim) . '-' . e($nim->nama_mahasiswa) . '</li>';
                 }
                 echo '</ul>';
             } else {
                 echo "Data tidak ditemukan";
             }
         }
+    }
+
+    public function autocomplate() {
+        $this->autocomplete();
     }
 
     public function history_pembayaran(){

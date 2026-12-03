@@ -30,7 +30,7 @@
                         <small class="text-danger"><?= form_error('email') ?></small>
                     </div>
                     <div class="form-group has-feedback">
-                        <input value="<?= set_value('sandi') ?>" type="password" class="form-control" placeholder="Sandi" name="sandi">
+                        <input type="password" class="form-control" placeholder="Sandi" name="sandi">
                         <span class="glyphicon glyphicon-lock form-control-feedback"></span>
                         <small class="text-danger"><?= form_error('sandi') ?></small>
                     </div>

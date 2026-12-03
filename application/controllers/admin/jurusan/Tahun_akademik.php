@@ -1,22 +1,12 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Tahun_akademik extends CI_Controller {
+class Tahun_akademik extends Admin_Controller {
 
     public function __construct() {
         parent::__construct();
         $this->load->service('AkademikSetupService');
         
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        } else {
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
     public function index() {
@@ -40,9 +30,9 @@ class Tahun_akademik extends CI_Controller {
             return;
         }
         if ($res['status']) {
-            $this->session->set_flashdata('info', '<script>swal("Success!", "'.$res['msg'].'", "success");</script>');
+            $this->session->set_flashdata('info', '<script>swal("Success!", ' . json_encode($res['msg']) . ', "success");</script>');
         } else {
-            $this->session->set_flashdata('info', '<script>swal("Gagal!", "'.$res['msg'].'", "error");</script>');
+            $this->session->set_flashdata('info', '<script>swal("Gagal!", ' . json_encode($res['msg']) . ', "error");</script>');
         }
         redirect('admin/jurusan/tahun_akademik');
     }
@@ -60,9 +50,9 @@ class Tahun_akademik extends CI_Controller {
             return;
         }
         if ($res['status']) {
-            $this->session->set_flashdata('info', '<script>swal("Success!", "'.$res['msg'].'", "success");</script>');
+            $this->session->set_flashdata('info', '<script>swal("Success!", ' . json_encode($res['msg']) . ', "success");</script>');
         } else {
-            $this->session->set_flashdata('info', '<script>swal("Gagal!", "'.$res['msg'].'", "error");</script>');
+            $this->session->set_flashdata('info', '<script>swal("Gagal!", ' . json_encode($res['msg']) . ', "error");</script>');
         }
         redirect('admin/jurusan/tahun_akademik');
     }
@@ -83,37 +73,45 @@ class Tahun_akademik extends CI_Controller {
             return;
         }
         if ($res['status']) {
-            $this->session->set_flashdata('info', '<script>swal("Success!", "'.$res['msg'].'", "success");</script>');
+            $this->session->set_flashdata('info', '<script>swal("Success!", ' . json_encode($res['msg']) . ', "success");</script>');
         } else {
-            $this->session->set_flashdata('info', '<script>swal("Gagal!", "'.$res['msg'].'", "error");</script>');
+            $this->session->set_flashdata('info', '<script>swal("Gagal!", ' . json_encode($res['msg']) . ', "error");</script>');
         }
         redirect('admin/jurusan/tahun_akademik');
     }
 
     public function ubah_status($id, $status) {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            redirect('admin/jurusan/tahun_akademik');
+            return;
+        }
         $res = $this->akademiksetupservice->ubahStatusTahunAkademik($id, $status);
         if ($this->input->is_ajax_request()) {
             echo json_encode($res);
             return;
         }
         if ($res['status']) {
-            $this->session->set_flashdata('info', '<script>swal("Success!", "'.$res['msg'].'", "success");</script>');
+            $this->session->set_flashdata('info', '<script>swal("Success!", ' . json_encode($res['msg']) . ', "success");</script>');
         } else {
-            $this->session->set_flashdata('info', '<script>swal("Gagal!", "'.$res['msg'].'", "error");</script>');
+            $this->session->set_flashdata('info', '<script>swal("Gagal!", ' . json_encode($res['msg']) . ', "error");</script>');
         }
         redirect('admin/jurusan/tahun_akademik');
     }
 
     public function ubah_status_krs($id, $status) {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            redirect('admin/jurusan/tahun_akademik');
+            return;
+        }
         $res = $this->akademiksetupservice->ubahStatusKrsTahunAkademik($id, $status);
         if ($this->input->is_ajax_request()) {
             echo json_encode($res);
             return;
         }
         if ($res['status']) {
-            $this->session->set_flashdata('info', '<script>swal("Success!", "'.$res['msg'].'", "success");</script>');
+            $this->session->set_flashdata('info', '<script>swal("Success!", ' . json_encode($res['msg']) . ', "success");</script>');
         } else {
-            $this->session->set_flashdata('info', '<script>swal("Gagal!", "'.$res['msg'].'", "error");</script>');
+            $this->session->set_flashdata('info', '<script>swal("Gagal!", ' . json_encode($res['msg']) . ', "error");</script>');
         }
         redirect('admin/jurusan/tahun_akademik');
     }

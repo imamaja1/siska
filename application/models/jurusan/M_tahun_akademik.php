@@ -2,9 +2,12 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class m_tahun_akademik extends CI_Model {
+class M_tahun_akademik extends CI_Model {
 
     public $table = "tahun_akademik";
+
+    /** Cache per request untuk TA aktif; dibersihkan saat ada tulis. */
+    private $aktif_cache = array();
 
     function __construct() {
         parent::__construct();
@@ -27,8 +30,11 @@ class m_tahun_akademik extends CI_Model {
     }
 
     function get_aktif() {
-        $tahun_akademik = $this->db->where('status', 'A')->get($this->table)->row_object();
-        return $tahun_akademik ? $tahun_akademik->kode_tahun_akademik : null;
+        if (!array_key_exists('aktif', $this->aktif_cache)) {
+            $tahun_akademik = $this->db->where('status', 'A')->get($this->table)->row_object();
+            $this->aktif_cache['aktif'] = $tahun_akademik ? $tahun_akademik->kode_tahun_akademik : null;
+        }
+        return $this->aktif_cache['aktif'];
     }
 
     function get_byid($id) {
@@ -37,7 +43,10 @@ class m_tahun_akademik extends CI_Model {
     }
 
     function get_semester() {
-        return $this->db->select(array('semester', 'substring(tahun_akademik,3,2) as tahun_akademik', 'tahun_akademik as ta', 'kode_tahun_akademik'))->where('status', 'A')->get($this->table)->row_object();
+        if (!array_key_exists('semester', $this->aktif_cache)) {
+            $this->aktif_cache['semester'] = $this->db->select(array('semester', 'substring(tahun_akademik,3,2) as tahun_akademik', 'tahun_akademik as ta', 'kode_tahun_akademik'))->where('status', 'A')->get($this->table)->row_object();
+        }
+        return $this->aktif_cache['semester'];
     }
 
     function get_tahun() {
@@ -53,15 +62,18 @@ class m_tahun_akademik extends CI_Model {
     }
 
     function simpan($data) {
+        $this->aktif_cache = array();
         return $this->db->insert($this->table, $data);
     }
 
     function ubah($data, $id) {
+        $this->aktif_cache = array();
         return $this->db->where('kode_tahun_akademik', $id)->update($this->table, $data);
     }
 
     function hapus($id) {
 
+        $this->aktif_cache = array();
         return $this->db->where('kode_tahun_akademik', $id)->delete($this->table);
     }
 

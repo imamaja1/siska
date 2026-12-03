@@ -137,16 +137,16 @@
                                 '<div style="text-align:left;padding:4px 0;">' +
                                     '<div class="siska-modal-card">' +
                                         '<div class="siska-modal-label"><i class="fa fa-user siska-modal-icon"></i>Nama Dosen</div>' +
-                                        '<div class="siska-modal-val">' + res.nama_dosen + '</div>' +
+                                        '<div class="siska-modal-val">' + $('<div>').text(res.nama_dosen || '').html() + '</div>' +
                                     '</div>' +
                                     '<div class="siska-modal-card">' +
                                         '<div class="siska-modal-label"><i class="fa fa-envelope siska-modal-icon"></i>Email</div>' +
-                                        '<div class="siska-modal-val siska-modal-val-email">' + res.alamat_email + '</div>' +
+                                        '<div class="siska-modal-val siska-modal-val-email">' + $('<div>').text(res.alamat_email || '').html() + '</div>' +
                                     '</div>' +
                                     '<div class="siska-modal-card">' +
                                         '<div class="siska-modal-label"><i class="fa fa-key siska-modal-icon"></i>Password Baru</div>' +
                                         '<div class="siska-modal-pw-box">' +
-                                            '<span class="siska-modal-pw-text" id="siska-pw-text">' + res.password_string + '</span>' +
+                                            '<span class="siska-modal-pw-text" id="siska-pw-text">' + $('<div>').text(res.password_string || '').html() + '</span>' +
                                             '<button type="button" class="siska-modal-copy-btn" id="siska-copy-btn"><i class="fa fa-clipboard"></i></button>' +
                                         '</div>' +
                                     '</div>' +

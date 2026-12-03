@@ -78,7 +78,7 @@
     $(document).ready(function () {
         $("#form-filter").submit(function (e) {
             e.preventDefault();
-            if (!$(this).validate()) {
+            if (!$(this).valid()) {
                 swal("Required", 'Form tidak boleh kosong', 'error');
             } else {
                 var url = $(this).attr('action');
@@ -88,7 +88,7 @@
                     data: data,
                     type: 'post',
                     beforeSend: function () {
-                        var html = "<img style='width: 100%; height: 100%' src='https://assets.website-files.com/5c7fdbdd4e3feeee8dd96dd2/5ce46f8ffd710a2c22c15e48_cust_ami.gif'/>";
+                        var html = "<div class='text-center'><img src='<?= base_url('assets/siska/img/logo-ubg.gif') ?>' alt='Loading...'></div>";
                         $("#landing").html(html);
                         $('#btn-filter').prop('disabled', true);
                     },
@@ -102,7 +102,7 @@
 
         $("#form-cari").submit(function (e) {
             e.preventDefault();
-            if (!$(this).validate())
+            if (!$(this).valid())
             {
                 swal("Required",'Form tidak boleh kosong','error');
             }else{
@@ -113,7 +113,7 @@
                     data : data,
                     type : 'post',
                     beforeSend : function () {
-                        var html = "<img style='width: 100%; height: 100%' src='https://assets.website-files.com/5c7fdbdd4e3feeee8dd96dd2/5ce46f8ffd710a2c22c15e48_cust_ami.gif'/>";
+                        var html = "<div class='text-center'><img src='<?= base_url('assets/siska/img/logo-ubg.gif') ?>' alt='Loading...'></div>";
                         $("#landing").html(html);
                     },
                     success : function (res) {

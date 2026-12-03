@@ -2,16 +2,13 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Ganti_sandi extends CI_Controller {
+class Ganti_sandi extends Dosen_Controller {
 
     function __construct() {
         parent::__construct();
         $this->load->model('jurusan/m_dosen');
         $this->load->library('form_validation');
 
-        if (!$this->session->userdata('alamat_email')) {
-            redirect('login/dosen');
-        }
         $this->load->service('DosenService');
     }
 

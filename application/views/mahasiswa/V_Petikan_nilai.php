@@ -118,16 +118,16 @@ $data_list = (isset($data) && is_iterable($data)) ? $data : [];
                                         <td style="text-align: center;" class="petikan-td-code"><?= e($row['kode_matakuliah']) ?></td>
                                         <td class="petikan-td-name"><?= e($row['nama_matakuliah']) ?></td>
                                         <td style="text-align: center; font-weight: 600; color: #0F172A;">
-                                            <?= isset($row['nilai_akhir']) ? $row['sks'] : '-' ?>
+                                            <?= isset($row['nilai_akhir']) ? e($row['sks']) : '-' ?>
                                         </td>
                                         <td class="petikan-na-cell">
                                             <?php if (isset($row['attempts']) && count($row['attempts']) > 0): ?>
                                                 <?php foreach ($row['attempts'] as $att): ?>
-                                                    <span>Smt <?= $att['semester'] ?>: <b><?= e(format_dua_desimal_ganjil($att['nilai_akhir'])) ?></b> (<?= $att['grade'] ?>)</span><br>
+                                                    <span>Smt <?= e($att['semester']) ?>: <b><?= e(format_dua_desimal_ganjil($att['nilai_akhir'])) ?></b> (<?= e($att['grade']) ?>)</span><br>
                                                 <?php endforeach; ?>
                                             <?php else: ?>
                                                 <?php if (isset($row['nilai_akhir'])): ?>
-                                                    <span>Smt <?= $row['semester'] ?? '-' ?>: <b><?= e(format_dua_desimal_ganjil($row['nilai_akhir'])) ?></b> (<?= $row['grade'] ?? '-' ?>)</span>
+                                                    <span>Smt <?= e($row['semester'] ?? '-') ?>: <b><?= e(format_dua_desimal_ganjil($row['nilai_akhir'])) ?></b> (<?= e($row['grade'] ?? '-') ?>)</span>
                                                 <?php else: ?>
                                                     <span style="color: #94A3B8;">-</span>
                                                 <?php endif; ?>
@@ -135,7 +135,7 @@ $data_list = (isset($data) && is_iterable($data)) ? $data : [];
                                         </td>
                                         <td class="petikan-grade-cell"><?= isset($row['grade']) ? e($row['grade']) : '-' ?></td>
                                         <td style="text-align: center; font-weight: 700; color: #0F172A;">
-                                            <?= isset($row['nilai_akhir']) ? $row['sksn'] : '-' ?>
+                                            <?= isset($row['nilai_akhir']) ? e($row['sksn']) : '-' ?>
                                         </td>
                                     </tr>
                                     <?php

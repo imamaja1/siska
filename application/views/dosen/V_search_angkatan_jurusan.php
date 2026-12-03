@@ -25,27 +25,7 @@
                             <td align="center"><?= e($no++) ?></td>
                             <td align="center"><?= e($row->nim) ?></td>
                             <td><?= e($row->nama_mahasiswa) ?></td>
-                            <?php
-                            switch ($row->status_perkuliahan) {
-                                case 'A':
-                                    $status_perkuliahan = 'AKTIF';
-                                    break;
-                                case 'C':
-                                    $status_perkuliahan = 'CUTI';
-                                    break;
-                                case 'T':
-                                    $status_perkuliahan = 'TANPA KETERANGAN';
-                                    break;
-                                case 'B':
-                                    $status_perkuliahan = 'BERHENTI';
-                                    break;
-                                case 'P':
-                                    $status_perkuliahan = 'PINDAH/TRANSFER';
-                                    break;
-                                default:
-                                    $status_perkuliahan = '-';
-                            }
-                            ?>
+                            <?php $status_perkuliahan = status_perkuliahan_label($row->status_perkuliahan); ?>
                             <td align="center">
                                 <?php
                                 echo anchor_popup('dosen/Konsultasi_perwalian/biodata_mahasiswa/' . $row->nim, '<i class="fa fa-user"></i> Biodata', array('class' => 'btn-xs btn btn-default')) . ' ' . anchor_popup('dosen/konsultasi_perwalian/krs_mahasiswa/' . $row->nim, '<i class="fa fa-file"></i> KRS', array('class' => 'btn-xs btn btn-default')) . ' ' . anchor_popup('dosen/konsultasi_perwalian/khs_mahasiswa/' . $row->nim, '<i class="fa fa-file"></i> KHS Semester Lalu', array('class' => 'btn-xs btn btn-default')) . ' ' . anchor_popup('dosen/konsultasi_perwalian/petikan_nilai_mahasiswa/' . $row->nim, '<i class="fa fa-clipboard"></i> Petikan Nilai', array('class' => 'btn-xs btn btn-default'));

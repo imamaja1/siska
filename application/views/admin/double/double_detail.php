@@ -38,10 +38,10 @@
                         <td><?= !empty($d->kode_krs) ? e($d->kode_krs) : '-' ?></td>
                         <td><?= !empty($d->kode_tahun_akademik) ? e($d->kode_tahun_akademik) : '-' ?></td>
                         <td><?= !empty($d->nim) ? e($d->nim) : '-' ?></td>
-                        <td><?= $d->semester; ?></td>
+                        <td><?= e($d->semester); ?></td>
                         <td>
-                            <a href="<?= site_url('admin/double/hapus_krs/' . $d->kode_krs) ?>" class="btn btn-danger btn-sm"
-                               onclick="return confirm('Pastikan Semua nilai sudah terisi !')">Hapus</a>
+                            <a href="#" class="btn btn-danger btn-sm"
+                               onclick="if (confirm('Pastikan Semua nilai sudah terisi !')) { siskaPostAction('<?= site_url('admin/double/hapus_krs/' . $d->kode_krs) ?>'); } return false;">Hapus</a>
                         </td>
                     </tr>
                 <?php
@@ -82,7 +82,7 @@
                 <td><?= e($d->kode_khs_detail) ?></td>
                 <td style="font-weight: bold"><?= e($d->id_matakuliah) ?></td>
                 <td style="text-align:center;">
-                    <div class="form-group nilai-<?= $d->kode_khs_detail ?>">
+                    <div class="form-group nilai-<?= e($d->kode_khs_detail) ?>">
                         <input style="width: 100px;" type="text" name="nilai_harian"
                                 onblur="nilai(<?= e($d->kode_khs_detail) ?>,this)" value="<?= e($d->nilai_harian) ?>"
                                 class="form-control">
@@ -118,7 +118,7 @@
 </div>
 
 <script src="<?= base_url('assets/plugins/jQuery/jQuery-2.2.0.min.js'); ?>"></script>
-<!--"></script>-->
+<?php $this->load->view('csrf_js'); ?>
 <script src="<?= base_url('assets/siska/admin.js'); ?>"></script>
 <script src="<?= base_url('assets/bootstrap/js/bootstrap.min.js'); ?>"></script>
 <script src="<?= base_url('assets/plugins/slimScroll/jquery.slimscroll.min.js'); ?>"></script>

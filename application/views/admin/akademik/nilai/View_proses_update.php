@@ -256,7 +256,7 @@ if (!empty($link)) {
                 success: function(data){
                     var obj = JSON.parse(data);
                     if (!obj.status){
-                        var html = '<div class="callout callout-danger"><h4>Gagal Upload!</h4>' +obj.error+
+                        var html = '<div class="callout callout-danger"><h4>Gagal Upload!</h4>' + $('<div>').text(obj.error || '').html() +
                             '</div>';
                         $("#landing-upload").html(html);
                     }else{
@@ -272,6 +272,7 @@ if (!empty($link)) {
             $("#landing-upload").empty();
             $.ajax({
                 url : "<?= site_url('admin/akademik/nilai/delete_file') ?>",
+                type : "POST",
                 success : function (res) {
                     window.location.reload();
                     console.log(res);

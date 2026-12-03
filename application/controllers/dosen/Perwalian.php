@@ -2,7 +2,7 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Perwalian extends CI_Controller {
+class Perwalian extends Dosen_Controller {
 
     function __construct() {
         parent::__construct();
@@ -14,10 +14,8 @@ class Perwalian extends CI_Controller {
         ));
         $this->load->library('form_validation');
 
-        if (!$this->session->userdata('alamat_email')) {
-            redirect('login/dosen');
-        }
         $this->load->service('DosenService');
+        $this->load->service('AkademikCalculatorService');
     }
 
     function index() {
@@ -201,25 +199,7 @@ class Perwalian extends CI_Controller {
                         $table .= '<td><div align="center">' . $no . '.</div></td>';
                         $table .= '<td><div align="center">' . e($row->nim) . '</div></td>';
                         $table .= '<td>' . e($row->nama_mahasiswa) . '</td>';
-                        switch ($row->status_perkuliahan) {
-                            case 'A':
-                                $status_perkuliahan = 'AKTIF';
-                                break;
-                            case 'C':
-                                $status_perkuliahan = 'CUTI';
-                                break;
-                            case 'T':
-                                $status_perkuliahan = 'TANPA KETERANGAN';
-                                break;
-                            case 'B':
-                                $status_perkuliahan = 'BERHENTI';
-                                break;
-                            case 'P':
-                                $status_perkuliahan = 'PINDAH/TRANSFER';
-                                break;
-                            default:
-                                $status_perkuliahan = '-';
-                        }
+                        $status_perkuliahan = $this->akademikcalculatorservice->formatStatusPerkuliahan($row->status_perkuliahan);
                         $link_data_akademik = anchor_popup('dosen/Konsultasi_perwalian/biodata_mahasiswa/' . $row->nim, '<i class="fa fa-user"></i> Biodata', array('class' => 'btn-xs btn btn-default')) . ' ' . anchor_popup('dosen/konsultasi_perwalian/krs_mahasiswa/' . $row->nim, '<i class="fa fa-file"></i> KRS', array('class' => 'btn-xs btn btn-default')) . ' ' . anchor_popup('dosen/konsultasi_perwalian/khs_mahasiswa/' . $row->nim, '<i class="fa fa-file"></i> KHS Semester Lalu', array('class' => 'btn-xs btn btn-default')) . ' ' . anchor_popup('dosen/konsultasi_perwalian/petikan_nilai_mahasiswa/' . $row->nim, '<i class="fa fa-clipboard"></i> Petikan Nilai', array('class' => 'btn-xs btn btn-default'));
                         $table .= '<td><div align="center">' . $link_data_akademik . '</div></td>';
                         $table .= '<td><div align="center">' . $status_perkuliahan . '</div></td>';

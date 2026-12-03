@@ -25,7 +25,6 @@
     <script src="<?= base_url('assets/sweetalert/dist/sweetalert2.min.js') ?>"></script>
     <script src="<?= base_url('assets/tableedit/jquery.tabledit.min.js') ?>"></script>
     <script src="<?= base_url('assets/plugins/lobibox/dist/js/lobibox.min.js') ?>"></script>
-    <script src="<?= base_url('assets/plugins/lobibox/dist/js/lobibox.js') ?>"></script>
 
     <link rel="stylesheet"
           href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600,700,300italic,400italic,600italic">
@@ -79,10 +78,9 @@
                 Page rendered in <strong>{elapsed_time}</strong> seconds.
             </div>
 
-            <strong>Copyright &copy; <?php echo Date('Y'); ?> Pusat Teknologi Informasi & Komunikasi (PusTIK) <a href="<?php echo base_url() ?>">STMIK BUMIGORA MATARAM</a>.</strong>
+            <strong>Copyright &copy; <?php echo Date('Y'); ?> Pusat Teknologi Informasi & Komunikasi (PusTIK) <a href="<?php echo base_url() ?>">Universitas Bumigora</a>.</strong>
         </div>
     </footer>
-</div>
 
 <script src="<?= base_url('assets/plugins/input-mask/jquery.inputmask.js'); ?>"></script>
 <script src="<?= base_url('assets/plugins/input-mask/jquery.inputmask.date.extensions.js'); ?>"></script>

@@ -1,18 +1,10 @@
 <?php
 
-class Mahasiswa_aktif extends CI_Controller
+class Mahasiswa_aktif extends Admin_Controller
 {
     public function __construct()
     {
         parent::__construct();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        }
-        $class = $this->router->fetch_class();
-        $id_user = $this->session->userdata('id');
-        if (!rbac_cek($class, $id_user)) {
-            redirect(site_url('denied'));
-        }
         $this->load->model(array(
                 'jurusan/m_tahun_akademik',
         ));

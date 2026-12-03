@@ -57,6 +57,7 @@
         }).then(function () {
             $.ajax({
                 url : url,
+                type : 'POST',
                 success : function (res) {
                     var obj = JSON.parse(res);
                     if (obj.status === true){

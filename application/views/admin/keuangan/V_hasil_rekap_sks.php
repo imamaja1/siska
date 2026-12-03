@@ -120,27 +120,27 @@
     function status(status,status_perkuliahan_id,key) {
         if(key == 'pembayaran_spp'){
             if(status == '0'){
-                return '<button onclick="bayar_spp('+esc(status_perkuliahan_id)+',this, event)"  class="btn btn-danger btn-xs"><i class="fa fa-times"></i> SPP</button>';
+                return '<button onclick="bayar_spp(\''+esc(status_perkuliahan_id)+'\',this, event)"  class="btn btn-danger btn-xs"><i class="fa fa-times"></i> SPP</button>';
             }else if(status == '1'){
-                return '<button onclick="bayar_spp('+esc(status_perkuliahan_id)+',this, event)"  class="btn btn-success btn-xs"><i class="fa fa-check"></i> SPP</button>';
+                return '<button onclick="bayar_spp(\''+esc(status_perkuliahan_id)+'\',this, event)"  class="btn btn-success btn-xs"><i class="fa fa-check"></i> SPP</button>';
             }else{
-                return '<button onclick="bayar_spp('+esc(status_perkuliahan_id)+',this, event)"  class="btn btn-warning btn-xs"><i class="fa fa-history"></i> SPP</button>';
+                return '<button onclick="bayar_spp(\''+esc(status_perkuliahan_id)+'\',this, event)"  class="btn btn-warning btn-xs"><i class="fa fa-history"></i> SPP</button>';
             }
         }else if(key == 'pembayaran_sks'){
             if(status == '0'){
-                return '<button onclick="bayar_sks('+esc(status_perkuliahan_id)+',this, event)"  class="btn btn-danger btn-xs"><i class="fa fa-times"></i> SKS</button>';
+                return '<button onclick="bayar_sks(\''+esc(status_perkuliahan_id)+'\',this, event)"  class="btn btn-danger btn-xs"><i class="fa fa-times"></i> SKS</button>';
             }else if(status == '1'){
-                return '<button onclick="bayar_sks('+esc(status_perkuliahan_id)+',this, event)"  class="btn btn-success btn-xs"><i class="fa fa-check"></i> SKS</button>';
+                return '<button onclick="bayar_sks(\''+esc(status_perkuliahan_id)+'\',this, event)"  class="btn btn-success btn-xs"><i class="fa fa-check"></i> SKS</button>';
             }else{
-                return '<button onclick="bayar_sks('+esc(status_perkuliahan_id)+',this, event)"  class="btn btn-warning btn-xs"><i class="fa fa-history"></i> SKS</button>';
+                return '<button onclick="bayar_sks(\''+esc(status_perkuliahan_id)+'\',this, event)"  class="btn btn-warning btn-xs"><i class="fa fa-history"></i> SKS</button>';
             }
         }else{
             if(status == '0'){
-                return '<button onclick="bayar_lab('+esc(status_perkuliahan_id)+',this, event)"  class="btn btn-danger btn-xs"><i class="fa fa-times"></i> LAB</button>';
+                return '<button onclick="bayar_lab(\''+esc(status_perkuliahan_id)+'\',this, event)"  class="btn btn-danger btn-xs"><i class="fa fa-times"></i> LAB</button>';
             }else if(status == '1'){
-                return '<button onclick="bayar_lab('+esc(status_perkuliahan_id)+',this, event)"  class="btn btn-success btn-xs"><i class="fa fa-check"></i> LAB</button>';
+                return '<button onclick="bayar_lab(\''+esc(status_perkuliahan_id)+'\',this, event)"  class="btn btn-success btn-xs"><i class="fa fa-check"></i> LAB</button>';
             }else{
-                return '<button onclick="bayar_lab('+esc(status_perkuliahan_id)+',this, event)"  class="btn btn-warning btn-xs"><i class="fa fa-history"></i> LAB</button>';
+                return '<button onclick="bayar_lab(\''+esc(status_perkuliahan_id)+'\',this, event)"  class="btn btn-warning btn-xs"><i class="fa fa-history"></i> LAB</button>';
             }
         }
 

@@ -89,7 +89,7 @@ class Kuisioner_model extends CI_Model
     {
         return $this->db->select('*')
         ->from('kelas')
-//        ->join('mengajar', 'kelas.kode_matakuliah=mengajar.kode_matakuliah and kelas.nama_kelas_id=mengajar.nama_kelas_id')
+
         ->join('mengajar', 'kelas.kelas_id=mengajar.kelas_id')
         ->join('dosen', 'mengajar.kode_dosen=dosen.kode_dosen')
         ->where('kelas.kelas_id', $kelas_id)
@@ -164,7 +164,9 @@ class Kuisioner_model extends CI_Model
         ->join('matakuliah as mak','kelas.id_matakuliah=mak.id_matakuliah')
         ->where('kelas.id_matakuliah', $id_matakuliah)
         ->get()->row_object();
-        if ($matakuliah->sks_praktikum == 0)
+        $sks_praktikum = $matakuliah ? (int) $matakuliah->sks_praktikum : 0;
+        $data = array('hasil' => array());
+        if ($sks_praktikum == 0)
         {
             $data['soal_kuisioner'] = $this->db->select('kategori, count(soal_kuisioner.kategori_id) as colspan')
             ->from('soal_kuisioner')
@@ -208,51 +210,31 @@ class Kuisioner_model extends CI_Model
 
         }
 
-        $kelas_mahasiswa_id =  $this->db->select('*')
-        ->from('kuisioner as kuis')
-        ->join('kelas_mahasiswa as km', 'kuis.kelas_mahasiswa_id=km.kelas_mahasiswa_id')
-        ->join('kelas', 'km.kelas_id=kelas.kelas_id')
-        ->where('kelas.kode_tahun_akademik', $kode_tahun_akademik)
-        ->where('kelas.id_matakuliah', $id_matakuliah)
-        ->where('kelas.kelas_id', $kelas_id)
-        ->get()->result();
+        $all_rows = $this->db->select('*')
+            ->from('kuisioner as kuis')
+            ->join('kelas_mahasiswa as km', 'kuis.kelas_mahasiswa_id=km.kelas_mahasiswa_id')
+            ->join('kelas', 'kelas.kelas_id=km.kelas_id')
+            ->join('soal_kuisioner as sk', 'sk.soal_kuisioner_id=kuis.soal_kuisioner_id')
+            ->join('kategori_kuisioner as kk', 'kk.kategori_id=sk.kategori_id')
+            ->where('kelas.kode_tahun_akademik', $kode_tahun_akademik)
+            ->where('kelas.id_matakuliah', $id_matakuliah)
+            ->where('kelas.kelas_id', $kelas_id)
+            ->get()->result();
 
-        if ($matakuliah->sks_praktikum == 0)
+        if ($sks_praktikum == 0)
         {
-            foreach ($kelas_mahasiswa_id as $row)
+            foreach ($all_rows as $r)
             {
-                $data['hasil'][$row->kelas_mahasiswa_id] = $this->db->select('*')
-                    ->from('kuisioner as kuis')
-                    ->join('kelas_mahasiswa as km', 'kuis.kelas_mahasiswa_id=km.kelas_mahasiswa_id')
-                    ->join('kelas', 'kelas.kelas_id=km.kelas_id')
-                    ->join('soal_kuisioner as sk', 'sk.soal_kuisioner_id=kuis.soal_kuisioner_id')
-                    ->join('kategori_kuisioner as kk', 'kk.kategori_id=sk.kategori_id')
-                    ->where('km.kelas_mahasiswa_id', $row->kelas_mahasiswa_id)
-                    ->where('jenis', 'T')
-                    ->get()->result();
+                if ($r->jenis === 'T') {
+                    $data['hasil'][$r->kelas_mahasiswa_id][] = $r;
+                }
             }
         }else{
-            foreach ($kelas_mahasiswa_id as $row)
+            foreach ($all_rows as $r)
             {
-                $data['hasil']['T'][$row->kelas_mahasiswa_id] = $this->db->select('*')
-                    ->from('kuisioner as kuis')
-                    ->join('kelas_mahasiswa as km', 'kuis.kelas_mahasiswa_id=km.kelas_mahasiswa_id')
-                    ->join('kelas', 'kelas.kelas_id=km.kelas_id')
-                    ->join('soal_kuisioner as sk', 'sk.soal_kuisioner_id=kuis.soal_kuisioner_id')
-                    ->join('kategori_kuisioner as kk', 'kk.kategori_id=sk.kategori_id')
-                    ->where('km.kelas_mahasiswa_id', $row->kelas_mahasiswa_id)
-                    ->where('jenis', 'T')
-                    ->get()->result();
-
-                $data['hasil']['P'][$row->kelas_mahasiswa_id] = $this->db->select('*')
-                    ->from('kuisioner as kuis')
-                    ->join('kelas_mahasiswa as km', 'kuis.kelas_mahasiswa_id=km.kelas_mahasiswa_id')
-                    ->join('kelas', 'kelas.kelas_id=km.kelas_id')
-                    ->join('soal_kuisioner as sk', 'sk.soal_kuisioner_id=kuis.soal_kuisioner_id')
-                    ->join('kategori_kuisioner as kk', 'kk.kategori_id=sk.kategori_id')
-                    ->where('km.kelas_mahasiswa_id', $row->kelas_mahasiswa_id)
-                    ->where('jenis', 'P')
-                    ->get()->result();
+                if ($r->jenis === 'T' || $r->jenis === 'P') {
+                    $data['hasil'][$r->jenis][$r->kelas_mahasiswa_id][] = $r;
+                }
             }
         }
 
@@ -270,15 +252,14 @@ class Kuisioner_model extends CI_Model
         ->from('mengajar')
         ->join('kelas', 'kelas.kelas_id=mengajar.kelas_id')
         ->join('dosen', 'dosen.kode_dosen=mengajar.kode_dosen')
-//        ->where('kode_tahun_akademik', $kode_tahun_akademik)
-//        ->where('kode_matakuliah', $kode_matakuliah)
+
         ->where('kelas.kelas_id', $kelas_id)
         ->get()->result();
 
         return $data;
 
     }
-  
+
    	function get_kelas_dosen($kelas_id)
     {
         return $this->db->select('dosen.nama_dosen')

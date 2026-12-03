@@ -1,8 +1,10 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Kelulusan extends CI_Controller
+class Kelulusan extends Admin_Controller
 {
+    protected $rbac_controllers = array('Kelulusan', 'Aktif_perkuliahan');
+
     public function __construct()
     {
         parent::__construct();
@@ -11,16 +13,6 @@ class Kelulusan extends CI_Controller
             'jurusan/program_studi/Nama_jurusan_model',
             'laporan/laporan_model',
         ));
-
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        } else {
-            $id_user = $this->session->userdata('id');
-            if (!rbac_cek($class, $id_user) && !rbac_cek('Aktif_perkuliahan', $id_user)) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
     public function index()
@@ -152,6 +144,10 @@ class Kelulusan extends CI_Controller
 
     public function batal_lulus($nim = null)
     {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            redirect(site_url('admin/laporan/kelulusan/data_kelulusan'));
+            return;
+        }
         $nim = trim($nim ?: $this->input->post('nim', true));
         $is_ajax = $this->input->is_ajax_request();
 

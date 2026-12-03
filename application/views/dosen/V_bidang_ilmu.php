@@ -65,16 +65,14 @@
 
 <script>
     function add_bidang_ilmu(id_bidang) {
-//        alert(id_bidang);
         $.ajax({
             url: "<?= site_url('dosen/bidang_ilmu/add_bidang_ilmu') ?>/" + id_bidang,
-            type: "GET",
+            type: "POST",
             async: false,
             dataType: "json",
-            data: "id_bidang=" + id_bidang,
+            data: { id_bidang: id_bidang },
             success: function (data) {
                 status = data;
-
             }
         });
         if (status === "false") {
@@ -82,7 +80,6 @@
         } else {
             location.reload();
             swal("Berhasil!", "Data ditambahkan", "success");
-
         }
     }
 </script>
@@ -123,8 +120,8 @@
         }).then(function () {
             $.ajax({
                 url: "<?= site_url('dosen/bidang_ilmu/hapus_bidang_ilmu_detail') ?>/" + id_bidang_detail,
-                type: "GET",
-                data: "id_bidang_detail=" + id_bidang_detail,
+                type: "POST",
+                data: { id_bidang_detail: id_bidang_detail },
                 success: function (data) {
                     location.reload();
                 }

@@ -17,27 +17,7 @@
                     <?php foreach ($perwalian as $row) { ?>
                         <td><?= e($row->nim) ?></td>
                         <td><?= e($row->nama_mahasiswa) ?></td>
-                        <?php
-                        switch ($row->status_perkuliahan) {
-                            case 'A':
-                                $status_perkuliahan = 'AKTIF';
-                                break;
-                            case 'C':
-                                $status_perkuliahan = 'CUTI';
-                                break;
-                            case 'T':
-                                $status_perkuliahan = 'TANPA KETERANGAN';
-                                break;
-                            case 'B':
-                                $status_perkuliahan = 'BERHENTI';
-                                break;
-                            case 'P':
-                                $status_perkuliahan = 'PINDAH/TRANSFER';
-                                break;
-                            default:
-                                $status_perkuliahan = '-';
-                        }
-                        ?>
+                        <?php $status_perkuliahan = status_perkuliahan_label($row->status_perkuliahan); ?>
                         <td>Data Akademik</td>
                         <td><?= e($status_perkuliahan) ?></td>
                     <?php } ?>

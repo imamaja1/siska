@@ -28,7 +28,7 @@
         $("#search-box").keyup(function(){
             $.ajax({
                 type: "POST",
-                url: "<?= site_url('admin/akademik/perubahan/krs_mahasiswa/autocomplate')  ?>",
+                url: "<?= site_url('admin/akademik/perubahan/krs_mahasiswa/autocomplete')  ?>",
                 data:'keyword='+$(this).val(),
                 beforeSend: function(){
                     $("#search-box").css("background","#FFF url(../../LoaderIcon.gif) no-repeat 165px");

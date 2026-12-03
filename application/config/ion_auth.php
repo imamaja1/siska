@@ -9,10 +9,10 @@ $config['join']['users']  = 'id_user';
 $config['join']['groups'] = 'id_group';
 
 $config['hash_method']    = 'bcrypt';
-$config['default_rounds'] = 8;
+$config['default_rounds'] = 10;
 $config['random_rounds']  = FALSE;
-$config['min_rounds']     = 5;
-$config['max_rounds']     = 9;
+$config['min_rounds']     = 8;
+$config['max_rounds']     = 12;
 $config['salt_prefix']    = version_compare(PHP_VERSION, '5.3.7', '<') ? '$2a$' : '$2y$';
 
 

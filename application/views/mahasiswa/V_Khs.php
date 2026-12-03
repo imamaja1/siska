@@ -106,16 +106,16 @@ $kurikulum_label = isset($data['kurikulum']) ? e($data['kurikulum']) : '';
             <?php if (!empty($kode_krs)) : ?>
                 <?php foreach ($kode_krs as $row) : ?>
                     <?php $isActive = (isset($data['krs']) && $data['krs'] == $row->kode_krs); ?>
-                    <a href="<?= site_url('mahasiswa/khs/index/'.$row->semester) ?>"
+                    <a href="<?= site_url('mahasiswa/khs/index/'.rawurlencode($row->semester)) ?>"
                        class="khs-tab-item <?= $isActive ? 'is-active' : '' ?>">
-                        <i class="fa fa-calendar-check-o"></i> <?= ($row->semester == 'K') ? 'Konversi' : 'Semester '.$row->semester ?>
+                        <i class="fa fa-calendar-check-o"></i> <?= ($row->semester == 'K') ? 'Konversi' : 'Semester '.e($row->semester) ?>
                     </a>
                 <?php endforeach; ?>
             <?php endif; ?>
         </div>
         <div class="khs-tabs-meta">
             <?php if ($has_nilai) : ?>
-                Total: <b><?= count($data['data_nilai']) ?> Mata Kuliah</b> (<b><?= $sks ?> SKS</b>)
+                Total: <b><?= count($data['data_nilai']) ?> Mata Kuliah</b> (<b><?= e($sks) ?> SKS</b>)
             <?php else : ?>
                 Sistem Informasi Akademik &mdash; Universitas Bumigora
             <?php endif; ?>
@@ -143,9 +143,9 @@ $kurikulum_label = isset($data['kurikulum']) ? e($data['kurikulum']) : '';
                                 <td style="text-align: center; color: #64748B; font-weight: 600;"><?= $i++ ?>.</td>
                                 <td style="text-align: center;" class="khs-td-code"><?= e($row['kode_matakuliah']) ?></td>
                                 <td class="khs-td-name"><?= e($row['nama_matakuliah']) ?></td>
-                                <td style="text-align: center; font-weight: 600; color: #0F172A;"><?= $row['sks'] ?></td>
+                                <td style="text-align: center; font-weight: 600; color: #0F172A;"><?= e($row['sks']) ?></td>
                                 <td class="khs-grade-cell"><?= e($row['grade']) ?></td>
-                                <td style="text-align: center; font-weight: 700; color: #0F172A;"><?= $row['sksn'] ?></td>
+                                <td style="text-align: center; font-weight: 700; color: #0F172A;"><?= e($row['sksn']) ?></td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>

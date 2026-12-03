@@ -61,10 +61,14 @@ class Krs_model extends CI_Model
         return $penilaian;
     }
 
+    function autocomplete($keyword)
+    {
+        return $this->db->select('nim')->like('nim', $keyword, 'after')->group_by('nim')->order_by('nim ASC')->limit(6)->get('krs')->result();
+    }
+
     function autocomplate($keyword)
     {
-
-        return $this->db->select('nim')->like('nim', $keyword, 'after')->group_by('nim')->order_by('nim ASC')->limit(6)->get('krs')->result();
+        return $this->autocomplete($keyword);
     }
 
     function get_mahasiswa_by_angkatan_jurusan_semester($tahun_akademik, $angkatan, $jurusan, $semester, $limit, $offset)
@@ -74,11 +78,6 @@ class Krs_model extends CI_Model
                 ->from('mahasiswa as m')
                 ->join('krs as k', 'm.nim=k.nim')
                 ->join('konsultasi_perwalian as ko', 'm.nim=ko.nim and ko.kode_tahun_akademik=k.kode_tahun_akademik')
-//                tambahan cek pembayaran sks
-                //->join('status_perkuliahan as sp', 'k.nim=sp.nim')
-//                end
-                //->where('sp.kode_tahun_akademik', $tahun_akademik)
-                //->where_not_in('pembayaran_sks', ['0'])
                 ->where(array('mid(m.nim,1,2)' => $angkatan, 'm.program_studi_kode' => $jurusan, 'k.semester' => $semester, 'ko.status_cetak' => 'A'))
                 ->group_by('m.nim')
                 ->limit($limit, $offset)
@@ -92,11 +91,6 @@ class Krs_model extends CI_Model
                 ->from('mahasiswa as m')
                 ->join('krs as k', 'm.nim=k.nim')
                 ->join('konsultasi_perwalian as ko', 'm.nim=ko.nim and ko.kode_tahun_akademik=k.kode_tahun_akademik')
-                //                tambahan cek pembayaran sks
-                //->join('status_perkuliahan as sp', 'k.nim=sp.nim')
-//                end
-                //->where('sp.kode_tahun_akademik', $tahun_akademik)
-                //->where_not_in('pembayaran_sks', ['0'])
                 ->where(array('mid(m.nim,1,2)' => $angkatan, 'm.program_studi_kode' => $jurusan, 'k.semester' => $semester, 'ko.status_cetak' => 'A'))
                 ->group_by('m.nim')->get()->result();
 
@@ -110,12 +104,12 @@ class Krs_model extends CI_Model
                 ->join('konsultasi_perwalian as ko', 'm.nim=ko.nim and ko.kode_tahun_akademik=k.kode_tahun_akademik')
                 //                tambahan cek pembayaran sks
                 ->join('status_perkuliahan as sp','k.nim=sp.nim')
-               // ->where('sp.kode_tahun_akademik', $tahun_akademik)
+
                 ->where_not_in('pembayaran_sks',['0'])
 //                end
                 ->where(array('m.nim' => $kata_kunci, 'k.semester' => $semester))
                 ->where('ko.status_cetak', 'A')
-//                        ->where('ko.kode_tahun_akademik', $tahun_akademik)
+
                 ->group_by('m.nim')->get()->result();
     }
 
@@ -140,7 +134,7 @@ class Krs_model extends CI_Model
                 ->where('m.status', 'A')
                 ->where('ko.kode_tahun_akademik', $kode_tahun_akademik)
                 ->where('k.kode_tahun_akademik', $kode_tahun_akademik)
-//            ->group_by('m.nim')
+
                 ->get()->result();
     }
 
@@ -158,11 +152,11 @@ class Krs_model extends CI_Model
                 ->like('nama_mahasiswa', $kata_kunci)
                 ->where('k.semester', $semseter)
                 ->where('ko.status_cetak', 'A')
-//                        ->where('ko.kode_tahun_akademik', $tahun_akademik)
+
                 ->limit($limit, $offset)
                 ->group_by('m.nim')->get()->result();
     }
-    
+
     function count_mahasiswa_by_nama($tahun_akademik, $kata_kunci, $semseter)
     {
         return $this->db->select('m.nim')
@@ -177,7 +171,7 @@ class Krs_model extends CI_Model
                 ->like('nama_mahasiswa', $kata_kunci)
                 ->where('k.semester', $semseter)
                 ->where('ko.status_cetak', 'A')
-//                        ->where('ko.kode_tahun_akademik', $tahun_akademik)
+
                 ->group_by('m.nim')->get()->result();
     }
 
@@ -261,26 +255,12 @@ class Krs_model extends CI_Model
                 ->from('tahun_akademik')
                 ->where('status', 'A')
                 ->get()->row_object();
-        // $sub = $this->db->select('id_matakuliah')
-        //         ->from('krs')
-        //         ->join('krs_detail as krd', 'krs.kode_krs=krd.kode_krs')
-        //         ->where('nim', $nim)
-        //         ->where('status', 'B')
-        //         ->where_not_in('kode_tahun_akademik', $tahun->kode_tahun_akademik)
-        //         ->get_compiled_select();
-        // $sub1 = $this->db->select('id_matakuliah')
-        //         ->from('krs')
-        //         ->join('krs_detail as krd', 'krs.kode_krs=krd.kode_krs')
-        //         ->where('nim', $nim)
-        //         ->where('status', 'B')
-        //         ->where('semester', 'K')
-        //         ->get_compiled_select();
-        // $query = $this->db->query("$sub UNION $sub1")->result_array();
+
        $query = $this->db->select('id_matakuliah')
            ->from('krs')
            ->join('krs_detail as krd', 'krs.kode_krs=krd.kode_krs')
            ->where('nim', $nim)
-        //    ->where('status', 'B')
+
            ->where_not_in('kode_tahun_akademik', $tahun->kode_tahun_akademik)
            ->get()->result_array();
         $data = array();
@@ -302,7 +282,7 @@ class Krs_model extends CI_Model
                 ->where('nim', $nim)
                 ->where('status', 'B')
                 ->where('semester', 'K')
-//                        ->where_not_in('kode_tahun_akademik', $tahun->kode_tahun_akademik)
+
                 ->get()->result_array();
         $data = array();
         foreach ($query as $row) {
@@ -323,9 +303,8 @@ class Krs_model extends CI_Model
 
     public function get_kodemk_prasyarat($id_matakuliah, $kode_nama_kurikulum)
     {
-//        $query = $this->db->get_where('matakuliah_prasyarat', array('matakuliah_yg_diambil' => $kode_matakuliah, 'kode_nama_kurikulum'=>$kode_nama_kurikulum))->row_object();
         $query = $this->db->get_where('matakuliah_prasyarat', array('id_matakuliah_ambil' => $id_matakuliah, 'kode_nama_kurikulum' => $kode_nama_kurikulum))->row_object();
-        return $query->id_matakuliah_syarat;
+        return $query ? $query->id_matakuliah_syarat : null;
     }
 
     public function simpan_krs($data)
@@ -360,7 +339,7 @@ class Krs_model extends CI_Model
                 ->where('k.nim', $nim)
                 ->where('k.semester', $semester)
                 ->where_not_in('k_detail.status', 'K')
-                ->where_not_in('m.kode_matakuliah', 'TSBB370068', 'MDBB340015', 'TDBB350020', 'TDPB650021', 'MDPB650016', 'TSKB670084')->get();
+                ->where_not_in('m.kode_matakuliah', array('TSBB370068', 'MDBB340015', 'TDBB350020', 'TDPB650021', 'MDPB650016', 'TSKB670084'))->get();
     }
 
     function get_krs_matakuliah_semester_genap($kode_nama_kurikulum, $semester_genap)

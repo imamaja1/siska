@@ -1,7 +1,7 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Krs_mahasiswa extends CI_Controller {
+class Krs_mahasiswa extends Admin_Controller {
 
     public function __construct() {
         parent::__construct();
@@ -11,16 +11,6 @@ class Krs_mahasiswa extends CI_Controller {
         ));
         $this->load->service('NilaiService');
 
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        } else {
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
     public function index() {
@@ -32,14 +22,14 @@ class Krs_mahasiswa extends CI_Controller {
         $this->load->view('admin/template/V_main', $data);
     }
 
-    public function autocomplate() {
+    public function autocomplete() {
         $keyword = $this->input->post('keyword');
-        $result = $this->Krs_model->autocomplate($keyword);
+        $result = $this->Krs_model->autocomplete($keyword);
         if ($keyword != '') {
             if (!empty($result)) {
                 echo '<ul id="nim-list" class="list-group">';
                 foreach ($result as $row) {
-                    echo '<li onClick="selectNim(\'' . e($row->nim) . '\')" class="list-group-item">' . e($row->nim) . '</li>';
+                    echo '<li onClick="selectNim(' . e(json_encode($row->nim)) . ')" class="list-group-item">' . e($row->nim) . '</li>';
                 }
                 echo '</ul>';
             } else {
@@ -48,12 +38,12 @@ class Krs_mahasiswa extends CI_Controller {
         }
     }
 
+    public function autocomplate() {
+        $this->autocomplete();
+    }
+
     public function tampil($nim) {
-        $mahasiswa = $this->db->select('mahasiswa.*, program_studi.nama_program_studi')
-            ->from('mahasiswa')
-            ->join('program_studi', 'program_studi.kode_program_studi = mahasiswa.program_studi_kode', 'left')
-            ->where('mahasiswa.nim', $nim)
-            ->get()->row_object();
+        $mahasiswa = $this->nilaiservice->getMahasiswaWithProdiByNim($nim);
 
         if (!$mahasiswa) {
             $this->session->set_flashdata('info', '<script>swal("Gagal", "Mahasiswa tidak ditemukan", "error");</script>');
@@ -87,19 +77,14 @@ class Krs_mahasiswa extends CI_Controller {
             $nilai_akhir = isset($input['edit_nilai_akhir']) ? $input['edit_nilai_akhir'] : null;
             $tidak_berhak = isset($input['tidak_berhak']) ? $input['tidak_berhak'] : null;
             if ($tidak_berhak === null) {
-                $row = $this->db->where('kode_krs_detail', $kode_krs_detail)->get('khs_detail')->row();
-                $tidak_berhak = $row ? $row->tidak_berhak : 'N';
+                $tidak_berhak = $this->nilaiservice->getTidakBerhakByKrsDetail($kode_krs_detail);
             }
 
             $this->nilaiservice->edit_khs_detail_full($kode_krs_detail, $nilai_harian, $nilai_uts, $nilai_uas, $nilai_akhir, $tidak_berhak);
 
             $grade = '';
             if ($nilai_akhir !== null && $nilai_akhir !== '') {
-                $mhs = $this->db->select('krs.nim, krs.semester')
-                    ->from('krs_detail as kd')
-                    ->join('krs', 'krs.kode_krs=kd.kode_krs')
-                    ->where('kd.kode_krs_detail', $kode_krs_detail)
-                    ->get()->row_object();
+                $mhs = $this->nilaiservice->getNimSemesterByKrsDetail($kode_krs_detail);
                 if ($mhs) {
                     $grade_data = $this->nilaiservice->get_grade($mhs->nim, $mhs->semester, $nilai_akhir);
                     $grade = $grade_data['grade'];

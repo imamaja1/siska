@@ -190,4 +190,119 @@ class MbkmService extends MY_Service {
         $row = $this->db->get_where('mahasiswa', array('nim' => $nim))->row_object();
         return $row ? $row->nama_mahasiswa : null;
     }
+
+    public function getMbkmLog() {
+        return $this->db->select('l.*, mak.nama_matakuliah, mak.kode_matakuliah, mhs.nama_mahasiswa, ta.tahun_akademik as nama_tahun_akademik, ta.semester as semester_ta')
+            ->from('log_aktivitas_nilai as l')
+            ->join('matakuliah as mak', 'mak.id_matakuliah=l.id_matakuliah', 'left')
+            ->join('mahasiswa as mhs', 'mhs.nim=l.nim', 'left')
+            ->join('tahun_akademik as ta', 'ta.kode_tahun_akademik=l.kode_tahun_akademik', 'left')
+            ->where('l.sumber', 'mbkm')
+            ->order_by('l.id', 'DESC')
+            ->get()->result();
+    }
+
+    public function getNimByKodeKhsDetail($kode_khs_detail) {
+        return $this->db->select('mhs.nim')
+            ->from('khs_detail as khd')
+            ->join('krs_detail as krd', 'krd.kode_krs_detail = khd.kode_krs_detail')
+            ->join('krs', 'krs.kode_krs = krd.kode_krs')
+            ->join('mahasiswa as mhs', 'mhs.nim = krs.nim')
+            ->where('khd.kode_khs_detail', $kode_khs_detail)
+            ->get()->row_object();
+    }
+
+    public function getKaprodiProdiCodes($kode_dosen) {
+        $rows = $this->db->select('kode_program_studi')
+            ->from('kaprodi')
+            ->where('kode_dosen', $kode_dosen)
+            ->get()->result_array();
+        return array_column($rows, 'kode_program_studi');
+    }
+
+    public function getKaprodiMahasiswaMbkm($kode_dosen, $ta) {
+        $prodi_codes = $this->getKaprodiProdiCodes($kode_dosen);
+        $primary = !empty($prodi_codes) ? $prodi_codes[0] : '';
+        return $this->getMahasiswaMbkm($ta, $primary);
+    }
+
+    public function searchKaprodiMahasiswaForMbkm($kode_dosen, $nim, $ta) {
+        $prodi_codes = $this->getKaprodiProdiCodes($kode_dosen);
+        $primary = !empty($prodi_codes) ? $prodi_codes[0] : null;
+        if (!$primary) {
+            return null;
+        }
+        $prodi_row = $this->db->select('nama_program_studi')
+            ->from('program_studi')
+            ->where('kode_program_studi', $primary)
+            ->get()->row_array();
+
+        $cek_mahasiswa = $this->db->select('mahasiswa.*,program_studi.*,mbkm.id as id_mbkm,mbkm.kode_ta as ta_now')
+            ->from('mahasiswa')
+            ->join('program_studi', 'program_studi.kode_program_studi = mahasiswa.program_studi_kode')
+            ->join('mbkm', 'mahasiswa.nim = mbkm.nim')
+            ->where('mahasiswa.nim ', $nim)
+            ->where('mbkm.kode_ta', $ta)
+            ->get()->row_object();
+
+        $this->load->model('jurusan/m_tahun_akademik');
+        $result = array(
+            'ta' => $this->m_tahun_akademik->get_tahun_akademik_by_kode_one($ta),
+        );
+
+        if ($cek_mahasiswa) {
+            if (!in_array($cek_mahasiswa->program_studi_kode, $prodi_codes)) {
+                $result['cek'] = 2;
+                $result['prodi'] = $prodi_row;
+            } else {
+                $result['mahasiswa'] = array($cek_mahasiswa);
+                $result['cek'] = 1;
+            }
+        } else {
+            $mahasiswa_data = $this->db->select('mahasiswa.*,program_studi.*')
+                ->from('mahasiswa')
+                ->join('program_studi', 'program_studi.kode_program_studi = mahasiswa.program_studi_kode')
+                ->where('program_studi_kode', $primary)
+                ->where('mahasiswa.nim ', $nim)
+                ->get()->result_object();
+            if ($mahasiswa_data) {
+                $result['mahasiswa'] = $mahasiswa_data;
+                $result['cek'] = 0;
+            } else {
+                $result['prodi'] = $prodi_row;
+                $result['cek'] = 2;
+            }
+        }
+
+        return $result;
+    }
+
+    public function tambahKaprodiMbkm($kode_dosen, $nim, $ta) {
+        $prodi_codes = $this->getKaprodiProdiCodes($kode_dosen);
+        $mhs = $this->db->select('program_studi_kode')->where('nim', $nim)->limit(1)->get('mahasiswa')->row();
+        if (empty($prodi_codes) || !$mhs || !in_array($mhs->program_studi_kode, $prodi_codes)) {
+            return array('http_code' => 403, 'payload' => array('status' => 0, 'msg' => 'Akses ditolak'));
+        }
+        $cek = $this->cekMbkm($nim, $ta);
+        if (!$cek) {
+            $insert = $this->tambahMbkm(array('nim' => $nim, 'kode_ta' => $ta));
+            return array('http_code' => 200, 'payload' => array('status' => $insert ? 1 : 0));
+        }
+        return array('http_code' => 200, 'payload' => array('status' => 2));
+    }
+
+    public function hapusKaprodiMbkm($kode_dosen, $id) {
+        $prodi_codes = $this->getKaprodiProdiCodes($kode_dosen);
+        $row = $this->db->select('m.program_studi_kode')
+            ->from('mbkm')
+            ->join('mahasiswa as m', 'm.nim = mbkm.nim')
+            ->where('mbkm.id', $id)
+            ->limit(1)
+            ->get()->row();
+        if (empty($prodi_codes) || !$row || !in_array($row->program_studi_kode, $prodi_codes)) {
+            return array('http_code' => 403, 'payload' => array('status' => 0, 'msg' => 'Akses ditolak'));
+        }
+        $hapus = $this->hapusMbkm($id);
+        return array('http_code' => 200, 'payload' => array('status' => $hapus ? 1 : 0));
+    }
 }

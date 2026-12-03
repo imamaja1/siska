@@ -1,21 +1,11 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Fakultas extends CI_Controller {
+class Fakultas extends Admin_Controller {
     public function __construct() {
         parent::__construct();
         $this->load->service('UniversitasService');
 
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        } else {
-            $id_user = $this->session->userdata('id');
-            $cek = rbac_cek($class, $id_user);
-            if (!$cek) {
-                redirect(site_url('denied'));
-            }
-        }
     }
 
     public function index() {
@@ -41,9 +31,9 @@ class Fakultas extends CI_Controller {
     public function add() {
         $res = $this->universitasservice->simpanFakultas($this->input->post());
         if ($res['status']) {
-            $this->session->set_flashdata('info', '<script>swal("Success!","' . $res['msg'] . '", "success")</script>');
+            $this->session->set_flashdata('info', '<script>swal("Success!",' . json_encode($res['msg']) . ', "success")</script>');
         } else {
-            $this->session->set_flashdata('info', '<script>swal("Gagal!","' . $res['msg'] . '", "error")</script>');
+            $this->session->set_flashdata('info', '<script>swal("Gagal!",' . json_encode($res['msg']) . ', "error")</script>');
         }
         return redirect(site_url('admin/jurusan/universitas/fakultas'));
     }
@@ -58,9 +48,9 @@ class Fakultas extends CI_Controller {
     public function update($id) {
         $res = $this->universitasservice->ubahFakultas($id, $this->input->post());
         if ($res['status']) {
-            $this->session->set_flashdata('info', '<script>swal("Success!","' . $res['msg'] . '", "success")</script>');
+            $this->session->set_flashdata('info', '<script>swal("Success!",' . json_encode($res['msg']) . ', "success")</script>');
         } else {
-            $this->session->set_flashdata('info', '<script>swal("Gagal!","' . $res['msg'] . '", "error")</script>');
+            $this->session->set_flashdata('info', '<script>swal("Gagal!",' . json_encode($res['msg']) . ', "error")</script>');
         }
         return redirect(site_url('admin/jurusan/universitas/fakultas'));
     }
@@ -71,9 +61,9 @@ class Fakultas extends CI_Controller {
         }
         $res = $this->universitasservice->hapusFakultas($id);
         if ($res['status']) {
-            $this->session->set_flashdata('info', '<script>swal("Success!","' . $res['msg'] . '", "success")</script>');
+            $this->session->set_flashdata('info', '<script>swal("Success!",' . json_encode($res['msg']) . ', "success")</script>');
         } else {
-            $this->session->set_flashdata('info', '<script>swal("Gagal!","' . $res['msg'] . '", "error")</script>');
+            $this->session->set_flashdata('info', '<script>swal("Gagal!",' . json_encode($res['msg']) . ', "error")</script>');
         }
         return redirect(site_url('admin/jurusan/universitas/fakultas'));
     }

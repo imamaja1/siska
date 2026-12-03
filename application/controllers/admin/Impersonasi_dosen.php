@@ -1,9 +1,10 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Impersonasi_dosen extends CI_Controller
+class Impersonasi_dosen extends Admin_Controller
 {
     protected $limit = 20;
+    protected $allow_impersonation_return = true;
 
     public function __construct()
     {
@@ -12,14 +13,6 @@ class Impersonasi_dosen extends CI_Controller
             'jurusan/m_dosen',
             'jurusan/program_studi/nama_jurusan_model',
         ));
-        $class = $this->router->fetch_class();
-        if (!$this->session->userdata('nama_login')) {
-            redirect('login/admin');
-        }
-        $id_user = $this->session->userdata('id');
-        if (!rbac_cek($class, $id_user)) {
-            redirect(site_url('denied'));
-        }
     }
 
     public function index($offset = 0)
@@ -35,19 +28,7 @@ class Impersonasi_dosen extends CI_Controller
         if ($keyword) {
             $data['dosen'] = $this->m_dosen->get_pagination_search($keyword);
         } else {
-            $this->db->select('count(*) as total', false);
-            $this->db->from('dosen');
-            if ($prodi_filter) {
-                $this->db->where('homebase', $prodi_filter);
-            }
-            $total = $this->db->get()->row()->total;
-
-            $this->db->select('kode_dosen, nama_dosen');
-            $this->db->from('dosen');
-            $this->db->order_by('kode_dosen', 'asc');
-            if ($prodi_filter) {
-                $this->db->where('homebase', $prodi_filter);
-            }
+            $total = $this->m_dosen->countByHomebase($prodi_filter);
 
             $url_params = http_build_query(array_filter(['prodi' => $prodi_filter]));
             $base_url = site_url('admin/impersonasi_dosen/index');
@@ -70,7 +51,7 @@ class Impersonasi_dosen extends CI_Controller
                 ]);
                 $data['pagination'] = $this->pagination->create_links();
             }
-            $data['dosen'] = $this->db->limit($this->limit, $offset)->get()->result();
+            $data['dosen'] = $this->m_dosen->getPaginatedByHomebase($this->limit, $offset, $prodi_filter);
         }
 
         $this->load->view('admin/template/V_main', [
@@ -88,6 +69,10 @@ class Impersonasi_dosen extends CI_Controller
             redirect('admin/impersonasi_dosen');
             return;
         }
+        if ($this->session->userdata('is_impersonating')) {
+            redirect('admin/impersonasi_dosen');
+            return;
+        }
         $dosen = $this->m_dosen->get_dosen_by_kode($kode_dosen);
         if (!$dosen) {
             show_404();
@@ -100,6 +85,12 @@ class Impersonasi_dosen extends CI_Controller
             'kode_pengguna' => $this->session->userdata('kode_pengguna'),
             'id_role'       => $this->session->userdata('id_role'),
             'id'            => $this->session->userdata('id'),
+            'sekarang'      => $this->session->userdata('sekarang'),
+        ]);
+
+        $this->session->unset_userdata([
+            'nama_pengguna', 'nama_login', 'kode_pengguna', 'id_role', 'id', 'sekarang',
+            'nim', 'nama_mahasiswa', 'kode_program_studi', 'kode_nama_kurikulum', 'status', 'foto', 'jenis_kelamin',
         ]);
 
         $this->session->set_userdata([
@@ -107,6 +98,7 @@ class Impersonasi_dosen extends CI_Controller
             'nama_dosen'   => $dosen->nama_dosen,
             'alamat_email' => $dosen->alamat_email,
         ]);
+        $this->session->sess_regenerate(TRUE);
 
         redirect('home/dosen');
     }
@@ -114,15 +106,20 @@ class Impersonasi_dosen extends CI_Controller
     public function kembali()
     {
         $original = $this->session->userdata('original_admin');
-        if (!$original) {
+        if (!$original || !is_array($original)) {
             redirect('home/admin');
+            return;
         }
 
         $this->session->unset_userdata('is_impersonating');
         $this->session->unset_userdata('original_admin');
-        $this->session->unset_userdata(['kode_dosen', 'nama_dosen', 'alamat_email']);
+        $this->session->unset_userdata([
+            'kode_dosen', 'nama_dosen', 'alamat_email',
+            'nim', 'nama_mahasiswa', 'kode_program_studi', 'kode_nama_kurikulum', 'status', 'foto', 'jenis_kelamin',
+        ]);
 
         $this->session->set_userdata($original);
+        $this->session->sess_regenerate(TRUE);
 
         redirect('home/admin');
     }

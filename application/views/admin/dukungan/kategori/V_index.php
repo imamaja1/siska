@@ -150,11 +150,12 @@
                         <table class="table table-bordered" id="tabel-form-builder">
                             <thead>
                                 <tr style="background:#f9f9f9;">
-                                    <th width="25%">Nama Variabel Field</th>
-                                    <th width="30%">Label Judul Input</th>
-                                    <th width="20%">Tipe Input</th>
-                                    <th width="15%" style="text-align: center;">Wajib Diisi?</th>
-                                    <th width="10%" style="text-align: center;">Hapus</th>
+                                    <th width="20%">Nama Variabel Field</th>
+                                    <th width="25%">Label Judul Input</th>
+                                    <th width="18%">Tipe Input</th>
+                                    <th width="20%">Placeholder</th>
+                                    <th width="10%" style="text-align: center;">Wajib?</th>
+                                    <th width="7%" style="text-align: center;">Hapus</th>
                                 </tr>
                             </thead>
                             <tbody id="tbody-fields">
@@ -181,6 +182,8 @@ function escHtml(str) {
 }
 function renderFieldRow(f) {
     f = f || { name: '', label: '', type: 'text', required: true, placeholder: '' };
+    var reqChecked = f.required ? 'checked' : '';
+    var reqVal = f.required ? '1' : '0';
     var html = '<tr>' +
         '<td><input type="text" name="field_name[]" class="form-control input-sm" placeholder="url_menu / langkah_error" value="' + escHtml(f.name || '') + '" required></td>' +
         '<td><input type="text" name="field_label[]" class="form-control input-sm" placeholder="URL Menu / Langkah Error" value="' + escHtml(f.label || '') + '" required></td>' +
@@ -191,8 +194,10 @@ function renderFieldRow(f) {
                 '<option value="number" ' + (f.type === 'number' ? 'selected' : '') + '>Angka (Number)</option>' +
             '</select>' +
         '</td>' +
+        '<td><input type="text" name="field_placeholder[]" class="form-control input-sm" placeholder="Teks bantuan..." value="' + escHtml(f.placeholder || '') + '"></td>' +
         '<td align="center">' +
-            '<input type="checkbox" name="field_required[]" value="1" ' + (f.required ? 'checked' : '') + '>' +
+            '<input type="hidden" name="field_required_val[]" value="' + reqVal + '">' +
+            '<input type="checkbox" ' + reqChecked + ' onchange="$(this).prev(\'input[type=hidden]\').val(this.checked ? \'1\' : \'0\');">' +
         '</td>' +
         '<td align="center">' +
             '<button type="button" class="btn btn-danger btn-xs flat" onclick="$(this).closest(\'tr\').remove();"><i class="fa fa-trash"></i></button>' +

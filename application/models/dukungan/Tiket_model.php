@@ -27,6 +27,15 @@ class Tiket_model extends CI_Model
         return $this->db->where('id', $id)->get('tiket_kategori')->row_object();
     }
 
+    public function kode_prefix_exists($kode_prefix, $exclude_id = null)
+    {
+        $this->db->where('kode_prefix', strtoupper(trim((string) $kode_prefix)));
+        if ($exclude_id) {
+            $this->db->where('id !=', $exclude_id);
+        }
+        return $this->db->count_all_results('tiket_kategori') > 0;
+    }
+
     public function simpan_kategori($data, $id = null)
     {
         if ($id) {
@@ -63,13 +72,13 @@ class Tiket_model extends CI_Model
 
     public function generate_nomor_tiket($prefix)
     {
-        $prefix = strtoupper(trim($prefix));
+        $prefix = strtoupper(trim((string) $prefix));
         $ym = date('Ym');
-        $pola = $prefix . '-' . $ym . '-%';
+        $pola = $prefix . '-' . $ym . '-';
 
         $last = $this->db->select('nomor_tiket')
             ->from('tiket')
-            ->like('nomor_tiket', $pola, 'none')
+            ->like('nomor_tiket', $pola, 'after')
             ->order_by('id', 'DESC')
             ->limit(1)
             ->get()->row_object();
@@ -127,7 +136,7 @@ class Tiket_model extends CI_Model
         if (!empty($filter['user_type']) && $filter['user_type'] !== 'all') {
             $this->db->where('t.user_type', $filter['user_type']);
         }
-        if (!empty($filter['user_id'])) {
+        if (isset($filter['user_id']) && $filter['user_id'] !== '') {
             $this->db->where('t.user_id', $filter['user_id']);
         }
         if (!empty($filter['keyword'])) {
@@ -162,7 +171,7 @@ class Tiket_model extends CI_Model
         if (!empty($filter['user_type']) && $filter['user_type'] !== 'all') {
             $this->db->where('t.user_type', $filter['user_type']);
         }
-        if (!empty($filter['user_id'])) {
+        if (isset($filter['user_id']) && $filter['user_id'] !== '') {
             $this->db->where('t.user_id', $filter['user_id']);
         }
         if (!empty($filter['keyword'])) {

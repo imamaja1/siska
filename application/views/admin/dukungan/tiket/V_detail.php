@@ -71,11 +71,12 @@
 
         <div class="detail-header-right" style="display:flex; align-items:center; gap:8px;">
             <!-- Status Switcher Modal / Form -->
-            <form method="post" action="<?= site_url('admin/dukungan/tiket/ubah_status') ?>" class="form-inline" style="display:inline;">
+            <form id="form-ubah-status" method="post" action="<?= site_url('admin/dukungan/tiket/ubah_status') ?>" class="form-inline" style="display:inline;">
                 <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
                 <input type="hidden" name="tiket_id" value="<?= $tiket->id ?>">
+                <input type="hidden" name="alasan_penolakan" id="input-alasan-penolakan" value="">
                 <label>Ubah Status: &nbsp;</label>
-                <select name="status_baru" class="form-control input-sm" onchange="this.form.submit()">
+                <select name="status_baru" id="select-status-tiket" data-current="<?= e($tiket->status) ?>" class="form-control input-sm" onchange="ubahStatusTiket(this)">
                     <?php if ($tiket->tipe_alur === 'feature'): ?>
                         <option value="SUBMITTED" <?= $tiket->status === 'SUBMITTED' ? 'selected' : '' ?>>SUBMITTED (Diajukan)</option>
                         <option value="UNDER_REVIEW" <?= $tiket->status === 'UNDER_REVIEW' ? 'selected' : '' ?>>UNDER REVIEW (Ditinjau)</option>
@@ -151,6 +152,13 @@
                     <label>Deskripsi Kendala / Usulan:</label>
                     <div style="background:#f9f9f9; padding:12px; border-radius:4px; border:1px solid #e1e4e8; white-space:pre-wrap;"><?= e($tiket->deskripsi) ?></div>
                 </div>
+
+                <?php if ($tiket->status === 'DECLINED' && !empty($tiket->alasan_penolakan)): ?>
+                    <div class="alert alert-danger" style="margin-top:12px; margin-bottom:12px;">
+                        <strong><i class="fa fa-ban"></i> Alasan Penolakan:</strong><br>
+                        <?= nl2br(e($tiket->alasan_penolakan)) ?>
+                    </div>
+                <?php endif; ?>
 
                 <!-- Custom Dynamic Form Fields Data -->
                 <?php
@@ -256,7 +264,7 @@
                             <span class="direct-chat-name pull-left"><?= e($tiket->user_nama) ?> (Pelapor)</span>
                             <span class="direct-chat-timestamp pull-right"><?= date('d M Y H:i', strtotime($tiket->created_at)) ?></span>
                         </div>
-                        <img class="direct-chat-img" src="<?= base_url('assets/institusi/logo.png') ?>" alt="User">
+                        <img class="direct-chat-img" src="<?= app_logo() ?>" alt="User">
                         <div class="direct-chat-text" style="background:#f4f6f9; color:#333; border:1px solid #d2d6de;">
                             <strong><?= e($tiket->judul) ?></strong><br>
                             <?= nl2br(e($tiket->deskripsi)) ?>
@@ -269,10 +277,15 @@
                             <!-- Pesan dari Admin (Sebelah Kanan) -->
                             <div class="direct-chat-msg right">
                                 <div class="direct-chat-info clearfix">
-                                    <span class="direct-chat-name pull-right"><?= e($psn->pengirim_nama) ?> (Super Admin)</span>
+                                    <span class="direct-chat-name pull-right">
+                                        <?= e($psn->pengirim_nama) ?> (Super Admin)
+                                        <?php if (!empty($psn->is_internal)): ?>
+                                            <span class="label label-warning"><i class="fa fa-lock"></i> Internal</span>
+                                        <?php endif; ?>
+                                    </span>
                                     <span class="direct-chat-timestamp pull-left"><?= date('d M Y H:i', strtotime($psn->created_at)) ?></span>
                                 </div>
-                                <img class="direct-chat-img" src="<?= base_url('assets/institusi/logo.png') ?>" alt="Admin">
+                                <img class="direct-chat-img" src="<?= app_logo() ?>" alt="Admin">
                                 <div class="direct-chat-text" style="background:#0073b7; color:#fff;">
                                     <?= nl2br(e($psn->pesan)) ?>
                                     <?php if (!empty($psn->lampiran)): ?>
@@ -291,7 +304,7 @@
                                     <span class="direct-chat-name pull-left"><?= e($psn->pengirim_nama) ?> (Pelapor)</span>
                                     <span class="direct-chat-timestamp pull-right"><?= date('d M Y H:i', strtotime($psn->created_at)) ?></span>
                                 </div>
-                                <img class="direct-chat-img" src="<?= base_url('assets/institusi/logo.png') ?>" alt="User">
+                                <img class="direct-chat-img" src="<?= app_logo() ?>" alt="User">
                                 <div class="direct-chat-text" style="background:#f4f6f9; color:#333; border:1px solid #d2d6de;">
                                     <?= nl2br(e($psn->pesan)) ?>
                                     <?php if (!empty($psn->lampiran)): ?>
@@ -314,6 +327,10 @@
                     <div class="alert alert-default text-center" style="margin-bottom:0; background:#f0f0f0;">
                         <i class="fa fa-lock"></i> Tiket ini telah ditutup (CLOSED). Diskusi selesai.
                     </div>
+                <?php elseif ($tiket->status === 'DECLINED'): ?>
+                    <div class="alert alert-danger text-center" style="margin-bottom:0;">
+                        <i class="fa fa-ban"></i> Tiket ini berstatus ditolak (DECLINED). Diskusi ditutup.
+                    </div>
                 <?php else: ?>
                     <form method="post" action="<?= site_url('admin/dukungan/tiket/kirim_pesan') ?>" enctype="multipart/form-data">
                         <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
@@ -321,13 +338,16 @@
                         <div class="form-group">
                             <textarea name="pesan" rows="3" class="form-control" placeholder="Tuliskan respon / balasan solusi untuk pelapor..." required></textarea>
                         </div>
-                        <div class="chat-footer-action" style="display:flex; justify-content:space-between; align-items:center;">
-                            <div>
+                        <div class="chat-footer-action" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                            <div style="display:flex; align-items:center; flex-wrap:wrap; gap:10px;">
                                 <label class="btn btn-default btn-xs flat" style="margin-bottom:0;">
                                     <i class="fa fa-paperclip"></i> Lampirkan File / Gambar
                                     <input type="file" name="lampiran" style="display:none;" onchange="$('#file-name-label').text(this.files[0].name);">
                                 </label>
-                                <span id="file-name-label" class="text-muted" style="margin-left:8px; font-size:12px;"></span>
+                                <span id="file-name-label" class="text-muted" style="font-size:12px;"></span>
+                                <label style="margin-bottom:0; font-weight:normal; font-size:12px; cursor:pointer;">
+                                    <input type="checkbox" name="is_internal" value="1"> <i class="fa fa-lock text-yellow"></i> Pesan Internal (Admin saja)
+                                </label>
                             </div>
                             <button type="submit" class="btn btn-primary flat btn-submit-chat">
                                 <i class="fa fa-paper-plane"></i> Kirim Balasan
@@ -339,3 +359,22 @@
         </div>
     </div>
 </div>
+
+<script>
+function ubahStatusTiket(selectEl) {
+    var val = selectEl.value;
+    var prev = selectEl.getAttribute('data-current') || '';
+    if (val === 'DECLINED') {
+        var alasan = prompt('Masukkan alasan penolakan tiket ini (wajib):');
+        if (alasan === null || $.trim(alasan) === '') {
+            selectEl.value = prev;
+            if ($(selectEl).hasClass('select2-hidden-accessible')) {
+                $(selectEl).trigger('change.select2');
+            }
+            return;
+        }
+        document.getElementById('input-alasan-penolakan').value = $.trim(alasan);
+    }
+    selectEl.form.submit();
+}
+</script>

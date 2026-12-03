@@ -118,6 +118,13 @@
                     <div style="background:#f9f9f9; padding:12px; border-radius:4px; border:1px solid #e1e4e8; white-space:pre-wrap;"><?= e($tiket->deskripsi) ?></div>
                 </div>
 
+                <?php if ($tiket->status === 'DECLINED' && !empty($tiket->alasan_penolakan)): ?>
+                    <div class="alert alert-danger" style="margin-top:12px; margin-bottom:12px;">
+                        <strong><i class="fa fa-ban"></i> Alasan Penolakan:</strong><br>
+                        <?= nl2br(e($tiket->alasan_penolakan)) ?>
+                    </div>
+                <?php endif; ?>
+
                 <!-- Custom Dynamic Form Fields Data -->
                 <?php
                     $custom_data = json_decode($tiket->custom_fields_data, true);
@@ -201,7 +208,7 @@
                             <span class="direct-chat-name pull-right"><?= e($tiket->user_nama) ?> (Anda)</span>
                             <span class="direct-chat-timestamp pull-left"><?= date('d M Y H:i', strtotime($tiket->created_at)) ?></span>
                         </div>
-                        <img class="direct-chat-img" src="<?= base_url('assets/institusi/logo.png') ?>" alt="User">
+                        <img class="direct-chat-img" src="<?= app_logo() ?>" alt="User">
                         <div class="direct-chat-text" style="background:#0073b7; color:#fff;">
                             <strong><?= e($tiket->judul) ?></strong><br>
                             <?= nl2br(e($tiket->deskripsi)) ?>
@@ -217,7 +224,7 @@
                                     <span class="direct-chat-name pull-left"><i class="fa fa-shield text-primary"></i> Super Admin</span>
                                     <span class="direct-chat-timestamp pull-right"><?= date('d M Y H:i', strtotime($psn->created_at)) ?></span>
                                 </div>
-                                <img class="direct-chat-img" src="<?= base_url('assets/institusi/logo.png') ?>" alt="Admin">
+                                <img class="direct-chat-img" src="<?= app_logo() ?>" alt="Admin">
                                 <div class="direct-chat-text" style="background:#f4f6f9; color:#333; border:1px solid #d2d6de;">
                                     <?= nl2br(e($psn->pesan)) ?>
                                     <?php if (!empty($psn->lampiran)): ?>
@@ -236,7 +243,7 @@
                                     <span class="direct-chat-name pull-right"><?= e($psn->pengirim_nama) ?> (Anda)</span>
                                     <span class="direct-chat-timestamp pull-left"><?= date('d M Y H:i', strtotime($psn->created_at)) ?></span>
                                 </div>
-                                <img class="direct-chat-img" src="<?= base_url('assets/institusi/logo.png') ?>" alt="User">
+                                <img class="direct-chat-img" src="<?= app_logo() ?>" alt="User">
                                 <div class="direct-chat-text" style="background:#0073b7; color:#fff;">
                                     <?= nl2br(e($psn->pesan)) ?>
                                     <?php if (!empty($psn->lampiran)): ?>
@@ -258,6 +265,10 @@
                 <?php if ($tiket->status === 'CLOSED'): ?>
                     <div class="alert alert-success text-center" style="margin-bottom:0;">
                         <i class="fa fa-check-circle"></i> Tiket ini telah selesai ditutup (CLOSED). Terima kasih atas partisipasi Anda.
+                    </div>
+                <?php elseif ($tiket->status === 'DECLINED'): ?>
+                    <div class="alert alert-danger text-center" style="margin-bottom:0;">
+                        <i class="fa fa-ban"></i> Tiket ini berstatus ditolak (DECLINED). Diskusi ditutup.
                     </div>
                 <?php else: ?>
                     <form method="post" action="<?= site_url('dukungan/tiket/kirim_pesan') ?>" enctype="multipart/form-data">

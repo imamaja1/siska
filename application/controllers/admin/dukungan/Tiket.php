@@ -77,15 +77,33 @@ class Tiket extends Admin_Controller
 
     public function ubah_status()
     {
-        $tiket_id = $this->input->post('tiket_id', true);
-        $status_baru = $this->input->post('status_baru', true);
-        $keterangan = $this->input->post('keterangan', true);
-        $alasan_penolakan = $this->input->post('alasan_penolakan', true);
+        if (strtoupper($this->input->method()) !== 'POST') {
+            redirect('admin/dukungan/tiket/data');
+            return;
+        }
 
-        $user_id = $this->session->userdata('id') ?: '1';
+        $tiket_id = $this->input->post('tiket_id', true);
+        $status_baru = trim((string) $this->input->post('status_baru', true));
+        $keterangan = trim((string) $this->input->post('keterangan', true));
+        $alasan_penolakan = trim((string) $this->input->post('alasan_penolakan', true));
+
+        $allowed_statuses = [
+            'OPEN', 'IN_REVIEW', 'IN_PROGRESS', 'RESOLVED', 'CLOSED',
+            'SUBMITTED', 'UNDER_REVIEW', 'PLANNED', 'IN_DEVELOPMENT', 'RELEASED', 'DECLINED'
+        ];
+        if (empty($tiket_id) || !in_array($status_baru, $allowed_statuses, true)) {
+            if ($this->input->is_ajax_request()) {
+                return $this->output->set_content_type('application/json')->set_output(json_encode(['status' => 'error']));
+            }
+            $this->session->set_flashdata('info', '<div class="alert alert-danger"><i class="fa fa-ban"></i> Data status tidak valid.</div>');
+            redirect('admin/dukungan/tiket/data');
+            return;
+        }
+
+        $user_id = $this->session->userdata('kode_pengguna') ?: ($this->session->userdata('id') ?: '1');
         $user_nama = $this->session->userdata('nama_pengguna') ?: 'Super Admin';
 
-        if (!empty($alasan_penolakan) && $status_baru === 'DECLINED') {
+        if ($alasan_penolakan !== '' && $status_baru === 'DECLINED') {
             $this->tiket_m->simpan_alasan_penolakan($tiket_id, $alasan_penolakan);
             $keterangan = $alasan_penolakan;
         }
@@ -102,18 +120,45 @@ class Tiket extends Admin_Controller
 
     public function kirim_pesan()
     {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            redirect('admin/dukungan/tiket/data');
+            return;
+        }
+
         $tiket_id = $this->input->post('tiket_id', true);
-        $pesan = trim($this->input->post('pesan', true));
+        $pesan = trim((string) $this->input->post('pesan', true));
         $is_internal = $this->input->post('is_internal') ? 1 : 0;
 
-        if (empty($pesan)) {
+        if (empty($tiket_id)) {
+            redirect('admin/dukungan/tiket/data');
+            return;
+        }
+
+        $tiket = $this->tiket_m->get_tiket_by_id($tiket_id);
+        if (!$tiket) {
+            redirect('admin/dukungan/tiket/data');
+            return;
+        }
+
+        if (in_array($tiket->status, ['CLOSED', 'DECLINED'], true) && !$is_internal) {
+            $this->session->set_flashdata('info', '<div class="alert alert-warning"><i class="fa fa-lock"></i> Tiket sudah ditutup/ditolak.</div>');
+            redirect('admin/dukungan/tiket/detail/' . $tiket_id);
+            return;
+        }
+
+        if ($pesan === '') {
+            $this->session->set_flashdata('info', '<div class="alert alert-danger"><i class="fa fa-ban"></i> Isi pesan balasan tidak boleh kosong.</div>');
             redirect('admin/dukungan/tiket/detail/' . $tiket_id);
             return;
         }
 
         $lampiran_file = null;
         if (!empty($_FILES['lampiran']['name'])) {
-            $config['upload_path'] = './assets/uploads/tiket/';
+            $upload_path = './assets/uploads/tiket/';
+            if (!is_dir($upload_path)) {
+                mkdir($upload_path, 0755, true);
+            }
+            $config['upload_path'] = $upload_path;
             $config['allowed_types'] = 'jpg|jpeg|png|gif|pdf|doc|docx|zip';
             $config['max_size'] = 5120; // 5MB
             $config['file_name'] = 'TIKET_MSG_' . time() . '_' . rand(100, 999);
@@ -122,10 +167,14 @@ class Tiket extends Admin_Controller
             if ($this->upload->do_upload('lampiran')) {
                 $upload_data = $this->upload->data();
                 $lampiran_file = $upload_data['file_name'];
+            } else {
+                $this->session->set_flashdata('info', '<div class="alert alert-danger"><i class="fa fa-ban"></i> Gagal mengunggah lampiran: ' . e(strip_tags($this->upload->display_errors('', ''))) . '</div>');
+                redirect('admin/dukungan/tiket/detail/' . $tiket_id);
+                return;
             }
         }
 
-        $user_id = $this->session->userdata('id') ?: '1';
+        $user_id = $this->session->userdata('kode_pengguna') ?: ($this->session->userdata('id') ?: '1');
         $user_nama = $this->session->userdata('nama_pengguna') ?: 'Super Admin';
 
         $data_pesan = [
@@ -146,8 +195,17 @@ class Tiket extends Admin_Controller
 
     public function simpan_catatan_internal()
     {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            redirect('admin/dukungan/tiket/data');
+            return;
+        }
+
         $tiket_id = $this->input->post('tiket_id', true);
-        $catatan = $this->input->post('catatan_internal', true);
+        if (empty($tiket_id)) {
+            redirect('admin/dukungan/tiket/data');
+            return;
+        }
+        $catatan = trim((string) $this->input->post('catatan_internal', true));
 
         $this->tiket_m->simpan_catatan_internal($tiket_id, $catatan);
 
@@ -172,28 +230,57 @@ class Tiket extends Admin_Controller
 
     public function simpan_kategori()
     {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            redirect('admin/dukungan/tiket/kategori');
+            return;
+        }
+
         $id = $this->input->post('id', true);
-        $nama_kategori = trim($this->input->post('nama_kategori', true));
-        $kode_prefix = strtoupper(trim($this->input->post('kode_prefix', true)));
-        $tipe_alur = $this->input->post('tipe_alur', true);
-        $deskripsi = trim($this->input->post('deskripsi', true));
+        $nama_kategori = trim((string) $this->input->post('nama_kategori', true));
+        $kode_prefix = strtoupper(trim((string) $this->input->post('kode_prefix', true)));
+        $tipe_alur = (string) $this->input->post('tipe_alur', true);
+        if (!in_array($tipe_alur, ['incident', 'feature'], true)) {
+            $tipe_alur = 'incident';
+        }
+        $deskripsi = trim((string) $this->input->post('deskripsi', true));
+
+        if ($nama_kategori === '' || $kode_prefix === '') {
+            $this->session->set_flashdata('info', '<div class="alert alert-danger"><i class="fa fa-ban"></i> Nama Kategori dan Kode Prefix wajib diisi!</div>');
+            redirect('admin/dukungan/tiket/kategori');
+            return;
+        }
+
+        if ($this->tiket_m->kode_prefix_exists($kode_prefix, $id ?: null)) {
+            $this->session->set_flashdata('info', '<div class="alert alert-danger"><i class="fa fa-ban"></i> Kode Prefix <strong>' . e($kode_prefix) . '</strong> sudah digunakan oleh kategori lain.</div>');
+            redirect('admin/dukungan/tiket/kategori');
+            return;
+        }
 
         // Form fields dinamis (Array of fields)
         $field_names = $this->input->post('field_name', true) ?: [];
         $field_labels = $this->input->post('field_label', true) ?: [];
         $field_types = $this->input->post('field_type', true) ?: [];
-        $field_requireds = $this->input->post('field_required', true) ?: [];
+        $field_requireds = $this->input->post('field_required_val', true);
+        if (!is_array($field_requireds)) {
+            $field_requireds = $this->input->post('field_required', true) ?: [];
+        }
         $field_placeholders = $this->input->post('field_placeholder', true) ?: [];
 
         $form_fields = [];
         for ($i = 0; $i < count($field_names); $i++) {
-            if (!empty($field_names[$i])) {
+            $fname = trim((string) $field_names[$i]);
+            if ($fname !== '') {
+                $flabel = isset($field_labels[$i]) ? trim((string) $field_labels[$i]) : '';
+                $ftype = isset($field_types[$i]) ? (string) $field_types[$i] : 'text';
+                if (!in_array($ftype, ['text', 'textarea', 'number'], true)) {
+                    $ftype = 'text';
+                }
                 $form_fields[] = [
-                    'name' => preg_replace('/[^a-zA-Z0-9_]/', '_', strtolower($field_names[$i])),
-                    'label' => $field_labels[$i] ?: $field_names[$i],
-                    'type' => $field_types[$i] ?: 'text',
-                    'required' => !empty($field_requireds[$i]),
-                    'placeholder' => $field_placeholders[$i] ?: ''
+                    'name' => preg_replace('/[^a-zA-Z0-9_]/', '_', strtolower($fname)),
+                    'label' => $flabel !== '' ? $flabel : $fname,
+                    'type' => $ftype,
+                    'required' => !empty($field_requireds[$i]) && (string) $field_requireds[$i] === '1',
+                    'placeholder' => isset($field_placeholders[$i]) ? trim((string) $field_placeholders[$i]) : ''
                 ];
             }
         }

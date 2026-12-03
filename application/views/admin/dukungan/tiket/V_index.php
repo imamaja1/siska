@@ -113,6 +113,7 @@
                             <option value="RESOLVED" <?= (isset($filter['status']) && $filter['status'] === 'RESOLVED') ? 'selected' : '' ?>>RESOLVED (Tuntas)</option>
                             <option value="CLOSED" <?= (isset($filter['status']) && $filter['status'] === 'CLOSED') ? 'selected' : '' ?>>CLOSED (Ditutup)</option>
                             <option value="SUBMITTED" <?= (isset($filter['status']) && $filter['status'] === 'SUBMITTED') ? 'selected' : '' ?>>SUBMITTED (Usulan Baru)</option>
+                            <option value="UNDER_REVIEW" <?= (isset($filter['status']) && $filter['status'] === 'UNDER_REVIEW') ? 'selected' : '' ?>>UNDER REVIEW (Ditinjau)</option>
                             <option value="PLANNED" <?= (isset($filter['status']) && $filter['status'] === 'PLANNED') ? 'selected' : '' ?>>PLANNED (Masuk Roadmap)</option>
                             <option value="IN_DEVELOPMENT" <?= (isset($filter['status']) && $filter['status'] === 'IN_DEVELOPMENT') ? 'selected' : '' ?>>IN DEVELOPMENT</option>
                             <option value="RELEASED" <?= (isset($filter['status']) && $filter['status'] === 'RELEASED') ? 'selected' : '' ?>>RELEASED (Rilis)</option>

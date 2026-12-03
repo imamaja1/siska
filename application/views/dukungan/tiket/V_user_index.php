@@ -85,6 +85,49 @@
         </div>
     </div>
     <div class="box-body">
+        <form method="get" action="<?= site_url('dukungan/tiket/data') ?>" style="margin-bottom:15px;">
+            <div class="row">
+                <div class="col-md-4 col-sm-6">
+                    <div class="form-group" style="margin-bottom:8px;">
+                        <select name="status" class="form-control input-sm">
+                            <option value="all">Semua Status</option>
+                            <option value="OPEN" <?= (isset($filter['status']) && $filter['status'] === 'OPEN') ? 'selected' : '' ?>>OPEN</option>
+                            <option value="IN_REVIEW" <?= (isset($filter['status']) && $filter['status'] === 'IN_REVIEW') ? 'selected' : '' ?>>IN REVIEW</option>
+                            <option value="IN_PROGRESS" <?= (isset($filter['status']) && $filter['status'] === 'IN_PROGRESS') ? 'selected' : '' ?>>IN PROGRESS</option>
+                            <option value="RESOLVED" <?= (isset($filter['status']) && $filter['status'] === 'RESOLVED') ? 'selected' : '' ?>>RESOLVED</option>
+                            <option value="CLOSED" <?= (isset($filter['status']) && $filter['status'] === 'CLOSED') ? 'selected' : '' ?>>CLOSED</option>
+                            <option value="SUBMITTED" <?= (isset($filter['status']) && $filter['status'] === 'SUBMITTED') ? 'selected' : '' ?>>SUBMITTED</option>
+                            <option value="UNDER_REVIEW" <?= (isset($filter['status']) && $filter['status'] === 'UNDER_REVIEW') ? 'selected' : '' ?>>UNDER REVIEW</option>
+                            <option value="PLANNED" <?= (isset($filter['status']) && $filter['status'] === 'PLANNED') ? 'selected' : '' ?>>PLANNED</option>
+                            <option value="IN_DEVELOPMENT" <?= (isset($filter['status']) && $filter['status'] === 'IN_DEVELOPMENT') ? 'selected' : '' ?>>IN DEVELOPMENT</option>
+                            <option value="RELEASED" <?= (isset($filter['status']) && $filter['status'] === 'RELEASED') ? 'selected' : '' ?>>RELEASED</option>
+                            <option value="DECLINED" <?= (isset($filter['status']) && $filter['status'] === 'DECLINED') ? 'selected' : '' ?>>DECLINED</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-4 col-sm-6">
+                    <div class="form-group" style="margin-bottom:8px;">
+                        <select name="kategori" class="form-control input-sm">
+                            <option value="all">Semua Kategori</option>
+                            <?php if (!empty($kategori_list)): ?>
+                                <?php foreach ($kategori_list as $kat): ?>
+                                    <option value="<?= $kat->id ?>" <?= (isset($filter['kategori_id']) && $filter['kategori_id'] == $kat->id) ? 'selected' : '' ?>>
+                                        [<?= e($kat->kode_prefix) ?>] <?= e($kat->nama_kategori) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-4 col-sm-12">
+                    <div style="display:flex; gap:5px; margin-bottom:8px;">
+                        <button type="submit" class="btn btn-default btn-sm flat"><i class="fa fa-filter"></i> Filter</button>
+                        <a href="<?= site_url('dukungan/tiket/data') ?>" class="btn btn-default btn-sm flat" title="Reset"><i class="fa fa-refresh"></i></a>
+                    </div>
+                </div>
+            </div>
+        </form>
+
         <div class="table-responsive">
             <table class="table table-bordered table-striped demo-table">
                 <thead>
@@ -139,9 +182,17 @@
                             <td align="center" style="white-space: nowrap; vertical-align: middle;"><span class="label <?= $badge_status ?>"><?= str_replace('_', ' ', $row->status) ?></span></td>
                             <td align="center" style="white-space: nowrap; vertical-align: middle;"><small><?= date('d/m/Y H:i', strtotime($row->created_at)) ?></small></td>
                             <td align="center" style="white-space: nowrap; vertical-align: middle;">
-                                <a href="<?= site_url('dukungan/tiket/detail/' . $row->id) ?>" class="btn btn-info btn-xs flat">
+                                <a href="<?= site_url('dukungan/tiket/detail/' . $row->id) ?>" class="btn btn-info btn-xs flat" title="Lihat Detail & Diskusi">
                                     <i class="fa fa-comments"></i> Buka Chat
                                 </a>
+                                <?php if ($row->status === 'RESOLVED' || $row->status === 'RELEASED'): ?>
+                                    <a href="#"
+                                       class="btn btn-success btn-xs flat"
+                                       title="Konfirmasi Selesai & Tutup Tiket"
+                                       onclick="if (confirm('Apakah kendala Anda benar-benar sudah terselesaikan dengan baik?')) { siskaPostAction('<?= site_url('dukungan/tiket/konfirmasi_selesai/' . $row->id) ?>'); } return false;">
+                                        <i class="fa fa-check"></i> Selesai
+                                    </a>
+                                <?php endif; ?>
                             </td>
                         </tr>
                     <?php endforeach; ?>

@@ -58,6 +58,7 @@ class Tiket extends CI_Controller
 
         // Jika belum login
         redirect('login/admin');
+        exit;
     }
 
     public function index()
@@ -109,11 +110,11 @@ class Tiket extends CI_Controller
         }
 
         $kat = $this->tiket_m->get_kategori_by_id($kategori_id);
-        if (!$kat || empty($kat->form_fields)) {
+        if (!$kat) {
             return $this->output->set_content_type('application/json')->set_output(json_encode([]));
         }
 
-        $fields = json_decode($kat->form_fields, true) ?: [];
+        $fields = !empty($kat->form_fields) ? (json_decode($kat->form_fields, true) ?: []) : [];
         return $this->output->set_content_type('application/json')->set_output(json_encode([
             'tipe_alur' => $kat->tipe_alur,
             'deskripsi' => $kat->deskripsi,
@@ -278,8 +279,13 @@ class Tiket extends CI_Controller
 
     public function kirim_pesan()
     {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            redirect('dukungan/tiket/data');
+            return;
+        }
+
         $tiket_id = $this->input->post('tiket_id', true);
-        $pesan = trim($this->input->post('pesan', true));
+        $pesan = trim((string) $this->input->post('pesan', true));
 
         $tiket = $this->tiket_m->get_tiket_by_id($tiket_id);
         if (!$tiket || ($tiket->user_type !== $this->user_type || $tiket->user_id != $this->user_id)) {
@@ -287,14 +293,25 @@ class Tiket extends CI_Controller
             return;
         }
 
-        if (empty($pesan)) {
+        if (in_array($tiket->status, ['CLOSED', 'DECLINED'], true)) {
+            $this->session->set_flashdata('info', '<div class="alert alert-warning"><i class="fa fa-lock"></i> Tiket ini sudah ditutup/ditolak sehingga tidak dapat menerima pesan baru.</div>');
+            redirect('dukungan/tiket/detail/' . $tiket_id);
+            return;
+        }
+
+        if ($pesan === '') {
+            $this->session->set_flashdata('info', '<div class="alert alert-danger"><i class="fa fa-ban"></i> Pesan balasan tidak boleh kosong.</div>');
             redirect('dukungan/tiket/detail/' . $tiket_id);
             return;
         }
 
         $lampiran_file = null;
         if (!empty($_FILES['lampiran']['name'])) {
-            $config['upload_path'] = './assets/uploads/tiket/';
+            $upload_path = './assets/uploads/tiket/';
+            if (!is_dir($upload_path)) {
+                mkdir($upload_path, 0755, true);
+            }
+            $config['upload_path'] = $upload_path;
             $config['allowed_types'] = 'jpg|jpeg|png|gif|pdf|doc|docx|zip';
             $config['max_size'] = 5120;
             $config['file_name'] = 'TIKET_REPLY_' . time() . '_' . rand(100, 999);
@@ -303,6 +320,10 @@ class Tiket extends CI_Controller
             if ($this->upload->do_upload('lampiran')) {
                 $upload_data = $this->upload->data();
                 $lampiran_file = $upload_data['file_name'];
+            } else {
+                $this->session->set_flashdata('info', '<div class="alert alert-danger"><i class="fa fa-ban"></i> Gagal mengunggah lampiran: ' . e(strip_tags($this->upload->display_errors('', ''))) . '</div>');
+                redirect('dukungan/tiket/detail/' . $tiket_id);
+                return;
             }
         }
 
@@ -330,12 +351,17 @@ class Tiket extends CI_Controller
         }
         if (empty($tiket_id)) {
             redirect('dukungan/tiket/data');
+            return;
         }
 
         $tiket = $this->tiket_m->get_tiket_by_id($tiket_id);
         if ($tiket && $tiket->user_type === $this->user_type && $tiket->user_id == $this->user_id) {
-            $this->tiket_m->ubah_status($tiket_id, 'CLOSED', $this->user_id, $this->user_nama, 'Dikonfirmasi selesai oleh pelapor');
-            $this->session->set_flashdata('info', '<div class="alert alert-success alert-dismissible"><button type="button" class="close" data-dismiss="alert">&times;</button><i class="icon fa fa-check"></i> Terima kasih atas konfirmasi Anda. Tiket resmi ditutup.</div>');
+            if (!in_array($tiket->status, ['RESOLVED', 'RELEASED'], true)) {
+                $this->session->set_flashdata('info', '<div class="alert alert-warning"><i class="fa fa-info-circle"></i> Konfirmasi selesai hanya tersedia untuk tiket berstatus RESOLVED atau RELEASED.</div>');
+            } else {
+                $this->tiket_m->ubah_status($tiket_id, 'CLOSED', $this->user_id, $this->user_nama, 'Dikonfirmasi selesai oleh pelapor');
+                $this->session->set_flashdata('info', '<div class="alert alert-success alert-dismissible"><button type="button" class="close" data-dismiss="alert">&times;</button><i class="icon fa fa-check"></i> Terima kasih atas konfirmasi Anda. Tiket resmi ditutup.</div>');
+            }
         }
 
         redirect('dukungan/tiket/detail/' . $tiket_id);

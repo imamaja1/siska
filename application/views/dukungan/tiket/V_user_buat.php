@@ -45,7 +45,22 @@
             Pilih kategori kendala atau usulan Anda. Formulir isian di bawah akan otomatis menyesuaikan kebutuhan data sesuai kategori yang dipilih.
         </p>
 
-        <form method="post" action="<?= site_url('dukungan/tiket/simpan') ?>" enctype="multipart/form-data" class="form-horizontal">
+        <?php if (empty($kategori_list)): ?>
+            <div class="alert alert-warning">
+                <i class="fa fa-exclamation-triangle"></i> Belum ada kategori tiket yang aktif. Hubungi Super Admin untuk menambahkan kategori di menu <strong>Kategori &amp; Form Dinamis</strong>.
+            </div>
+        <?php endif; ?>
+
+        <?php
+            $old = isset($old) && is_array($old) ? $old : [];
+            $old_kat = isset($old['kategori_id']) ? (string) $old['kategori_id'] : '';
+            $old_judul = isset($old['judul']) ? (string) $old['judul'] : '';
+            $old_urgensi = isset($old['urgensi']) ? (string) $old['urgensi'] : 'sedang';
+            $old_deskripsi = isset($old['deskripsi']) ? (string) $old['deskripsi'] : '';
+            $old_custom = isset($old['custom']) && is_array($old['custom']) ? $old['custom'] : [];
+        ?>
+
+        <form id="form-buat-tiket" method="post" action="<?= site_url('dukungan/tiket/simpan') ?>" enctype="multipart/form-data" class="form-horizontal">
             <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
 
             <!-- Kategori -->
@@ -53,9 +68,9 @@
                 <label class="control-label col-sm-3">Kategori Tiket <span class="text-danger">*</span> :</label>
                 <div class="col-sm-7">
                     <select name="kategori_id" id="select-kategori" class="form-control select2" required>
-                        <option value="" selected disabled>-- Pilih Kategori Kendala / Pengajuan --</option>
+                        <option value="">-- Pilih Kategori Kendala / Pengajuan --</option>
                         <?php foreach ($kategori_list as $kat): ?>
-                            <option value="<?= $kat->id ?>">
+                            <option value="<?= $kat->id ?>" <?= ($old_kat === (string) $kat->id) ? 'selected' : '' ?>>
                                 [<?= e($kat->kode_prefix) ?>] <?= e($kat->nama_kategori) ?>
                             </option>
                         <?php endforeach; ?>
@@ -68,7 +83,7 @@
             <div class="form-group">
                 <label class="control-label col-sm-3">Judul Tiket <span class="text-danger">*</span> :</label>
                 <div class="col-sm-7">
-                    <input type="text" name="judul" class="form-control" placeholder="Tuliskan ringkasan kendala (contoh: Nilai UTS tidak tersimpan di kelas A)" required>
+                    <input type="text" name="judul" class="form-control" placeholder="Tuliskan ringkasan kendala (contoh: Nilai UTS tidak tersimpan di kelas A)" value="<?= e($old_judul) ?>" required>
                 </div>
             </div>
 
@@ -77,10 +92,10 @@
                 <label class="control-label col-sm-3">Tingkat Urgensi <span class="text-danger">*</span> :</label>
                 <div class="col-sm-4">
                     <select name="urgensi" class="form-control" required>
-                        <option value="rendah">Rendah (Pertanyaan umum / usulan santai)</option>
-                        <option value="sedang" selected>Sedang (Operasional normal)</option>
-                        <option value="tinggi">Tinggi (Mengganggu pekerjaan utama)</option>
-                        <option value="mendesak">Mendesak (Sistem macet / batas waktu segera)</option>
+                        <option value="rendah" <?= ($old_urgensi === 'rendah') ? 'selected' : '' ?>>Rendah (Pertanyaan umum / usulan santai)</option>
+                        <option value="sedang" <?= ($old_urgensi === 'sedang') ? 'selected' : '' ?>>Sedang (Operasional normal)</option>
+                        <option value="tinggi" <?= ($old_urgensi === 'tinggi') ? 'selected' : '' ?>>Tinggi (Mengganggu pekerjaan utama)</option>
+                        <option value="mendesak" <?= ($old_urgensi === 'mendesak') ? 'selected' : '' ?>>Mendesak (Sistem macet / batas waktu segera)</option>
                     </select>
                 </div>
             </div>
@@ -97,7 +112,7 @@
             <div class="form-group">
                 <label class="control-label col-sm-3">Deskripsi Lengkap <span class="text-danger">*</span> :</label>
                 <div class="col-sm-7">
-                    <textarea name="deskripsi" rows="5" class="form-control" placeholder="Jelaskan secara rinci detail kendala yang dialami atau usulan yang diajukan..." required></textarea>
+                    <textarea name="deskripsi" rows="5" class="form-control" placeholder="Jelaskan secara rinci detail kendala yang dialami atau usulan yang diajukan..." required><?= e($old_deskripsi) ?></textarea>
                 </div>
             </div>
 
@@ -129,9 +144,17 @@ function escHtml(str) {
     });
 }
 $(document).ready(function() {
+    var oldCustomValues = <?= json_encode($old_custom) ?>;
+
     $('#select-kategori').on('change', function() {
         var katId = $(this).val();
-        if (!katId) return;
+        $(this).next('.select2-container').find('.select2-selection').css('border-color', '');
+        if (!katId) {
+            $('#dynamic-fields-container').hide();
+            $('#dynamic-fields-body').empty();
+            $('#kat-deskripsi-info').empty();
+            return;
+        }
 
         $('#dynamic-fields-container').hide();
         $('#dynamic-fields-body').empty();
@@ -156,17 +179,19 @@ $(document).ready(function() {
                         var safeName = escHtml(f.name);
                         var safeLabel = escHtml(f.label);
                         var safePh = escHtml(f.placeholder || '');
+                        var oldVal = oldCustomValues && Object.prototype.hasOwnProperty.call(oldCustomValues, f.name) ? oldCustomValues[f.name] : '';
+                        var safeVal = escHtml(oldVal);
 
                         html += '<div class="form-group">' +
                                 '<label class="control-label col-sm-3">' + safeLabel + reqStar + ' :</label>' +
                                 '<div class="col-sm-7">';
 
                         if (f.type === 'textarea') {
-                            html += '<textarea name="custom_' + safeName + '" rows="3" class="form-control" placeholder="' + safePh + '" ' + reqAttr + '></textarea>';
+                            html += '<textarea name="custom_' + safeName + '" rows="3" class="form-control" placeholder="' + safePh + '" ' + reqAttr + '>' + safeVal + '</textarea>';
                         } else if (f.type === 'number') {
-                            html += '<input type="number" name="custom_' + safeName + '" class="form-control" placeholder="' + safePh + '" ' + reqAttr + '>';
+                            html += '<input type="number" name="custom_' + safeName + '" class="form-control" placeholder="' + safePh + '" value="' + safeVal + '" ' + reqAttr + '>';
                         } else {
-                            html += '<input type="text" name="custom_' + safeName + '" class="form-control" placeholder="' + safePh + '" ' + reqAttr + '>';
+                            html += '<input type="text" name="custom_' + safeName + '" class="form-control" placeholder="' + safePh + '" value="' + safeVal + '" ' + reqAttr + '>';
                         }
 
                         html += '</div></div>';
@@ -175,8 +200,36 @@ $(document).ready(function() {
                     $('#dynamic-fields-body').html(html);
                     $('#dynamic-fields-container').slideDown(200);
                 }
+                oldCustomValues = {};
+            },
+            error: function() {
+                $('#kat-deskripsi-info').empty();
             }
         });
+    });
+
+    if ($('#select-kategori').val()) {
+        $('#select-kategori').trigger('change');
+    }
+
+    $('#form-buat-tiket').on('submit', function(e) {
+        var $kat = $('#select-kategori');
+        var katVal = $.trim($kat.val() || '');
+        var judulVal = $.trim($('input[name="judul"]').val() || '');
+        var deskVal = $.trim($('textarea[name="deskripsi"]').val() || '');
+
+        if (!katVal) {
+            e.preventDefault();
+            $kat.next('.select2-container').find('.select2-selection').css('border-color', '#dd4b39');
+            $kat.focus();
+            alert('Silakan pilih Kategori Tiket terlebih dahulu.');
+            return false;
+        }
+        if (!judulVal || !deskVal) {
+            e.preventDefault();
+            alert('Judul dan Deskripsi kendala wajib diisi.');
+            return false;
+        }
     });
 });
 </script>

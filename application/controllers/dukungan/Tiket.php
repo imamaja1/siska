@@ -96,6 +96,7 @@ class Tiket extends CI_Controller
         $data['sub_judul'] = 'Buat Tiket Baru';
         $data['content'] = 'dukungan/tiket/V_user_buat';
         $data['kategori_list'] = $this->tiket_m->get_kategori(true);
+        $data['old'] = $this->session->flashdata('tiket_old_input') ?: [];
         $data['menu_dukungan'] = 'buat';
 
         $this->load->view($this->template_view, $data);
@@ -122,39 +123,91 @@ class Tiket extends CI_Controller
 
     public function simpan()
     {
-        $kategori_id = $this->input->post('kategori_id', true);
-        $judul = trim($this->input->post('judul', true));
-        $urgensi = $this->input->post('urgensi', true) ?: 'sedang';
-        $deskripsi = trim($this->input->post('deskripsi', true));
+        if (strtoupper($this->input->method()) !== 'POST') {
+            redirect('dukungan/tiket/buat');
+            return;
+        }
 
-        if (empty($kategori_id) || empty($judul) || empty($deskripsi)) {
-            $this->session->set_flashdata('info', '<div class="alert alert-danger"><i class="fa fa-ban"></i> Kategori, Judul, dan Deskripsi kendala wajib diisi!</div>');
+        if (empty($_POST) && isset($_SERVER['CONTENT_LENGTH']) && (int) $_SERVER['CONTENT_LENGTH'] > 0) {
+            $this->session->set_flashdata('info', '<div class="alert alert-danger"><i class="fa fa-ban"></i> Ukuran berkas lampiran melebihi batas unggah server.</div>');
+            redirect('dukungan/tiket/buat');
+            return;
+        }
+
+        $kategori_id = trim((string) $this->input->post('kategori_id', true));
+        $judul = trim((string) $this->input->post('judul', true));
+        $urgensi = (string) $this->input->post('urgensi', true);
+        if (!in_array($urgensi, ['rendah', 'sedang', 'tinggi', 'mendesak'], true)) {
+            $urgensi = 'sedang';
+        }
+        $deskripsi = trim((string) $this->input->post('deskripsi', true));
+
+        $old_input = [
+            'kategori_id' => $kategori_id,
+            'judul' => $judul,
+            'urgensi' => $urgensi,
+            'deskripsi' => $deskripsi,
+            'custom' => []
+        ];
+        foreach ($_POST as $k => $v) {
+            if (strpos((string) $k, 'custom_') === 0) {
+                $old_input['custom'][substr((string) $k, 7)] = trim((string) $this->input->post($k, true));
+            }
+        }
+
+        $missing = [];
+        if ($kategori_id === '') $missing[] = 'Kategori';
+        if ($judul === '') $missing[] = 'Judul';
+        if ($deskripsi === '') $missing[] = 'Deskripsi kendala';
+
+        if (!empty($missing)) {
+            $this->session->set_flashdata('tiket_old_input', $old_input);
+            $this->session->set_flashdata('info', '<div class="alert alert-danger"><i class="fa fa-ban"></i> ' . e(implode(', ', $missing)) . ' wajib diisi!</div>');
             redirect('dukungan/tiket/buat');
             return;
         }
 
         $kat = $this->tiket_m->get_kategori_by_id($kategori_id);
-        if (!$kat) {
-            $this->session->set_flashdata('info', '<div class="alert alert-danger"><i class="fa fa-ban"></i> Kategori tidak valid!</div>');
+        if (!$kat || empty($kat->is_active)) {
+            $this->session->set_flashdata('tiket_old_input', $old_input);
+            $this->session->set_flashdata('info', '<div class="alert alert-danger"><i class="fa fa-ban"></i> Kategori tidak valid atau sudah non-aktif!</div>');
             redirect('dukungan/tiket/buat');
             return;
         }
 
         // Custom fields dinamis
         $custom_fields_data = [];
-        $form_config = json_decode($kat->form_fields, true) ?: [];
+        $missing_custom = [];
+        $form_config = json_decode((string) $kat->form_fields, true) ?: [];
         foreach ($form_config as $f) {
-            $val = $this->input->post('custom_' . $f['name'], true);
-            $custom_fields_data[$f['name']] = [
-                'label' => $f['label'],
+            $fname = isset($f['name']) ? $f['name'] : '';
+            if ($fname === '') continue;
+            $flabel = isset($f['label']) ? $f['label'] : $fname;
+            $val = trim((string) $this->input->post('custom_' . $fname, true));
+            if (!empty($f['required']) && $val === '') {
+                $missing_custom[] = $flabel;
+            }
+            $custom_fields_data[$fname] = [
+                'label' => $flabel,
                 'value' => $val
             ];
+        }
+
+        if (!empty($missing_custom)) {
+            $this->session->set_flashdata('tiket_old_input', $old_input);
+            $this->session->set_flashdata('info', '<div class="alert alert-danger"><i class="fa fa-ban"></i> Isian khusus kategori wajib diisi: ' . e(implode(', ', $missing_custom)) . '.</div>');
+            redirect('dukungan/tiket/buat');
+            return;
         }
 
         // Upload lampiran jika ada
         $lampiran_file = null;
         if (!empty($_FILES['lampiran']['name'])) {
-            $config['upload_path'] = './assets/uploads/tiket/';
+            $upload_path = './assets/uploads/tiket/';
+            if (!is_dir($upload_path)) {
+                mkdir($upload_path, 0755, true);
+            }
+            $config['upload_path'] = $upload_path;
             $config['allowed_types'] = 'jpg|jpeg|png|gif|pdf|doc|docx|zip';
             $config['max_size'] = 5120; // 5MB
             $config['file_name'] = 'TIKET_' . time() . '_' . rand(100, 999);
@@ -163,6 +216,11 @@ class Tiket extends CI_Controller
             if ($this->upload->do_upload('lampiran')) {
                 $upload_data = $this->upload->data();
                 $lampiran_file = $upload_data['file_name'];
+            } else {
+                $this->session->set_flashdata('tiket_old_input', $old_input);
+                $this->session->set_flashdata('info', '<div class="alert alert-danger"><i class="fa fa-ban"></i> Gagal mengunggah lampiran: ' . e(strip_tags($this->upload->display_errors('', ''))) . '</div>');
+                redirect('dukungan/tiket/buat');
+                return;
             }
         }
 

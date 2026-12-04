@@ -189,13 +189,20 @@ class Petikan_nilai extends Mahasiswa_Controller
             $kop_file = bodo_kop($nim)['kop'] ?? '';
         }
 
+        $data_petikan = $this->Petikan_nilai_model->petikan_nilai_new($nim, $kode_nama_kurikulum, $semester + 1) ?: [];
+        $this->load->service('NilaiService');
+        $total = $this->nilaiservice->hitung_total_petikan($data_petikan, 'all');
+
         return array(
             'mahasiswa'      => $this->mahasiswa_model->get($nim),
             'tahun_akademik' => $this->mahasiswaservice->getTahunAkademikById($kode_tahun_akademik),
             'prodi'          => $prodi,
             'semester'       => $semester,
             'semester_jalan' => substr($ta ? $ta->tahun_akademik : '', -2) - substr($nim, 0, 2),
-            'data'           => $this->Petikan_nilai_model->petikan_nilai_new($nim, $kode_nama_kurikulum, $semester + 1) ?: [],
+            'data'           => $data_petikan,
+            'total_sks'      => $total['total_sks'],
+            'total_sksn'     => $total['total_sksn'],
+            'ipk'            => $total['ipk'],
             'ttd'            => $ttd_dekan,
             'nama_dekan'     => $nama_dekan,
             'nik_dekan'      => $nik_dekan,

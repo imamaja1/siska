@@ -234,28 +234,23 @@
                 </table>
             </div>
             <br>
-            <div style="padding-left: 5px;">
-                <table width="100%" style="font-weight: bold; font-size: 8pt; border-collapse: collapse; float:left; "
-                       cellpadding="2" align="center">
+            <div style="padding-left: 5px; margin-top: 8px;">
+                <table width="100%" style="font-weight: bold; font-size: 8pt; border-collapse: collapse;" cellpadding="2">
                     <tr>
-                        <td width="15%" rowspan="2" valign="middle" align="center">IPK</td>
-                        <td width="5%" rowspan="2" valign="middle" align="center">=</td>
-                        <td width="25%" style="border-bottom:1px solid black;" align="center">&#931; SKSN</td>
-                        <td width="5%" rowspan="2" valign="middle" align="center">=</td>
-                        <td width="30%" style="border-bottom:1px solid black;" align="center"><?php echo e($total_sksn); ?></td>
-                        <td width="5%" rowspan="2" valign="middle" align="center">=</td>
-                        <td width="15%" rowspan="2" valign="middle"
-                            align="center"><?php echo e(format_ipk($ipk)); ?></td>
+                        <td width="15%" rowspan="2" style="vertical-align: middle; text-align: center;">IPK</td>
+                        <td width="5%" rowspan="2" style="vertical-align: middle; text-align: center;">=</td>
+                        <td width="25%" style="border-bottom: 1px solid black; text-align: center;">SKSN</td>
+                        <td width="5%" rowspan="2" style="vertical-align: middle; text-align: center;">=</td>
+                        <td width="30%" style="border-bottom: 1px solid black; text-align: center;"><?php echo e($total_sksn); ?></td>
+                        <td width="5%" rowspan="2" style="vertical-align: middle; text-align: center;">=</td>
+                        <td width="15%" rowspan="2" style="vertical-align: middle; text-align: center;"><?php echo e(format_ipk($ipk)); ?></td>
                     </tr>
                     <tr>
-                        <td align="center">&#931; SKS</td>
-                        <td align="center"><?php echo e($total_sks); ?></td>
-                        <td>&nbsp;</td>
+                        <td style="text-align: center;">SKS</td>
+                        <td style="text-align: center;"><?php echo e($total_sks); ?></td>
                     </tr>
                 </table>
-                <br>
-                <br>
-                <table width="100%" style="font-size: 8pt; border-collapse: collapse;" cellpadding="2" align="center">
+                <table width="100%" style="font-size: 8pt; border-collapse: collapse; margin-top: 10px;" cellpadding="2">
                     <tr>
                         <td>Mataram, <?= tgl_indo(date('d F Y')) ?></td>
                     </tr>
@@ -263,7 +258,7 @@
                         <td>Dekan,</td>
                     </tr>
                     <tr>
-                       <img style="height: 50px" src="<?= e(!empty($ttd) && file_exists(FCPATH . 'assets/signature-dosen/' . $ttd) ? base_url('assets/signature-dosen/'.rawurlencode($ttd)) : base_url('assets/gambar/notfound.png')) ?>"/>
+                        <td><img style="height: 50px" src="<?= e(!empty($ttd) && file_exists(FCPATH . 'assets/signature-dosen/' . $ttd) ? base_url('assets/signature-dosen/'.rawurlencode($ttd)) : base_url('assets/gambar/notfound.png')) ?>"/></td>
                     </tr>
                     <tr>
                         <td>

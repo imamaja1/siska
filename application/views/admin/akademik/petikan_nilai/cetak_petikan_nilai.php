@@ -20,7 +20,7 @@ if (!isset($total_sks) || !isset($total_sksn) || !isset($ipk)) {
     $total_sksn = 0;
     foreach ((array) $data as $key) {
         foreach ($key['data_nilai'] ?? [] as $row) {
-            if (isset($row['semester']) && ($row['semester'] <= $semester || $row['semester'] == 'K')) {
+            if (!empty($row['jumlah_data']) && isset($row['semester']) && ($row['semester'] <= $semester || $row['semester'] == 'K')) {
                 $total_sks += $row['sks_teori'] + $row['sks_praktek'] + $row['sks_praktikum'];
                 $total_sksn += $row['sksn'];
             }
@@ -29,10 +29,16 @@ if (!isset($total_sks) || !isset($total_sksn) || !isset($ipk)) {
     $ipk = $total_sks != 0 ? $total_sksn / $total_sks : 0;
 }
 
-// Nilai satu sel. Mata kuliah pada semester yang belum ditempuh memakai $fallback.
+// Nilai satu sel. Mata kuliah belum diambil / di luar semester target memakai '-'.
 $nilai = function ($row, $semester, $key, $fallback) {
-    $ditempuh = isset($row['semester']) && ($row['semester'] <= $semester || $row['semester'] == 'K');
-    return e($ditempuh ? $row[$key] : $fallback);
+    $ditempuh = !empty($row['jumlah_data']) && isset($row['semester']) && ($row['semester'] <= $semester || $row['semester'] == 'K');
+    if (!$ditempuh) {
+        return e($fallback);
+    }
+    if ($key === 'grade') {
+        return e((isset($row['grade']) && $row['grade'] !== '-') ? $row['grade'] : 'E');
+    }
+    return e($row[$key] ?? 0);
 };
 
 // Render tabel daftar mata kuliah untuk rentang semester [$dari..$sampai].
@@ -57,9 +63,9 @@ $tabelSemester = function ($data, $dari, $sampai, $semester, $nilai) use ($fs) {
                             <td align="center"><?= $j++ ?>.</td>
                             <td align="center"><?= e($row['kode_matakuliah']) ?></td>
                             <td><?= e($row['nama_matakuliah']) ?></td>
-                            <td align="center"><?= $nilai($row, $semester, 'sks', '0') ?></td>
+                            <td align="center"><?= $nilai($row, $semester, 'sks', '-') ?></td>
                             <td align="center"><?= $nilai($row, $semester, 'grade', '-') ?></td>
-                            <td align="center"><?= $nilai($row, $semester, 'sksn', '0') ?></td>
+                            <td align="center"><?= $nilai($row, $semester, 'sksn', '-') ?></td>
                         </tr>
                     <?php endforeach; ?>
                     <tr><td colspan="6" style="border: none; height: 3px; line-height: 3px;"></td></tr>
@@ -72,6 +78,7 @@ $tabelSemester = function ($data, $dari, $sampai, $semester, $nilai) use ($fs) {
 ?>
 <html>
     <head>
+        <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
         <style>
             body {
                 font-family: sans-serif;
@@ -150,19 +157,17 @@ $tabelSemester = function ($data, $dari, $sampai, $semester, $nilai) use ($fs) {
                         <table width="100%" style="font-weight: bold; font-size: <?= $fs ?>pt; border-collapse: collapse;"
                                cellpadding="1" align="center">
                             <tr>
-                                <td width="15%" rowspan="2" valign="middle" align="center">IPK</td>
-                                <td width="5%" rowspan="2" valign="middle" align="center">=</td>
-                                <td width="25%" style="border-bottom:1px solid black;" align="center">&#931; SKSN</td>
-                                <td width="5%" rowspan="2" valign="middle" align="center">=</td>
-                                <td width="30%" style="border-bottom:1px solid black;" align="center"><?= e($total_sksn) ?></td>
-                                <td width="5%" rowspan="2" valign="middle" align="center">=</td>
-                                <td width="15%" rowspan="2" valign="middle"
-                                    align="center"><?= e(format_ipk($ipk)) ?></td>
+                                <td width="15%" rowspan="2" style="vertical-align: middle; text-align: center;">IPK</td>
+                                <td width="5%" rowspan="2" style="vertical-align: middle; text-align: center;">=</td>
+                                <td width="25%" style="border-bottom: 1px solid black; text-align: center;">SKSN</td>
+                                <td width="5%" rowspan="2" style="vertical-align: middle; text-align: center;">=</td>
+                                <td width="30%" style="border-bottom: 1px solid black; text-align: center;"><?= e($total_sksn) ?></td>
+                                <td width="5%" rowspan="2" style="vertical-align: middle; text-align: center;">=</td>
+                                <td width="15%" rowspan="2" style="vertical-align: middle; text-align: center;"><?= e(format_ipk($ipk)) ?></td>
                             </tr>
                             <tr>
-                                <td align="center">&#931; SKS</td>
-                                <td align="center"><?= e($total_sks) ?></td>
-                                <td>&nbsp;</td>
+                                <td style="text-align: center;">SKS</td>
+                                <td style="text-align: center;"><?= e($total_sks) ?></td>
                             </tr>
                         </table>
                         <table width="100%" style="font-size: <?= $fs ?>pt; border-collapse: collapse; margin-top: 5px; margin-bottom: 5px;" cellpadding="1" align="center">

@@ -92,21 +92,21 @@
                 </tbody>
             </table>
             <br>
-            <center>
-                <table class="table " style="width:220px;">
+            <div class="text-center">
+                <table style="margin: 0 auto; border-collapse: collapse; font-weight: bold;">
                     <tr>
-                        <td rowspan="2"><center><strong>IPK = </strong></center></td>
-                        <td style="border-bottom:1px solid black;"><strong>SKSN</strong></td>
-                        <td rowspan="2">=</td>
-                        <td style="border-bottom:1px solid black;"><strong><?= $total_sksn ?></strong></td>
-                        <td rowspan="2"><strong>= <?= $total_sks == 0 ? '0.00' : format_ipk($ipk) ?></strong></td>
+                        <td rowspan="2" style="vertical-align: middle; padding: 2px 6px; white-space: nowrap;">IPK =</td>
+                        <td style="border-bottom: 1.5px solid #000; padding: 2px 10px; text-align: center;">SKSN</td>
+                        <td rowspan="2" style="vertical-align: middle; padding: 2px 8px;">=</td>
+                        <td style="border-bottom: 1.5px solid #000; padding: 2px 10px; text-align: center;"><?= e($total_sksn) ?></td>
+                        <td rowspan="2" style="vertical-align: middle; padding: 2px 6px; white-space: nowrap;">= <?= $total_sks == 0 ? '0.00' : e(format_ipk($ipk)) ?></td>
                     </tr>
                     <tr>
-                        <td ><strong>SKS</strong></td>
-                        <td ><strong><?= $total_sks ?></strong></td>
+                        <td style="padding: 2px 10px; text-align: center;">SKS</td>
+                        <td style="padding: 2px 10px; text-align: center;"><?= e($total_sks) ?></td>
                     </tr>
                 </table>
-            </center>
+            </div>
         </div>
     </div>
 </div>

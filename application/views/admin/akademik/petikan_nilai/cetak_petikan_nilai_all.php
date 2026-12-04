@@ -83,14 +83,6 @@
                     <img style="max-width: 100%; max-height: 110px; height: auto; display: inline-block; margin: 0 auto;" src="<?= e(base_url('assets/gambar/kop/' . rawurlencode($kop_nama))) ?>" alt="Kop Surat">
                 </td>
             </tr>
-            <tr>
-                <td style="padding-top: 4px; padding-bottom: 0;">
-                    <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
-                        <tr><td style="border-top: 0.75px solid #000000; height: 1.5px; font-size: 1px; line-height: 1px; padding: 0;"></td></tr>
-                        <tr><td style="border-top: 2.5px solid #000000; height: 0px; font-size: 1px; line-height: 1px; padding: 0;"></td></tr>
-                    </table>
-                </td>
-            </tr>
         </table>
         <!-- Start Header Petikan Nilai -->
         <h4 class="header-text" style="text-align: center; font-size: 8pt; margin-top: 10px; margin-bottom: 8px;">PETIKAN NILAI MAHASISWA SEMESTER <?= $tahun_akademik->semester % 2 == (0) ? "GENAP" : "GANJIL"; ?>

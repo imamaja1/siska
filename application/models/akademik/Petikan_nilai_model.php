@@ -141,13 +141,12 @@ class Petikan_nilai_model extends CI_Model {
      * Menggantikan 1-2 query per matakuliah pada implementasi lama.
      */
     private function riwayatNilaiPerMatakuliah($nim, $mhs_semester = null, $kode_tahun_akademik = null, $filter_periode = false) {
-        $this->db->select('m.kode_matakuliah, k.semester, hd.kode_krs_detail, hd.nilai_harian, hd.nilai_uts, hd.nilai_uas, hd.nilai_akhir')
+        $this->db->select('m.kode_matakuliah, k.semester, kd.kode_krs_detail, hd.nilai_harian, hd.nilai_uts, hd.nilai_uas, hd.nilai_akhir')
                         ->from('krs as k')
                         ->join('krs_detail as kd', 'k.kode_krs=kd.kode_krs')
                         ->join('khs_detail as hd', 'kd.kode_krs_detail=hd.kode_krs_detail', 'left')
                         ->join('matakuliah as m', 'kd.id_matakuliah=m.id_matakuliah')
-                        ->where('k.nim', $nim)
-                        ->where_not_in('kd.status', 'K');
+                        ->where('k.nim', $nim);
         if ($filter_periode) {
             if ($kode_tahun_akademik !== null && $kode_tahun_akademik !== '') {
                 $this->db->where('k.kode_tahun_akademik <=', $kode_tahun_akademik);

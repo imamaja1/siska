@@ -60,7 +60,7 @@ class KuisionerService extends MY_Service {
             return $rows;
         }
 
-        $err_sql = "SELECT DISTINCT k_err.id_matakuliah
+        $err_sql = "SELECT k_err.id_matakuliah, COUNT(DISTINCT km.kelas_mahasiswa_id) AS jml
             FROM kelas k_err
             JOIN kelas_mahasiswa km ON km.kelas_id = k_err.kelas_id
             LEFT JOIN krs_detail kd_err ON kd_err.kode_krs_detail = km.kode_krs_detail
@@ -72,14 +72,47 @@ class KuisionerService extends MY_Service {
                   OR krs_err.semester = 'K'
                   OR krs_err.kode_tahun_akademik <> k_err.kode_tahun_akademik
                   OR kd_err.id_matakuliah <> k_err.id_matakuliah
-              )";
+              )
+            GROUP BY k_err.id_matakuliah";
         $err_rows = $this->db->query($err_sql, array($tahun_akademik))->result();
         $err_map = array();
         foreach ($err_rows as $er) {
-            $err_map[(string) $er->id_matakuliah] = true;
+            $err_map[(string) $er->id_matakuliah] = (int) $er->jml;
         }
+
+        $mk_ids = array();
         foreach ($rows as $r) {
-            $r->has_error = isset($err_map[(string) $r->id_matakuliah]);
+            if (!empty($r->kelas_id)) {
+                $mk_ids[] = (int) $r->id_matakuliah;
+            }
+        }
+        $unassigned_map = array();
+        if (!empty($mk_ids)) {
+            $mk_in = implode(',', array_unique($mk_ids));
+            $un_sql = "SELECT kd.id_matakuliah, COUNT(DISTINCT kd.kode_krs_detail) AS jml
+                FROM krs
+                JOIN krs_detail kd ON kd.kode_krs = krs.kode_krs
+                JOIN status_perkuliahan sp ON sp.nim = krs.nim AND sp.kode_tahun_akademik = krs.kode_tahun_akademik
+                LEFT JOIN kelas_mahasiswa km ON km.kode_krs_detail = kd.kode_krs_detail
+                WHERE krs.kode_tahun_akademik = ?
+                  AND kd.status NOT IN ('K')
+                  AND krs.semester NOT IN ('K')
+                  AND km.kelas_mahasiswa_id IS NULL
+                  AND kd.id_matakuliah IN ({$mk_in})
+                GROUP BY kd.id_matakuliah";
+            $un_rows = $this->db->query($un_sql, array($tahun_akademik))->result();
+            foreach ($un_rows as $ur) {
+                $unassigned_map[(string) $ur->id_matakuliah] = (int) $ur->jml;
+            }
+        }
+
+        foreach ($rows as $r) {
+            $err_jml = isset($err_map[(string) $r->id_matakuliah]) ? $err_map[(string) $r->id_matakuliah] : 0;
+            $un_jml = isset($unassigned_map[(string) $r->id_matakuliah]) ? $unassigned_map[(string) $r->id_matakuliah] : 0;
+            $r->error_count = $err_jml;
+            $r->unassigned_count = $un_jml;
+            $r->has_error = ($err_jml > 0);
+            $r->has_unassigned = ($un_jml > 0);
         }
 
         return $rows;

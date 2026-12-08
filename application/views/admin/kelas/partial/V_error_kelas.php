@@ -78,6 +78,23 @@
 </div>
 <script>
     errorKelasHasError = <?= !empty($errors) ? 'true' : 'false' ?>;
+    if (typeof currentErrorMkId !== 'undefined' && currentErrorMkId) {
+        var $errBtn = $('#btn-error-kelas-' + currentErrorMkId);
+        if ($errBtn.length && typeof summaryErrorMhs !== 'undefined') {
+            var prevErrCount = parseInt($errBtn.attr('data-error-count'), 10) || 0;
+            var newErrCount = <?= !empty($errors) ? count($errors) : 0 ?>;
+            if (prevErrCount !== newErrCount) {
+                summaryErrorMhs = Math.max(0, summaryErrorMhs - prevErrCount + newErrCount);
+                if (prevErrCount > 0 && newErrCount === 0) {
+                    summaryErrorMk = Math.max(0, summaryErrorMk - 1);
+                } else if (prevErrCount === 0 && newErrCount > 0) {
+                    summaryErrorMk++;
+                }
+                $errBtn.attr('data-error-count', newErrCount);
+                updateSummaryCards();
+            }
+        }
+    }
     function hapusErrorKelas(url, id_matakuliah) {
         swal({
             title: '',

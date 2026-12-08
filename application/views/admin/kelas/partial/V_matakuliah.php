@@ -1,4 +1,44 @@
 <?php if (count($data) > 0): ?>
+    <?php
+    $summary_error_mk = 0;
+    $summary_error_mhs = 0;
+    $summary_unassigned_mk = 0;
+    $summary_unassigned_mhs = 0;
+    foreach ($data as $row_sum) {
+        if (!empty($row_sum->kelas_id)) {
+            if (!empty($row_sum->error_count)) {
+                $summary_error_mk++;
+                $summary_error_mhs += (int) $row_sum->error_count;
+            }
+            if (!empty($row_sum->unassigned_count)) {
+                $summary_unassigned_mk++;
+                $summary_unassigned_mhs += (int) $row_sum->unassigned_count;
+            }
+        }
+    }
+    ?>
+    <div class="row">
+        <div class="col-md-6 col-sm-6 col-xs-12">
+            <div class="info-box bg-red">
+                <span class="info-box-icon"><i class="fa fa-exclamation-triangle"></i></span>
+                <div class="info-box-content">
+                    <span class="info-box-text">Error Class</span>
+                    <span class="info-box-number" id="summary-error-mhs"><?= $summary_error_mhs ?> Mahasiswa</span>
+                    <span class="progress-description" id="summary-error-mk"><?= $summary_error_mk ?> Matakuliah</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-sm-6 col-xs-12">
+            <div class="info-box bg-yellow">
+                <span class="info-box-icon"><i class="fa fa-users"></i></span>
+                <div class="info-box-content">
+                    <span class="info-box-text">Belum Masuk Kelas</span>
+                    <span class="info-box-number" id="summary-unassigned-mhs"><?= $summary_unassigned_mhs ?> Mahasiswa</span>
+                    <span class="progress-description" id="summary-unassigned-mk"><?= $summary_unassigned_mk ?> Matakuliah</span>
+                </div>
+            </div>
+        </div>
+    </div>
     <div class="box box-primary flat">
         <div class="box-header">
             <h3 class="box-title"><i class="fa fa-list"></i> List Matakuliah</h3>
@@ -27,11 +67,15 @@
                                 <td><?= e($row->nama_matakuliah) ?></td>
                                 <td style="white-space: nowrap;">
                                     <?php if ($row->kelas_id): ?>
-                                        <button onclick="kelas('<?= $row->id_matakuliah ?>')" class="btn btn-xs btn-default"
-                                                title="Lihat Kelas"><i class="fa fa-eye"></i> View
+                                        <button id="btn-view-kelas-<?= e($row->id_matakuliah) ?>" onclick="kelas('<?= $row->id_matakuliah ?>')"
+                                                data-unassigned-count="<?= (int) ($row->unassigned_count ?? 0) ?>"
+                                                class="btn btn-xs <?= !empty($row->has_unassigned) ? 'btn-danger' : 'btn-default' ?>"
+                                                title="<?= !empty($row->has_unassigned) ? 'Ada mahasiswa KRS belum masuk kelas' : 'Lihat Kelas' ?>"><i class="fa fa-eye"></i> View
                                         </button>
                                         <?php if (!empty($row->has_error)): ?>
-                                            <button id="btn-error-kelas-<?= e($row->id_matakuliah) ?>" onclick="error_kelas('<?= $row->id_matakuliah ?>')" class="btn btn-xs btn-danger"
+                                            <button id="btn-error-kelas-<?= e($row->id_matakuliah) ?>" onclick="error_kelas('<?= $row->id_matakuliah ?>')"
+                                                    data-error-count="<?= (int) ($row->error_count ?? 0) ?>"
+                                                    class="btn btn-xs btn-danger"
                                                     title="Mahasiswa KRS tidak sesuai / KPAT"><i class="fa fa-exclamation-triangle"></i> Class
                                             </button>
                                         <?php endif; ?>
@@ -63,6 +107,17 @@
                                             var errorKelasChanged = false;
                                             var errorKelasHasError = true;
                                             var currentErrorMkId = null;
+                                            var summaryErrorMhs = <?= isset($summary_error_mhs) ? (int) $summary_error_mhs : 0 ?>;
+                                            var summaryErrorMk = <?= isset($summary_error_mk) ? (int) $summary_error_mk : 0 ?>;
+                                            var summaryUnassignedMhs = <?= isset($summary_unassigned_mhs) ? (int) $summary_unassigned_mhs : 0 ?>;
+                                            var summaryUnassignedMk = <?= isset($summary_unassigned_mk) ? (int) $summary_unassigned_mk : 0 ?>;
+
+                                            function updateSummaryCards() {
+                                                $('#summary-error-mhs').text(summaryErrorMhs + ' Mahasiswa');
+                                                $('#summary-error-mk').text(summaryErrorMk + ' Matakuliah');
+                                                $('#summary-unassigned-mhs').text(summaryUnassignedMhs + ' Mahasiswa');
+                                                $('#summary-unassigned-mk').text(summaryUnassignedMk + ' Matakuliah');
+                                            }
                                             $('.data-table').dataTable();
                                             function generate(id_matakuliah) {
                                                 var url = "<?= site_url('admin/kuisioner/kelas/generate_kelas') ?>/" + kode_program_studi + "/" + id_matakuliah + "/" + kode_tahun_akademik_mega;

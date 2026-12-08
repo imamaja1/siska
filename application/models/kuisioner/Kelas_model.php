@@ -186,6 +186,7 @@ class Kelas_model extends CI_Model
             ->where('kd.id_matakuliah', $id_matakuliah)
             ->where('krs.kode_tahun_akademik', $tahun_akademik)
             ->where_not_in('kd.status', ['K'])
+            ->where_not_in('krs.semester', ['K'])
             ->group_start()
                 ->like('krs.nim', (string) $keyword, 'after')
                 ->or_like('nama_mahasiswa', (string) $keyword)

@@ -42,7 +42,7 @@ class KuisionerService extends MY_Service {
     }
 
     public function getMatakuliahWithKelas($kode_program_studi, $tahun_akademik) {
-        return $this->db->select('mak.id_matakuliah, mak.kode_matakuliah, mak.id_matakuliah, nama_matakuliah, kelas_id')
+        $rows = $this->db->select('mak.id_matakuliah, mak.kode_matakuliah, nama_matakuliah, kelas_id')
             ->from('nama_kurikulum as nk')
             ->join('kurikulum as kur', 'nk.kode_nama_kurikulum=kur.kode_nama_kurikulum')
             ->join('krs_detail as kd', 'kd.id_matakuliah=kur.id_matakuliah')
@@ -55,6 +55,34 @@ class KuisionerService extends MY_Service {
             ->group_by('mak.id_matakuliah')
             ->order_by('substr(mak.kode_matakuliah,-4,4) ASC')
             ->get()->result();
+
+        if (empty($rows)) {
+            return $rows;
+        }
+
+        $err_sql = "SELECT DISTINCT k_err.id_matakuliah
+            FROM kelas k_err
+            JOIN kelas_mahasiswa km ON km.kelas_id = k_err.kelas_id
+            LEFT JOIN krs_detail kd_err ON kd_err.kode_krs_detail = km.kode_krs_detail
+            LEFT JOIN krs krs_err ON krs_err.kode_krs = kd_err.kode_krs
+            WHERE k_err.kode_tahun_akademik = ?
+              AND (
+                  kd_err.kode_krs_detail IS NULL
+                  OR kd_err.status = 'K'
+                  OR krs_err.semester = 'K'
+                  OR krs_err.kode_tahun_akademik <> k_err.kode_tahun_akademik
+                  OR kd_err.id_matakuliah <> k_err.id_matakuliah
+              )";
+        $err_rows = $this->db->query($err_sql, array($tahun_akademik))->result();
+        $err_map = array();
+        foreach ($err_rows as $er) {
+            $err_map[(string) $er->id_matakuliah] = true;
+        }
+        foreach ($rows as $r) {
+            $r->has_error = isset($err_map[(string) $r->id_matakuliah]);
+        }
+
+        return $rows;
     }
 
     public function getAllNamaKelas() {
@@ -71,15 +99,85 @@ class KuisionerService extends MY_Service {
     }
 
     public function getMahasiswaWithoutKelas($kode_tahun_akademik, $matakuliah_id, $kode_krs_detail) {
-        return $this->db->select('mah.nim, mah.nama_mahasiswa, kd.kode_krs_detail')
+        $this->db->select('mah.nim, mah.nama_mahasiswa, kd.kode_krs_detail')
             ->from('krs')
             ->join('krs_detail as kd', 'krs.kode_krs=kd.kode_krs')
             ->join('mahasiswa as mah', 'krs.nim=mah.nim')
             ->join('status_perkuliahan as sp', "sp.nim=krs.nim and sp.kode_tahun_akademik=".$this->db->escape($kode_tahun_akademik))
             ->where('krs.kode_tahun_akademik', $kode_tahun_akademik)
             ->where('kd.id_matakuliah', $matakuliah_id)
-            ->where_not_in('kd.kode_krs_detail', $kode_krs_detail)
-            ->get()->result();
+            ->where_not_in('kd.status', array('K'))
+            ->where_not_in('krs.semester', array('K'));
+
+        if (!empty($kode_krs_detail)) {
+            $this->db->where_not_in('kd.kode_krs_detail', $kode_krs_detail);
+        }
+
+        return $this->db->get()->result();
+    }
+
+    public function isKrsKpat($kode_krs_detail) {
+        $row = $this->db->select('kd.kode_krs_detail, kd.status, krs.semester')
+            ->from('krs_detail as kd')
+            ->join('krs', 'krs.kode_krs = kd.kode_krs')
+            ->where('kd.kode_krs_detail', $kode_krs_detail)
+            ->get()->row();
+
+        if (!$row) {
+            return false;
+        }
+        return ($row->status === 'K' || $row->semester === 'K');
+    }
+
+    public function getErrorKelasMahasiswa($id_matakuliah, $kode_tahun_akademik) {
+        $sql = "SELECT
+                km.kelas_mahasiswa_id,
+                km.kode_krs_detail,
+                k.kelas_id,
+                nk.nama_kelas,
+                mak_kls.kode_matakuliah AS kode_mk_kelas,
+                mak_kls.nama_matakuliah AS nama_mk_kelas,
+                k.kode_tahun_akademik AS ta_kelas_kode,
+                ta_kls.tahun_akademik AS ta_kelas_nama,
+                ta_kls.semester AS ta_kelas_semester,
+                kd.status AS kd_status,
+                kd.id_matakuliah AS kd_id_matakuliah,
+                mak_krs.kode_matakuliah AS kode_mk_krs,
+                mak_krs.nama_matakuliah AS nama_mk_krs,
+                krs.kode_krs,
+                krs.nim,
+                krs.semester AS krs_semester,
+                krs.kode_tahun_akademik AS ta_krs_kode,
+                ta_krs.tahun_akademik AS ta_krs_nama,
+                ta_krs.semester AS ta_krs_semester,
+                mah.nama_mahasiswa
+            FROM kelas k
+            JOIN nama_kelas nk ON nk.nama_kelas_id = k.nama_kelas_id
+            JOIN matakuliah mak_kls ON mak_kls.id_matakuliah = k.id_matakuliah
+            LEFT JOIN tahun_akademik ta_kls ON ta_kls.kode_tahun_akademik = k.kode_tahun_akademik
+            JOIN kelas_mahasiswa km ON km.kelas_id = k.kelas_id
+            LEFT JOIN krs_detail kd ON kd.kode_krs_detail = km.kode_krs_detail
+            LEFT JOIN krs ON krs.kode_krs = kd.kode_krs
+            LEFT JOIN matakuliah mak_krs ON mak_krs.id_matakuliah = kd.id_matakuliah
+            LEFT JOIN tahun_akademik ta_krs ON ta_krs.kode_tahun_akademik = krs.kode_tahun_akademik
+            LEFT JOIN mahasiswa mah ON mah.nim = krs.nim
+            WHERE k.id_matakuliah = ?
+              AND k.kode_tahun_akademik = ?
+              AND (
+                  kd.kode_krs_detail IS NULL
+                  OR kd.status = 'K'
+                  OR krs.semester = 'K'
+                  OR krs.kode_tahun_akademik <> k.kode_tahun_akademik
+                  OR kd.id_matakuliah <> k.id_matakuliah
+              )
+            ORDER BY nk.nama_kelas ASC, krs.nim ASC";
+
+        return $this->db->query($sql, array($id_matakuliah, $kode_tahun_akademik))->result();
+    }
+
+    public function deleteErrorKelasMahasiswa($kelas_mahasiswa_id) {
+        $this->db->where('kelas_mahasiswa_id', $kelas_mahasiswa_id)->delete('kuisioner');
+        return $this->db->where('kelas_mahasiswa_id', $kelas_mahasiswa_id)->delete('kelas_mahasiswa');
     }
 
     public function insertKelasMahasiswa($data) {

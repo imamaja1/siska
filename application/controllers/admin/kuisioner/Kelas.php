@@ -184,6 +184,13 @@ class Kelas extends Admin_Controller {
         $nim = $this->input->post('nim');
         $kode_krs_detail = $this->input->post('kode_krs_detail');
         $kelas_id = $this->session->userdata('kelas_id');
+        if ($this->kuisionerservice->isKrsKpat($kode_krs_detail)) {
+            echo json_encode(array(
+                'status' => 0,
+                'message' => 'Mahasiswa mengambil KRS KPAT, tidak dapat dimasukkan ke kelas reguler'
+            ));
+            return;
+        }
         $cek_exis = $this->kelas_model->cek_exis($kode_krs_detail);
         if (!empty($cek_exis)) {
             $res['status'] = 0;
@@ -203,17 +210,21 @@ class Kelas extends Admin_Controller {
     }
 
     public function pindah_kelas() {
-        $kelas_mahsiswa_id = $this->input->post('kelas_mahasiswa_id');
-        $kelas_id = $this->input->post('kelas_id');
-        if (is_array($kelas_mahsiswa_id)) {
-            foreach ($kelas_mahsiswa_id as $key => $value) {
-                $data_update = array(
-                    'kelas_id' => $kelas_id,
-                );
-                $pindah = $this->kelas_model->pindah_kelas($data_update, $value);
-            }
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            echo json_encode(array('status' => 0, 'message' => 'Method not allowed'));
+            return;
         }
-        echo json_encode(array('status' => 1));
+        $kelas_mahasiswa_id = $this->input->post('kelas_mahasiswa_id');
+        $kelas_id = $this->input->post('kelas_id');
+        if (!is_array($kelas_mahasiswa_id) || empty($kelas_mahasiswa_id) || empty($kelas_id)) {
+            echo json_encode(array('status' => 0, 'message' => 'Pilih minimal satu mahasiswa dan kelas tujuan'));
+            return;
+        }
+        foreach ($kelas_mahasiswa_id as $value) {
+            $this->kelas_model->pindah_kelas(array('kelas_id' => $kelas_id), $value);
+        }
+        echo json_encode(array('status' => 1, 'message' => 'Data berhasil diubah'));
     }
 
     public function autocomplete() {
@@ -406,18 +417,63 @@ class Kelas extends Admin_Controller {
     }
 
     public function add_mahasiswa() {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            echo json_encode(array('status' => 0, 'message' => 'Method not allowed'));
+            return;
+        }
         $kode_krs_detail = $this->input->post('kode_krs_detail');
         $kelas_id = $this->input->post('kelas_id');
-        if (is_array($kode_krs_detail)) {
-            foreach ($kode_krs_detail as $key => $value) {
-                $data_insert = array(
-                    'kelas_id' => $kelas_id,
-                    'kode_krs_detail' => $value,
-                );
-                $this->kuisionerservice->insertKelasMahasiswa($data_insert);
-            }
+        if (!is_array($kode_krs_detail) || empty($kode_krs_detail) || empty($kelas_id)) {
+            echo json_encode(array('status' => 0, 'message' => 'Pilih minimal satu mahasiswa dan kelas tujuan'));
+            return;
         }
-        echo json_encode(array('status' => 1));
+        $added = 0;
+        $skipped_kpat = 0;
+        foreach ($kode_krs_detail as $value) {
+            if ($value === '') {
+                continue;
+            }
+            if ($this->kuisionerservice->isKrsKpat($value)) {
+                $skipped_kpat++;
+                continue;
+            }
+            $data_insert = array(
+                'kelas_id' => $kelas_id,
+                'kode_krs_detail' => $value,
+            );
+            $this->kuisionerservice->insertKelasMahasiswa($data_insert);
+            $added++;
+        }
+        if ($added === 0 && $skipped_kpat > 0) {
+            echo json_encode(array('status' => 0, 'message' => 'Mahasiswa KRS KPAT tidak dapat dimasukkan ke kelas reguler'));
+            return;
+        }
+        echo json_encode(array('status' => 1, 'message' => 'Data berhasil ditambahkan'));
+    }
+
+    public function error_kelas($id_matakuliah, $kode_tahun_akademik) {
+        $matakuliah = get_matakuliah($id_matakuliah);
+        $data['id_matakuliah'] = $id_matakuliah;
+        $data['kode_tahun_akademik'] = $kode_tahun_akademik;
+        $data['kode_matakuliah'] = $matakuliah ? $matakuliah->kode_matakuliah : '';
+        $data['nama_matakuliah'] = $matakuliah ? $matakuliah->nama_matakuliah : '';
+        $data['errors'] = $this->kuisionerservice->getErrorKelasMahasiswa($id_matakuliah, $kode_tahun_akademik);
+        $this->load->view('admin/kelas/partial/V_error_kelas', $data);
+    }
+
+    public function hapus_error_kelas($kelas_mahasiswa_id) {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            echo json_encode(array('status' => 0, 'message' => 'Method not allowed'));
+            return;
+        }
+        $hapus = $this->kuisionerservice->deleteErrorKelasMahasiswa($kelas_mahasiswa_id);
+        if ($hapus) {
+            echo json_encode(array('status' => 1, 'message' => 'Mahasiswa berhasil dikeluarkan dari kelas'));
+        } else {
+            echo json_encode(array('status' => 0, 'message' => 'Gagal mengeluarkan mahasiswa dari kelas'));
+        }
     }
 
     public function aktivasi_nilai() {

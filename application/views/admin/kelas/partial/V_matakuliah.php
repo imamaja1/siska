@@ -25,11 +25,16 @@
                                     <?= e($row->kode_matakuliah) ?>
                                 </td>
                                 <td><?= e($row->nama_matakuliah) ?></td>
-                                <td>
+                                <td style="white-space: nowrap;">
                                     <?php if ($row->kelas_id): ?>
                                         <button onclick="kelas('<?= $row->id_matakuliah ?>')" class="btn btn-xs btn-default"
                                                 title="Lihat Kelas"><i class="fa fa-eye"></i> View
                                         </button>
+                                        <?php if (!empty($row->has_error)): ?>
+                                            <button id="btn-error-kelas-<?= e($row->id_matakuliah) ?>" onclick="error_kelas('<?= $row->id_matakuliah ?>')" class="btn btn-xs btn-danger"
+                                                    title="Mahasiswa KRS tidak sesuai / KPAT"><i class="fa fa-exclamation-triangle"></i> Class
+                                            </button>
+                                        <?php endif; ?>
                                     <?php else: ?>
                                         <button onclick="generate('<?= $row->id_matakuliah ?>')" class="btn btn-xs btn-primary"
                                                 title="Generate Kelas"><i class="fa fa-gear"></i> Generate
@@ -50,8 +55,14 @@
         <p>Belum ada data matakuliah untuk program studi tersebut!</p>
     </div>
 <?php endif; ?>
+<div class="modal fade" id="modal-error-kelas" style="display: none;">
+    <div class="modal-dialog modal-lg" id="landing-modal-error-kelas"></div>
+</div>
 <script src="<?= base_url('assets/plugins/datatables/jquery.dataTables.min.js'); ?>"></script>
 <script>
+                                            var errorKelasChanged = false;
+                                            var errorKelasHasError = true;
+                                            var currentErrorMkId = null;
                                             $('.data-table').dataTable();
                                             function generate(id_matakuliah) {
                                                 var url = "<?= site_url('admin/kuisioner/kelas/generate_kelas') ?>/" + kode_program_studi + "/" + id_matakuliah + "/" + kode_tahun_akademik_mega;
@@ -85,4 +96,29 @@
                                                     }
                                                 })
                                             }
+
+                                            function error_kelas(id_matakuliah) {
+                                                currentErrorMkId = id_matakuliah;
+                                                var url = "<?= site_url('admin/kuisioner/kelas/error_kelas') ?>/" + id_matakuliah + "/" + kode_tahun_akademik_mega;
+                                                $.ajax({
+                                                    url: url,
+                                                    type: 'get',
+                                                    beforeSend: function () {
+                                                        $('#landing-modal-error-kelas').html(loader);
+                                                    },
+                                                    success: function (data) {
+                                                        $('#landing-modal-error-kelas').html(data);
+                                                        $('#modal-error-kelas').modal('show');
+                                                    }
+                                                });
+                                            }
+
+                                            $('#modal-error-kelas').on('hidden.bs.modal', function () {
+                                                if (errorKelasChanged) {
+                                                    if (!errorKelasHasError && currentErrorMkId) {
+                                                        $('#btn-error-kelas-' + currentErrorMkId).remove();
+                                                    }
+                                                    errorKelasChanged = false;
+                                                }
+                                            });
 </script>

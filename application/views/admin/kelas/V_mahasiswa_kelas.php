@@ -59,6 +59,7 @@
               <div class="box-header">
                   <form id="form-tambah-mahasiswa" action="<?= site_url('admin/kuisioner/kelas/tambah_mahasiswa') ?>"
                         method="post">
+                      <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
                       <div class="col-sm-4" style="padding-left: 0%">
                           <div>
                               <input autocomplete="off" required type="text" name="nim" id="search-box"
@@ -93,7 +94,7 @@
                                   <th id="th" width="3%">NO.</th>
                                   <th id="th">NIM</th>
                                   <th id="th" width="5%">HAPUS</th>
-                                  <th id="th">CEK</th>
+                                  <th id="th"><input type="checkbox" id="check-all-kelas"></th>
                                   <th id="th">NAMA MAHASISWA</th>
                               </tr>
                               </thead>
@@ -105,11 +106,11 @@
                                       <td align="center"><?= e($row->nim) ?></td>
                                       <td align="center">
                                           <a href="#"
-                                             onclick="hapus('<?= site_url('admin/kuisioner/kelas/hapus/' . $row->kelas_mahasiswa_id) ?>')"><i
+                                             onclick="hapus('<?= site_url('admin/kuisioner/kelas/hapus/' . $row->kelas_mahasiswa_id) ?>'); return false;"><i
                                                       class="fa fa-trash" style="color: red;"></i></a>
                                       </td>
                                       <td align="center">
-                                          <input type="checkbox" name="kelas_mahasiswa_id[]"
+                                          <input type="checkbox" class="check-kelas-mahasiswa" name="kelas_mahasiswa_id[]"
                                                  value="<?= e($row->kelas_mahasiswa_id) ?>">
                                       </td>
                                       <td><?= e($row->nama_mahasiswa) ?></td>
@@ -254,17 +255,33 @@
         })
     })
 
+    $("#check-all-kelas").on('change', function () {
+        $('.check-kelas-mahasiswa').prop('checked', $(this).prop('checked'));
+    });
+
     $("#form-pindah-kelas").submit(function (e) {
         e.preventDefault();
+        if ($('.check-kelas-mahasiswa:checked').length === 0) {
+            swal("Info", "Pilih minimal satu mahasiswa", "info");
+            return;
+        }
         var url = $(this).prop('action');
         var data = $(this).serialize();
         $.ajax({
             url: url,
             type: 'post',
+            dataType: 'json',
             data: data,
-            success: function () {
-                swal("Success", "Data berhasil diubah", "success");
-                lihat(super_kelas_id);
+            success: function (res) {
+                if (res && res.status) {
+                    swal("Success", res.message || "Data berhasil diubah", "success");
+                    lihat(super_kelas_id);
+                } else {
+                    swal("Info", (res && res.message) ? res.message : "Data gagal diubah", "info");
+                }
+            },
+            error: function () {
+                swal("Error", "Terjadi kesalahan saat memproses permintaan", "error");
             }
         })
     })

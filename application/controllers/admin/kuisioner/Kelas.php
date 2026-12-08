@@ -340,6 +340,13 @@ class Kelas extends Admin_Controller {
         $this->load->view('admin/kelas/partial/V_matakuliah', $data);
     }
 
+    public function summary($kode_program_studi, $kode_tahun_akademik) {
+        $summary = $this->kuisionerservice->getMatakuliahSummary($kode_program_studi, $kode_tahun_akademik);
+        $this->output
+            ->set_content_type('application/json')
+            ->set_output(json_encode($summary));
+    }
+
     public function get_nama_kelas($kode_program_studi, $id_matakuliah, $kode_tahun_akademik) {
 
         $kode_tahun_akademik = $kode_tahun_akademik;

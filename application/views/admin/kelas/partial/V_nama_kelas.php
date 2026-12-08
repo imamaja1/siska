@@ -96,6 +96,7 @@
         $.ajax({
             url: "<?= site_url('admin/kuisioner/kelas/data_mahasiswa') ?>/" + kelas_id + "/" + kode_tahun_akademik_mega,
             type: "get",
+            cache: false,
             beforeSend: function () {
                 $("#landing-modal-mahasiswa").html(loader);
             },
@@ -129,6 +130,9 @@
                 },
                 success: function () {
                     // makul(kode_program_studi);
+                    if (typeof refreshKelasSummary === 'function') {
+                        refreshKelasSummary();
+                    }
                     kelas(matakuliah_id);
                 }
             })
@@ -152,6 +156,9 @@
                 if (!obj || !obj.status) {
                     swal('Gagal', 'Data gagal ditambah', 'error');
                 }
+                if (typeof refreshKelasSummary === 'function') {
+                    refreshKelasSummary();
+                }
                 kelas(matakuliah_id);
             },
             error: function () {
@@ -171,6 +178,7 @@
         $.ajax({
             url: "<?= site_url('admin/kuisioner/kelas/tidak_kelas') ?>/" + matakuliah_id + "/" + kode_tahun_akademik_mega,
             type: "get",
+            cache: false,
             beforeSend: function () {
                 $("#landing-modal-mahasiswa").html(loader);
             },

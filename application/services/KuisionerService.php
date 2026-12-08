@@ -60,35 +60,79 @@ class KuisionerService extends MY_Service {
             return $rows;
         }
 
-        $err_sql = "SELECT k_err.id_matakuliah, COUNT(DISTINCT km.kelas_mahasiswa_id) AS jml
-            FROM kelas k_err
-            JOIN kelas_mahasiswa km ON km.kelas_id = k_err.kelas_id
-            LEFT JOIN krs_detail kd_err ON kd_err.kode_krs_detail = km.kode_krs_detail
-            LEFT JOIN krs krs_err ON krs_err.kode_krs = kd_err.kode_krs
-            WHERE k_err.kode_tahun_akademik = ?
-              AND (
-                  kd_err.kode_krs_detail IS NULL
-                  OR kd_err.status = 'K'
-                  OR krs_err.semester = 'K'
-                  OR krs_err.kode_tahun_akademik <> k_err.kode_tahun_akademik
-                  OR kd_err.id_matakuliah <> k_err.id_matakuliah
-              )
-            GROUP BY k_err.id_matakuliah";
-        $err_rows = $this->db->query($err_sql, array($tahun_akademik))->result();
-        $err_map = array();
-        foreach ($err_rows as $er) {
-            $err_map[(string) $er->id_matakuliah] = (int) $er->jml;
+        $summary = $this->_computeMatakuliahSummary($rows, $tahun_akademik);
+        foreach ($rows as $r) {
+            $err_jml = isset($summary['error_map'][(string) $r->id_matakuliah]) ? $summary['error_map'][(string) $r->id_matakuliah] : 0;
+            $un_jml = isset($summary['unassigned_map'][(string) $r->id_matakuliah]) ? $summary['unassigned_map'][(string) $r->id_matakuliah] : 0;
+            $r->error_count = $err_jml;
+            $r->unassigned_count = $un_jml;
+            $r->has_error = ($err_jml > 0);
+            $r->has_unassigned = ($un_jml > 0);
         }
 
+        return $rows;
+    }
+
+    public function getMatakuliahSummary($kode_program_studi, $tahun_akademik) {
+        $rows = $this->db->select('mak.id_matakuliah, kelas_id')
+            ->from('nama_kurikulum as nk')
+            ->join('kurikulum as kur', 'nk.kode_nama_kurikulum=kur.kode_nama_kurikulum')
+            ->join('krs_detail as kd', 'kd.id_matakuliah=kur.id_matakuliah')
+            ->join('matakuliah as mak', 'mak.id_matakuliah=kd.id_matakuliah')
+            ->join('krs', 'krs.kode_krs=kd.kode_krs')
+            ->join('kelas', 'kelas.id_matakuliah=mak.id_matakuliah AND kelas.kode_tahun_akademik=krs.kode_tahun_akademik', 'left')
+            ->where('nk.kode_program_studi', $kode_program_studi)
+            ->where('krs.kode_tahun_akademik', $tahun_akademik)
+            ->where_not_in('kd.status', ['K'])
+            ->group_by('mak.id_matakuliah')
+            ->get()->result();
+
+        return $this->_computeMatakuliahSummary($rows, $tahun_akademik);
+    }
+
+    private function _computeMatakuliahSummary($rows, $tahun_akademik) {
         $mk_ids = array();
         foreach ($rows as $r) {
             if (!empty($r->kelas_id)) {
                 $mk_ids[] = (int) $r->id_matakuliah;
             }
         }
+        $mk_ids = array_values(array_unique($mk_ids));
+        $error_map = array();
         $unassigned_map = array();
+        $error_mhs = 0;
+        $error_mk = 0;
+        $unassigned_mhs = 0;
+        $unassigned_mk = 0;
+
         if (!empty($mk_ids)) {
-            $mk_in = implode(',', array_unique($mk_ids));
+            $mk_in = implode(',', $mk_ids);
+
+            $err_sql = "SELECT k_err.id_matakuliah, COUNT(DISTINCT km.kelas_mahasiswa_id) AS jml
+                FROM kelas k_err
+                JOIN kelas_mahasiswa km ON km.kelas_id = k_err.kelas_id
+                LEFT JOIN krs_detail kd_err ON kd_err.kode_krs_detail = km.kode_krs_detail
+                LEFT JOIN krs krs_err ON krs_err.kode_krs = kd_err.kode_krs
+                WHERE k_err.kode_tahun_akademik = ?
+                  AND k_err.id_matakuliah IN ({$mk_in})
+                  AND (
+                      kd_err.kode_krs_detail IS NULL
+                      OR kd_err.status = 'K'
+                      OR krs_err.semester = 'K'
+                      OR krs_err.kode_tahun_akademik <> k_err.kode_tahun_akademik
+                      OR kd_err.id_matakuliah <> k_err.id_matakuliah
+                  )
+                GROUP BY k_err.id_matakuliah";
+            $err_rows = $this->db->query($err_sql, array($tahun_akademik))->result();
+            foreach ($err_rows as $er) {
+                $jml = (int) $er->jml;
+                if ($jml > 0) {
+                    $error_map[(string) $er->id_matakuliah] = $jml;
+                    $error_mk++;
+                    $error_mhs += $jml;
+                }
+            }
+
             $un_sql = "SELECT kd.id_matakuliah, COUNT(DISTINCT kd.kode_krs_detail) AS jml
                 FROM krs
                 JOIN krs_detail kd ON kd.kode_krs = krs.kode_krs
@@ -102,20 +146,23 @@ class KuisionerService extends MY_Service {
                 GROUP BY kd.id_matakuliah";
             $un_rows = $this->db->query($un_sql, array($tahun_akademik))->result();
             foreach ($un_rows as $ur) {
-                $unassigned_map[(string) $ur->id_matakuliah] = (int) $ur->jml;
+                $jml = (int) $ur->jml;
+                if ($jml > 0) {
+                    $unassigned_map[(string) $ur->id_matakuliah] = $jml;
+                    $unassigned_mk++;
+                    $unassigned_mhs += $jml;
+                }
             }
         }
 
-        foreach ($rows as $r) {
-            $err_jml = isset($err_map[(string) $r->id_matakuliah]) ? $err_map[(string) $r->id_matakuliah] : 0;
-            $un_jml = isset($unassigned_map[(string) $r->id_matakuliah]) ? $unassigned_map[(string) $r->id_matakuliah] : 0;
-            $r->error_count = $err_jml;
-            $r->unassigned_count = $un_jml;
-            $r->has_error = ($err_jml > 0);
-            $r->has_unassigned = ($un_jml > 0);
-        }
-
-        return $rows;
+        return array(
+            'error_mhs' => $error_mhs,
+            'error_mk' => $error_mk,
+            'unassigned_mhs' => $unassigned_mhs,
+            'unassigned_mk' => $unassigned_mk,
+            'error_map' => $error_map,
+            'unassigned_map' => $unassigned_map,
+        );
     }
 
     public function getAllNamaKelas() {

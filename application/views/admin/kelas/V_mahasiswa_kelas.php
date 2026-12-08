@@ -231,6 +231,9 @@
                     if (!obj || !obj.status) {
                         swal("Error", (obj && obj.message) ? obj.message : 'Data gagal dihapus', 'error');
                     }
+                    if (typeof refreshKelasSummary === 'function') {
+                        refreshKelasSummary();
+                    }
                     lihat(super_kelas_id);
                 },
                 error: function () {
@@ -252,6 +255,9 @@
             success: function (obj) {
                 if (!obj || !obj.status) {
                     swal("Info", (obj && obj.message) ? obj.message : 'Data gagal ditambahkan', 'info');
+                }
+                if (typeof refreshKelasSummary === 'function') {
+                    refreshKelasSummary();
                 }
                 lihat(super_kelas_id);
             },
@@ -281,6 +287,9 @@
             success: function (res) {
                 if (res && res.status) {
                     swal("Success", res.message || "Data berhasil diubah", "success");
+                    if (typeof refreshKelasSummary === 'function') {
+                        refreshKelasSummary();
+                    }
                     lihat(super_kelas_id);
                 } else {
                     swal("Info", (res && res.message) ? res.message : "Data gagal diubah", "info");

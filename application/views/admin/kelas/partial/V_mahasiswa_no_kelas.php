@@ -62,31 +62,6 @@
     </div>
 </div>
 <script>
-    if (typeof matakuliah_id !== 'undefined' && matakuliah_id) {
-        var $viewBtn = $('#btn-view-kelas-' + matakuliah_id);
-        if ($viewBtn.length) {
-            if (typeof summaryUnassignedMhs !== 'undefined') {
-                var prevUnCount = parseInt($viewBtn.attr('data-unassigned-count'), 10) || 0;
-                var newUnCount = <?= !empty($semua_mhs) ? count($semua_mhs) : 0 ?>;
-                if (prevUnCount !== newUnCount) {
-                    summaryUnassignedMhs = Math.max(0, summaryUnassignedMhs - prevUnCount + newUnCount);
-                    if (prevUnCount > 0 && newUnCount === 0) {
-                        summaryUnassignedMk = Math.max(0, summaryUnassignedMk - 1);
-                    } else if (prevUnCount === 0 && newUnCount > 0) {
-                        summaryUnassignedMk++;
-                    }
-                    $viewBtn.attr('data-unassigned-count', newUnCount);
-                    updateSummaryCards();
-                }
-            }
-            <?php if (empty($semua_mhs)) : ?>
-                $viewBtn.removeClass('btn-danger').addClass('btn-default').attr('title', 'Lihat Kelas');
-            <?php else : ?>
-                $viewBtn.removeClass('btn-default').addClass('btn-danger').attr('title', 'Ada mahasiswa KRS belum masuk kelas');
-            <?php endif; ?>
-        }
-    }
-
     $("#check-all-no-kelas").on('change', function () {
         $('.check-kode-krs-detail').prop('checked', $(this).prop('checked'));
     });
@@ -105,6 +80,9 @@
             success: function (res) {
                 if (res && res.status) {
                     swal("Success", res.message || "Data berhasil ditambahkan", "success");
+                    if (typeof refreshKelasSummary === 'function') {
+                        refreshKelasSummary();
+                    }
                     tidak_ada_kelas();
                 } else {
                     swal("Info", (res && res.message) ? res.message : "Data gagal ditambahkan", "info");

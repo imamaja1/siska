@@ -106,7 +106,7 @@
                                       <td align="center"><?= e($row->nim) ?></td>
                                       <td align="center">
                                           <a href="#"
-                                             onclick="hapus('<?= site_url('admin/kuisioner/kelas/hapus/' . $row->kelas_mahasiswa_id) ?>'); return false;"><i
+                                             onclick="hapus(this, '<?= site_url('admin/kuisioner/kelas/hapus/' . $row->kelas_mahasiswa_id) ?>'); return false;"><i
                                                       class="fa fa-trash" style="color: red;"></i></a>
                                       </td>
                                       <td align="center">
@@ -211,7 +211,7 @@
         $("#suggesstion-box").hide();
     }
 
-    function hapus(url) {
+    function hapus(el, url) {
         swal({
             title: '',
             text: "Anda yaikin menghapus data ini?",
@@ -227,14 +227,26 @@
                 url: url,
                 type: 'POST',
                 dataType: 'json',
+                data: {
+                    kode_program_studi: typeof kode_program_studi !== 'undefined' ? kode_program_studi : '',
+                    kode_tahun_akademik: typeof kode_tahun_akademik_mega !== 'undefined' ? kode_tahun_akademik_mega : ''
+                },
                 success: function (obj) {
                     if (!obj || !obj.status) {
                         swal("Error", (obj && obj.message) ? obj.message : 'Data gagal dihapus', 'error');
+                        return;
                     }
-                    if (typeof refreshKelasSummary === 'function') {
+                    var $tr = $(el).closest('tr');
+                    var $tbody = $tr.closest('tbody');
+                    $tr.remove();
+                    $tbody.find('tr').each(function (idx) {
+                        $(this).find('td:first').text((idx + 1) + '.');
+                    });
+                    if (obj.summary && typeof applyKelasSummary === 'function') {
+                        applyKelasSummary(obj.summary);
+                    } else if (typeof refreshKelasSummary === 'function') {
                         refreshKelasSummary();
                     }
-                    lihat(super_kelas_id);
                 },
                 error: function () {
                     swal("Error", 'Terjadi kesalahan saat menghapus data', 'error');
@@ -247,6 +259,12 @@
         e.preventDefault();
         var url = $(this).prop('action');
         var data = $(this).serialize();
+        if (typeof kode_program_studi !== 'undefined') {
+            data += '&kode_program_studi=' + encodeURIComponent(kode_program_studi);
+        }
+        if (typeof kode_tahun_akademik_mega !== 'undefined') {
+            data += '&kode_tahun_akademik=' + encodeURIComponent(kode_tahun_akademik_mega);
+        }
         $.ajax({
             url: url,
             type: 'post',
@@ -255,8 +273,9 @@
             success: function (obj) {
                 if (!obj || !obj.status) {
                     swal("Info", (obj && obj.message) ? obj.message : 'Data gagal ditambahkan', 'info');
-                }
-                if (typeof refreshKelasSummary === 'function') {
+                } else if (obj.summary && typeof applyKelasSummary === 'function') {
+                    applyKelasSummary(obj.summary);
+                } else if (typeof refreshKelasSummary === 'function') {
                     refreshKelasSummary();
                 }
                 lihat(super_kelas_id);
@@ -279,6 +298,12 @@
         }
         var url = $(this).prop('action');
         var data = $(this).serialize();
+        if (typeof kode_program_studi !== 'undefined') {
+            data += '&kode_program_studi=' + encodeURIComponent(kode_program_studi);
+        }
+        if (typeof kode_tahun_akademik_mega !== 'undefined') {
+            data += '&kode_tahun_akademik=' + encodeURIComponent(kode_tahun_akademik_mega);
+        }
         $.ajax({
             url: url,
             type: 'post',
@@ -287,7 +312,9 @@
             success: function (res) {
                 if (res && res.status) {
                     swal("Success", res.message || "Data berhasil diubah", "success");
-                    if (typeof refreshKelasSummary === 'function') {
+                    if (res.summary && typeof applyKelasSummary === 'function') {
+                        applyKelasSummary(res.summary);
+                    } else if (typeof refreshKelasSummary === 'function') {
                         refreshKelasSummary();
                     }
                     lihat(super_kelas_id);

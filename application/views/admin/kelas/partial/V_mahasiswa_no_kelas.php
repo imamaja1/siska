@@ -68,22 +68,41 @@
 
     $("#form-add-mahasiswa").on('submit', function (e) {
         e.preventDefault();
-        if ($('.check-kode-krs-detail:checked').length === 0) {
+        var $checked = $('.check-kode-krs-detail:checked');
+        if ($checked.length === 0) {
             swal("Info", "Pilih minimal satu mahasiswa", "info");
             return;
+        }
+        var postData = $(this).serialize();
+        if (typeof kode_program_studi !== 'undefined') {
+            postData += '&kode_program_studi=' + encodeURIComponent(kode_program_studi);
+        }
+        if (typeof kode_tahun_akademik_mega !== 'undefined') {
+            postData += '&kode_tahun_akademik=' + encodeURIComponent(kode_tahun_akademik_mega);
         }
         $.ajax({
             url: $(this).prop('action'),
             type: 'post',
             dataType: 'json',
-            data: $(this).serialize(),
+            data: postData,
             success: function (res) {
                 if (res && res.status) {
-                    swal("Success", res.message || "Data berhasil ditambahkan", "success");
-                    if (typeof refreshKelasSummary === 'function') {
+                    $checked.closest('tr').remove();
+                    $('#check-all-no-kelas').prop('checked', false);
+                    var $tbody = $('#form-add-mahasiswa tbody');
+                    if ($tbody.find('.check-kode-krs-detail').length === 0) {
+                        $tbody.html('<tr><td colspan="4" align="center">Semua mahasiswa sudah memiliki kelas.</td></tr>');
+                    } else {
+                        $tbody.find('tr').each(function (idx) {
+                            $(this).find('td:first').text((idx + 1) + '.');
+                        });
+                    }
+                    if (res.summary && typeof applyKelasSummary === 'function') {
+                        applyKelasSummary(res.summary);
+                    } else if (typeof refreshKelasSummary === 'function') {
                         refreshKelasSummary();
                     }
-                    tidak_ada_kelas();
+                    swal("Success", res.message || "Data berhasil ditambahkan", "success");
                 } else {
                     swal("Info", (res && res.message) ? res.message : "Data gagal ditambahkan", "info");
                 }

@@ -56,7 +56,7 @@
                             <td align="center">
                                 <button type="button"
                                         class="btn btn-xs btn-danger"
-                                        onclick="hapusErrorKelas('<?= site_url('admin/kuisioner/kelas/hapus_error_kelas/' . $row->kelas_mahasiswa_id) ?>', '<?= e($id_matakuliah) ?>')">
+                                        onclick="hapusErrorKelas(this, '<?= site_url('admin/kuisioner/kelas/hapus_error_kelas/' . $row->kelas_mahasiswa_id) ?>')">
                                     <i class="fa fa-trash"></i> Keluarkan
                                 </button>
                             </td>
@@ -77,7 +77,7 @@
     </div>
 </div>
 <script>
-    function hapusErrorKelas(url, id_matakuliah) {
+    function hapusErrorKelas(btn, url) {
         swal({
             title: '',
             text: "Keluarkan mahasiswa ini dari kelas?",
@@ -92,12 +92,32 @@
                 url: url,
                 type: 'POST',
                 dataType: 'json',
+                data: {
+                    kode_program_studi: typeof kode_program_studi !== 'undefined' ? kode_program_studi : '',
+                    kode_tahun_akademik: typeof kode_tahun_akademik_mega !== 'undefined' ? kode_tahun_akademik_mega : ''
+                },
                 success: function (res) {
                     if (res && res.status) {
-                        if (typeof refreshKelasSummary === 'function') {
+                        var $tr = $(btn).closest('tr');
+                        var $tbody = $tr.closest('tbody');
+                        $tr.remove();
+                        if ($tbody.find('tr').length === 0) {
+                            $('#modal-error-kelas .modal-body').html(
+                                '<div class="text-center" style="padding: 15px 0;">' +
+                                '<h4><i class="fa fa-check text-success"></i> Bersih</h4>' +
+                                '<p>Tidak ada mahasiswa bermasalah pada matakuliah ini.</p>' +
+                                '</div>'
+                            );
+                        } else {
+                            $tbody.find('tr').each(function (idx) {
+                                $(this).find('td:first').text((idx + 1) + '.');
+                            });
+                        }
+                        if (res.summary && typeof applyKelasSummary === 'function') {
+                            applyKelasSummary(res.summary);
+                        } else if (typeof refreshKelasSummary === 'function') {
                             refreshKelasSummary();
                         }
-                        error_kelas(id_matakuliah);
                     } else {
                         swal("Error", (res && res.message) ? res.message : "Gagal mengeluarkan mahasiswa", "error");
                     }

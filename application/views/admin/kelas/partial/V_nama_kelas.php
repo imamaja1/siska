@@ -125,12 +125,19 @@
             $.ajax({
                 url: url,
                 type: 'POST',
+                dataType: 'json',
+                data: {
+                    kode_program_studi: typeof kode_program_studi !== 'undefined' ? kode_program_studi : '',
+                    kode_tahun_akademik: typeof kode_tahun_akademik_mega !== 'undefined' ? kode_tahun_akademik_mega : ''
+                },
                 beforeSend: function () {
                     $("#landing-kelas").html(default_landing);
                 },
-                success: function () {
+                success: function (res) {
                     // makul(kode_program_studi);
-                    if (typeof refreshKelasSummary === 'function') {
+                    if (res && res.summary && typeof applyKelasSummary === 'function') {
+                        applyKelasSummary(res.summary);
+                    } else if (typeof refreshKelasSummary === 'function') {
                         refreshKelasSummary();
                     }
                     kelas(matakuliah_id);

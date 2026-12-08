@@ -180,6 +180,14 @@ class Kelas extends Admin_Controller {
         $this->load->view('admin/kelas/V_cetak_kelas', $data);
     }
 
+    private function _attach_summary(&$res) {
+        $prodi = $this->input->post('kode_program_studi') ?: $this->session->userdata('kode_program_studi_sess');
+        $ta = $this->input->post('kode_tahun_akademik') ?: $this->session->userdata('ta_sess');
+        if ($prodi && $ta) {
+            $res['summary'] = $this->kuisionerservice->getMatakuliahSummary($prodi, $ta);
+        }
+    }
+
     public function tambah_mahasiswa() {
         $nim = $this->input->post('nim');
         $kode_krs_detail = $this->input->post('kode_krs_detail');
@@ -205,6 +213,7 @@ class Kelas extends Admin_Controller {
             if ($tambah) {
                 $res['status'] = 1;
                 $res['message'] = "Data berhasil ditambahkan";
+                $this->_attach_summary($res);
             }
         }
         echo json_encode($res);
@@ -225,7 +234,9 @@ class Kelas extends Admin_Controller {
         foreach ($kelas_mahasiswa_id as $value) {
             $this->kelas_model->pindah_kelas(array('kelas_id' => $kelas_id), $value);
         }
-        echo json_encode(array('status' => 1, 'message' => 'Data berhasil diubah'));
+        $res = array('status' => 1, 'message' => 'Data berhasil diubah');
+        $this->_attach_summary($res);
+        echo json_encode($res);
     }
 
     public function autocomplete() {
@@ -261,6 +272,7 @@ class Kelas extends Admin_Controller {
         if ($hapus) {
             $res['status'] = 1;
             $res['message'] = "Data berhasil dihapus";
+            $this->_attach_summary($res);
         } else {
             $res['status'] = 0;
             $res['message'] = "Data gagal ditambahkan";
@@ -308,6 +320,7 @@ class Kelas extends Admin_Controller {
 
         if ($hapus) {
             $res['status'] = 1;
+            $this->_attach_summary($res);
         } else {
             $res['status'] = 0;
         }
@@ -457,7 +470,9 @@ class Kelas extends Admin_Controller {
             echo json_encode(array('status' => 0, 'message' => 'Mahasiswa KRS KPAT tidak dapat dimasukkan ke kelas reguler'));
             return;
         }
-        echo json_encode(array('status' => 1, 'message' => 'Data berhasil ditambahkan'));
+        $res = array('status' => 1, 'message' => 'Data berhasil ditambahkan');
+        $this->_attach_summary($res);
+        echo json_encode($res);
     }
 
     public function error_kelas($id_matakuliah, $kode_tahun_akademik) {
@@ -478,7 +493,9 @@ class Kelas extends Admin_Controller {
         }
         $hapus = $this->kuisionerservice->deleteErrorKelasMahasiswa($kelas_mahasiswa_id);
         if ($hapus) {
-            echo json_encode(array('status' => 1, 'message' => 'Mahasiswa berhasil dikeluarkan dari kelas'));
+            $res = array('status' => 1, 'message' => 'Mahasiswa berhasil dikeluarkan dari kelas');
+            $this->_attach_summary($res);
+            echo json_encode($res);
         } else {
             echo json_encode(array('status' => 0, 'message' => 'Gagal mengeluarkan mahasiswa dari kelas'));
         }

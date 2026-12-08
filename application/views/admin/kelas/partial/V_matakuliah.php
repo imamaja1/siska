@@ -102,9 +102,43 @@
 <div class="modal fade" id="modal-error-kelas" style="display: none;">
     <div class="modal-dialog modal-lg" id="landing-modal-error-kelas"></div>
 </div>
-<script src="<?= base_url('assets/plugins/datatables/jquery.dataTables.min.js'); ?>"></script>
 <script>
                                             var matakuliahTable = $('.data-table').DataTable();
+
+                                            function applyKelasSummary(res) {
+                                                if (!res) return;
+                                                $('#summary-error-mhs').text((res.error_mhs || 0) + ' Mahasiswa');
+                                                $('#summary-error-mk').text((res.error_mk || 0) + ' Matakuliah');
+                                                $('#summary-unassigned-mhs').text((res.unassigned_mhs || 0) + ' Mahasiswa');
+                                                $('#summary-unassigned-mk').text((res.unassigned_mk || 0) + ' Matakuliah');
+
+                                                var $rows = matakuliahTable ? $(matakuliahTable.rows().nodes()) : $('#landing-matakuliah table tbody tr');
+                                                var unMap = res.unassigned_map || {};
+                                                var errMap = res.error_map || {};
+
+                                                $rows.find('[id^="btn-view-kelas-"]').each(function () {
+                                                    var $btn = $(this);
+                                                    var mkId = String($btn.attr('id')).replace('btn-view-kelas-', '');
+                                                    var cnt = parseInt(unMap[mkId] || 0, 10);
+                                                    $btn.attr('data-unassigned-count', cnt);
+                                                    if (cnt > 0) {
+                                                        $btn.removeClass('btn-default').addClass('btn-danger').attr('title', 'Ada mahasiswa KRS belum masuk kelas');
+                                                    } else {
+                                                        $btn.removeClass('btn-danger').addClass('btn-default').attr('title', 'Lihat Kelas');
+                                                    }
+                                                });
+
+                                                $rows.find('[id^="btn-error-kelas-"]').each(function () {
+                                                    var $btn = $(this);
+                                                    var mkId = String($btn.attr('id')).replace('btn-error-kelas-', '');
+                                                    var cnt = parseInt(errMap[mkId] || 0, 10);
+                                                    if (cnt > 0) {
+                                                        $btn.attr('data-error-count', cnt);
+                                                    } else {
+                                                        $btn.remove();
+                                                    }
+                                                });
+                                            }
 
                                             function refreshKelasSummary() {
                                                 if (typeof kode_program_studi === 'undefined' || typeof kode_tahun_akademik_mega === 'undefined') {
@@ -115,40 +149,7 @@
                                                     type: 'get',
                                                     cache: false,
                                                     dataType: 'json',
-                                                    success: function (res) {
-                                                        if (!res) return;
-                                                        $('#summary-error-mhs').text((res.error_mhs || 0) + ' Mahasiswa');
-                                                        $('#summary-error-mk').text((res.error_mk || 0) + ' Matakuliah');
-                                                        $('#summary-unassigned-mhs').text((res.unassigned_mhs || 0) + ' Mahasiswa');
-                                                        $('#summary-unassigned-mk').text((res.unassigned_mk || 0) + ' Matakuliah');
-
-                                                        var $rows = matakuliahTable ? $(matakuliahTable.rows().nodes()) : $('#landing-matakuliah table tbody tr');
-                                                        var unMap = res.unassigned_map || {};
-                                                        var errMap = res.error_map || {};
-
-                                                        $rows.find('[id^="btn-view-kelas-"]').each(function () {
-                                                            var $btn = $(this);
-                                                            var mkId = String($btn.attr('id')).replace('btn-view-kelas-', '');
-                                                            var cnt = parseInt(unMap[mkId] || 0, 10);
-                                                            $btn.attr('data-unassigned-count', cnt);
-                                                            if (cnt > 0) {
-                                                                $btn.removeClass('btn-default').addClass('btn-danger').attr('title', 'Ada mahasiswa KRS belum masuk kelas');
-                                                            } else {
-                                                                $btn.removeClass('btn-danger').addClass('btn-default').attr('title', 'Lihat Kelas');
-                                                            }
-                                                        });
-
-                                                        $rows.find('[id^="btn-error-kelas-"]').each(function () {
-                                                            var $btn = $(this);
-                                                            var mkId = String($btn.attr('id')).replace('btn-error-kelas-', '');
-                                                            var cnt = parseInt(errMap[mkId] || 0, 10);
-                                                            if (cnt > 0) {
-                                                                $btn.attr('data-error-count', cnt);
-                                                            } else {
-                                                                $btn.remove();
-                                                            }
-                                                        });
-                                                    }
+                                                    success: applyKelasSummary
                                                 });
                                             }
 

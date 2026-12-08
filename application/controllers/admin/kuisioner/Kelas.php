@@ -184,6 +184,7 @@ class Kelas extends Admin_Controller {
         $nim = $this->input->post('nim');
         $kode_krs_detail = $this->input->post('kode_krs_detail');
         $kelas_id = $this->session->userdata('kelas_id');
+        $res = array('status' => 0, 'message' => 'Data gagal ditambahkan');
         if ($this->kuisionerservice->isKrsKpat($kode_krs_detail)) {
             echo json_encode(array(
                 'status' => 0,

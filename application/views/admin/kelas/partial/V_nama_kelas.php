@@ -143,16 +143,22 @@
             url: url,
             data: data,
             type: 'post',
-            success: function (res) {
+            dataType: 'json',
+            success: function (obj) {
                 $("#modal-tambah-kelas").modal('hide');
                 // $(".modal-backdrop").remove();
                 $('body').removeClass('modal-open');
                 $('.modal-backdrop').remove();
-                var obj = JSON.parse(res);
-                if (!obj.status) {
-                    swal('Gaga', 'Data gagal ditambah', 'error');
+                if (!obj || !obj.status) {
+                    swal('Gagal', 'Data gagal ditambah', 'error');
                 }
                 kelas(matakuliah_id);
+            },
+            error: function () {
+                $("#modal-tambah-kelas").modal('hide');
+                $('body').removeClass('modal-open');
+                $('.modal-backdrop').remove();
+                swal('Error', 'Terjadi kesalahan saat menambah kelas', 'error');
             }
         })
     })

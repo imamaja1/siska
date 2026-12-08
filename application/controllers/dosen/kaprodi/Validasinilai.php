@@ -330,25 +330,10 @@ class Validasinilai extends Kaprodi_Controller {
     }
 
     public function validasi_nilai_revisi() {
-        $prodi = $this->kaprodiservice->get_kaprodi_prodi_array($this->session->userdata('kode_dosen'));
-        $kode_prodi = array_column($prodi, 'kode_program_studi');
         $kode_tahun_akademik = ta_kode();
 
-        $kelas = $this->kaprodiservice->get_kelas_revisi($kode_prodi, $kode_tahun_akademik);
-    
-        foreach ($kelas as $key => $value) {
-            $num = $this->kaprodiservice->get_dummy_update_kelas_status($value->kelas_id, '1');
-
-            $tmp = $this->kaprodiservice->get_dummy_update_kelas_row($value->kelas_id, $num, 0);
-
-            $nama_dosen = $this->kaprodiservice->get_nama_dosen_by_kelas($value->kelas_id);
-
-            $kelas[$key]->data_kelas = $tmp;
-            $kelas[$key]->dosen_pengampu = $nama_dosen;
-        }
         $data['content'] = 'dosen/kaprodi/validasi-nilai/V_index_revisi';
         $data['judul'] = 'Validas Nilai Revisi';
-        $data['kelas'] = $kelas;
         $data['tahun_akademik'] = $this->m_tahun_akademik->get();
         $data['select'] = $kode_tahun_akademik;
         $data['a_validasi_nilai_kaprodi'] = 'active';
@@ -365,19 +350,18 @@ class Validasinilai extends Kaprodi_Controller {
         $prodi = $this->kaprodiservice->get_kaprodi_prodi_array($this->session->userdata('kode_dosen'));
         $kode_prodi = array_column($prodi, 'kode_program_studi');
         $kelas = $this->kaprodiservice->get_kelas_revisi_order($kode_prodi, $kode_tahun_akademik);
+        $kelas_ids = array_map(function($k) { return $k->kelas_id; }, $kelas);
+        $duk_map = $this->kaprodiservice->get_dummy_update_kelas_map($kelas_ids);
+        $dosen_map = $this->kaprodiservice->get_nama_dosen_by_kelas_map($kelas_ids);
+
         $new_kelas = array();
         foreach ($kelas as $key => $value) {
-            $num = $this->kaprodiservice->get_dummy_update_kelas_status($value->kelas_id, '1');
-            $num2 = $this->kaprodiservice->get_dummy_update_kelas_status($value->kelas_id, '2');
-
-            $tmp = $this->kaprodiservice->get_dummy_update_kelas_row($value->kelas_id, $num, $num2);
-
-            $nama_dosen = $this->kaprodiservice->get_nama_dosen_by_kelas($value->kelas_id);
-
-            if(count($nama_dosen) > 0){
+            $nama_dosen = isset($dosen_map[$value->kelas_id]) ? $dosen_map[$value->kelas_id] : array();
+            if (count($nama_dosen) > 0) {
+                $tmp = isset($duk_map[$value->kelas_id]) ? $duk_map[$value->kelas_id] : null;
                 $new_kelas[$key] = $kelas[$key];
                 $new_kelas[$key]->data_kelas = $tmp;
-                $new_kelas[$key]->order = $tmp ? ($tmp->status ?: '5') : '5';
+                $new_kelas[$key]->order = ($tmp && !empty($tmp->status)) ? (int) $tmp->status : 5;
                 $new_kelas[$key]->dosen_pengampu = $nama_dosen;
             }
         }
@@ -389,9 +373,11 @@ class Validasinilai extends Kaprodi_Controller {
 
     function customSort($array) {
         usort($array, function($a, $b) {
-            $order = [1, 2, 3, 4, 5];
-            $indexA = array_search($a->order, $order);
-            $indexB = array_search($b->order, $order);
+            $order = array(1, 2, 3, 4, 5);
+            $indexA = array_search((int) $a->order, $order, true);
+            $indexB = array_search((int) $b->order, $order, true);
+            $indexA = ($indexA === false) ? 99 : $indexA;
+            $indexB = ($indexB === false) ? 99 : $indexB;
             return $indexA - $indexB;
         });
         return $array;
@@ -424,9 +410,14 @@ class Validasinilai extends Kaprodi_Controller {
    
         $data['data'] = $this->kaprodiservice->get_mahasiswa_kelas_only($kelas);
         $data['nilai'] = false;
-        $this->load->view('dosen/dekan/V_revisi_nilai_mahasiswa', $data);
+        $this->load->view('dosen/kaprodi/validasi-nilai/V_revisi_nilai_mahasiswa', $data);
     }
     public function revisi_nilai_selesai(){
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            echo json_encode(array('status' => false, 'msg' => 'Method not allowed'));
+            return;
+        }
         $kelas = $this->input->POST('kelas');
         $level = $this->input->POST('level');
         if (!$this->_authorize_kelas($kelas, true)) return;
@@ -436,10 +427,19 @@ class Validasinilai extends Kaprodi_Controller {
         echo json_encode(array('status'=> true));
     }
     public function revisi_nilai_revisi(){
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            echo json_encode(array('status' => false, 'msg' => 'Method not allowed'));
+            return;
+        }
         $kelas = $this->input->POST('kelas');
         $level = $this->input->POST('level');
         $pesan = $this->input->POST('pesan');
         if (!$this->_authorize_kelas($kelas, true)) return;
+        if (trim((string) $pesan) === '') {
+            echo json_encode(array('status' => false, 'msg' => 'Pesan revisi tidak boleh kosong'));
+            return;
+        }
         
         $this->kaprodiservice->update_dummy_update_kelas(array('id_kelas' => $kelas, 'level' => $level), array('status_prodi' => 'R','status_dosen' => 'R','status' => '4'));
 

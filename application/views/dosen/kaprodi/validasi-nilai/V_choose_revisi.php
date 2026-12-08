@@ -10,7 +10,7 @@
                     <th >Kode</th>
                     <th >Prodi</th>
                     <th >Nama Matakuliah</th>
-                    <th ><center>SMT<center></th>
+                    <th ><center>SMT</center></th>
                     <th >Dosen Pengampu</th>
                     <th >Pengajuan Nilai</th>
                     <th >Prodi</th>
@@ -49,13 +49,20 @@
                                     <span class="label label-danger">Nilai Kosong</span>
                                 <?php endif ?>
                             </td>
-                            <td><?= nilai_validasi($row->data_kelas->status_prodi ? $row->data_kelas->status_prodi :'F');?></td>
-                            <td><?= nilai_validasi($row->data_kelas->status_dekan ? $row->data_kelas->status_dekan :'F');?></td>
+                            <?php
+                            $status_prodi = ($row->data_kelas && !empty($row->data_kelas->status_prodi)) ? $row->data_kelas->status_prodi : 'F';
+                            $status_dekan = ($row->data_kelas && !empty($row->data_kelas->status_dekan)) ? $row->data_kelas->status_dekan : 'F';
+                            $level_nilai = ($row->data_kelas && isset($row->data_kelas->level)) ? $row->data_kelas->level : 0;
+                            ?>
+                            <td><?= nilai_validasi($status_prodi); ?></td>
+                            <td><?= nilai_validasi($status_dekan); ?></td>
                             <td>
                                 <div class="btn-group">
                                     <!-- <a href="<?= base_url('dosen/kaprodi/validasinilai/revisi_nilai_all_mahasiswa/'.$row->kelas_id); ?>" title="Lihat Mahasiswa" class="btn btn-xs btn-info btn-flat"><i class="fa fa-eye"></i></a> -->
-                                    <button class="btn btn-info btn-xs btn-flat" data-toggle="modal" data-target="#ModalNilai" onclick="show_mhs(<?= e($row->kelas_id) ?>,<?= e($row->data_kelas->level) ?>)"><i class="fa fa-eye"></i></button>
-                                    <button class="btn btn-success btn-xs btn-flat" data-toggle="modal" data-target="#ModalNilai" onclick="show_nilai(<?= e($row->kelas_id) ?>,<?= e($row->data_kelas->level) ?>)"><i class="fa fa-check-circle"></i></button>
+                                    <button class="btn btn-info btn-xs btn-flat" data-toggle="modal" data-target="#ModalNilai" onclick="show_mhs(<?= e($row->kelas_id) ?>,<?= e($level_nilai) ?>)"><i class="fa fa-eye"></i></button>
+                                    <?php if ($row->data_kelas) : ?>
+                                        <button class="btn btn-success btn-xs btn-flat" data-toggle="modal" data-target="#ModalNilai" onclick="show_nilai(<?= e($row->kelas_id) ?>,<?= e($level_nilai) ?>)"><i class="fa fa-check-circle"></i></button>
+                                    <?php endif; ?>
                                     <button id="pesan_dekan_<?= e($row->kelas_id) ?>" onclick="pesan_uas_dosen('<?= e($row->kelas_id) ?>')" class="btn btn-xs btn-flat btn-primary badge-notif" 
                                     <?php
                                     if (!empty($pesan_dekan[$key])) {

@@ -565,6 +565,63 @@ class KaprodiService extends MY_Service {
             ->get()->result_object();
     }
 
+    public function get_dummy_update_kelas_map($kelas_ids) {
+        if (empty($kelas_ids)) {
+            return array();
+        }
+        $rows = $this->db->select('*')
+            ->from('dummy_update_kelas')
+            ->where_in('id_kelas', $kelas_ids)
+            ->order_by('level', 'DESC')
+            ->get()->result_object();
+
+        $grouped = array();
+        foreach ($rows as $row) {
+            $grouped[$row->id_kelas][] = $row;
+        }
+
+        $map = array();
+        foreach ($grouped as $kid => $items) {
+            $picked = null;
+            foreach ($items as $it) {
+                if ((string) $it->status === '2') {
+                    $picked = $it;
+                    break;
+                }
+            }
+            if (!$picked) {
+                foreach ($items as $it) {
+                    if ((string) $it->status === '1') {
+                        $picked = $it;
+                        break;
+                    }
+                }
+            }
+            if (!$picked) {
+                $picked = $items[0];
+            }
+            $map[$kid] = $picked;
+        }
+        return $map;
+    }
+
+    public function get_nama_dosen_by_kelas_map($kelas_ids) {
+        if (empty($kelas_ids)) {
+            return array();
+        }
+        $rows = $this->db->select('mengajar.kelas_id, dosen.nama_dosen')
+            ->from('mengajar')
+            ->join('dosen', 'mengajar.kode_dosen=dosen.kode_dosen')
+            ->where_in('mengajar.kelas_id', $kelas_ids)
+            ->get()->result_object();
+
+        $map = array();
+        foreach ($rows as $row) {
+            $map[$row->kelas_id][] = $row;
+        }
+        return $map;
+    }
+
     public function get_nilai_revisi($kelas_id) {
         return $this->db->select('grade, khd.kode_khs_detail, khd.kode_krs_detail, mah.nim, nama_mahasiswa, nilai_harian, nilai_uts, nilai_uas, nilai_akhir,block.id as block_id,harian,uts,uas,na')
             ->from('kelas_mahasiswa as km, sistem_penilaian_detail as spd')
@@ -593,18 +650,17 @@ class KaprodiService extends MY_Service {
     }
 
     public function get_revisi_nilai_validasi($kelas, $level, $kode_ta) {
-        return $this->db->select('mah.nim,mah.nama_mahasiswa,grade,ket,dun.harian,dun.uts,dun.uas,dun.na,mbkm.id as mbkm_id,block.id as block_id')
-            ->from('dummy_update_nilai as dun,sistem_penilaian_detail as spd')
+        return $this->db->select('mah.nim,mah.nama_mahasiswa,spd.grade,ket,dun.harian,dun.uts,dun.uas,dun.na,mbkm.id as mbkm_id,block.id as block_id')
+            ->from('dummy_update_nilai as dun')
             ->join('khs_detail as khd', 'khd.kode_khs_detail=dun.kode_khs_detail')
             ->join('krs_detail as kd', 'kd.kode_krs_detail=khd.kode_krs_detail')
             ->join('krs', 'krs.kode_krs=kd.kode_krs')
             ->join('mahasiswa as mah', 'mah.nim=krs.nim')
             ->join('mbkm', 'mbkm.nim = mah.nim AND mbkm.kode_ta = '.$this->db->escape($kode_ta),'left')
             ->join('block', 'block.nim = mah.nim', 'left')
-            ->where('spd.kode_sistem_penilaian', self::KODE_SISTEM_PENILAIAN_AKTIF)
+            ->join('sistem_penilaian_detail as spd', 'dun.na BETWEEN spd.nilai_minimum AND spd.nilai_maksimum AND spd.kode_sistem_penilaian = ' . self::KODE_SISTEM_PENILAIAN_AKTIF, 'left')
             ->where('dun.kelas_id',$kelas)
             ->where('level',$level)
-            ->where('na >= spd.nilai_minimum AND na <= spd.nilai_maksimum')
             ->group_by('mah.nim')
             ->get()->result_object();
     }

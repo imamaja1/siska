@@ -102,16 +102,22 @@ function selesai(param1,param2) {
         $.ajax({
             url: '<?= site_url('dosen/kaprodi/Validasinilai/revisi_nilai_selesai')?>',
             type: 'post',
+            dataType: 'json',
             data: {
                 "kelas": param1,
                 "level": param2,
             },
             success: function (res) {
-                refres();
-                $('#ModalNilai').modal('hide');
+                if (res && res.status) {
+                    swal("Success", "Nilai berhasil divalidasi", "success");
+                    refres();
+                    $('#ModalNilai').modal('hide');
+                } else {
+                    swal("Gagal", (res && res.msg) ? res.msg : "Gagal memvalidasi nilai", "error");
+                }
             },
             error: function () {
-                console.log('gagal');
+                swal("Error", "Terjadi kesalahan saat memvalidasi nilai", "error");
             }
         })
     });
@@ -129,7 +135,7 @@ function revisi(param1,param2) {
         cancelButtonText: 'Tidak',
         confirmButtonText: 'Ya'
     }).then(function () {
-        if ( pesan == '') {
+        if ($.trim(pesan) == '') {
             swal({
                 title: '',
                 html: "Pesan Tidak Boleh <strong>KOSONG</strong> Jika Menekan tombol Revisi.",
@@ -141,17 +147,23 @@ function revisi(param1,param2) {
              $.ajax({
                 url: '<?= site_url('dosen/kaprodi/Validasinilai/revisi_nilai_revisi')?>',
                 type: 'post',
+                dataType: 'json',
                 data: {
                     "kelas": param1,
                     "level": param2,
                     "pesan": pesan ,
                 },
                 success: function (res) {
-                    refres();
-                    $('#ModalNilai').modal('hide');
+                    if (res && res.status) {
+                        swal("Success", "Revisi nilai berhasil dikirim ke dosen", "success");
+                        refres();
+                        $('#ModalNilai').modal('hide');
+                    } else {
+                        swal("Gagal", (res && res.msg) ? res.msg : "Gagal mengirim revisi", "error");
+                    }
                 },
                 error: function () {
-                    console.log('gagal');
+                    swal("Error", "Terjadi kesalahan saat mengirim revisi", "error");
                 }
             })
         }
@@ -159,17 +171,7 @@ function revisi(param1,param2) {
 }
 
 function autoload2() {
-    var url = "<?= site_url('dosen/kaprodi/validasinilai/choose_nilai_revisi') ?>";
-    $.ajax({
-        url: url,
-        beforeSend: function () {
-            var html = "<p style='text-align: center'><img src='<?= base_url("assets/siska/img/logo-ubg.gif") ?>' alt=''></p>";
-            $("#landing-nilai").html(html);
-        },
-        success: function (res) {
-            $("#landing-nilai").html(res);
-        }
-    })
+    refres();
 }
 
 $(document).ready(function () {

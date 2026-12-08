@@ -226,12 +226,15 @@
             $.ajax({
                 url: url,
                 type: 'POST',
-                success: function (res) {
-                    var obj = JSON.parse(res);
-                    if (!obj.status) {
-                        swal("Error", 'Data gagal dihapus', 'error');
+                dataType: 'json',
+                success: function (obj) {
+                    if (!obj || !obj.status) {
+                        swal("Error", (obj && obj.message) ? obj.message : 'Data gagal dihapus', 'error');
                     }
                     lihat(super_kelas_id);
+                },
+                error: function () {
+                    swal("Error", 'Terjadi kesalahan saat menghapus data', 'error');
                 }
             })
         });
@@ -244,13 +247,16 @@
         $.ajax({
             url: url,
             type: 'post',
+            dataType: 'json',
             data: data,
-            success: function (res) {
-                var obj = JSON.parse(res);
-                if (!obj.status) {
-                    swal("Info", obj.message, 'info');
+            success: function (obj) {
+                if (!obj || !obj.status) {
+                    swal("Info", (obj && obj.message) ? obj.message : 'Data gagal ditambahkan', 'info');
                 }
                 lihat(super_kelas_id);
+            },
+            error: function () {
+                swal("Error", 'Terjadi kesalahan saat menambahkan data', 'error');
             }
         })
     })

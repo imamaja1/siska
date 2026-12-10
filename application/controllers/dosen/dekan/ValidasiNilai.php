@@ -1,6 +1,6 @@
 <?php
 
-class ValidasiNilai extends Dekan_Controller {
+class Validasinilai extends Dekan_Controller {
     public function __construct() {
         parent::__construct();
         $this->load->model(array(

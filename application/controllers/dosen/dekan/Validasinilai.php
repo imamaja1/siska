@@ -340,25 +340,8 @@ class Validasinilai extends Dekan_Controller {
         } else {
             $kode_tahun_akademik = ta_kode();
         }
-        $dekan = $this->dekanservice->get_dekan_prodi($this->session->userdata('kode_dosen'));
-
-        $kode_prodi = array_column($dekan, 'kode_program_studi');
-
-        $kelas = empty($kode_prodi) ? array() : $this->dekanservice->get_kelas_revisi_dekan($kode_prodi, $kode_tahun_akademik);
-
-        foreach ($kelas as $key => $value) {
-            $num = $this->dekanservice->get_dummy_update_kelas_status($value->kelas_id, '1');
-
-            $tmp = $this->dekanservice->get_dummy_update_kelas_row($value->kelas_id, $num, 0);
-
-            $nama_dosen = $this->dekanservice->get_nama_dosen_kelas($value->kelas_id);
-
-            $kelas[$key]->data_kelas = $tmp;
-            $kelas[$key]->dosen_pengampu = $nama_dosen;
-        }
         $data['content'] = 'dosen/dekan/V_index_revisi';
         $data['judul'] = 'Validas Nilai Mahasiswa';
-        $data['kelas'] = $kelas;
         $data['select'] = $kode_tahun_akademik;
         $data['tahun_akademik'] = $this->m_tahun_akademik->get();
         $data['a_validasi_nilai_dekan'] = 'active';
@@ -379,17 +362,16 @@ class Validasinilai extends Dekan_Controller {
         $kode_prodi = array_column($dekan, 'kode_program_studi');
 
         $kelas = empty($kode_prodi) ? array() : $this->dekanservice->get_kelas_revisi_dekan_choose($kode_prodi, $kode_tahun_akademik);
-        $new_kelas = [];
+        $kelas_ids = array_map(function($k) { return $k->kelas_id; }, $kelas);
+        $duk_map = $this->dekanservice->get_dummy_update_kelas_map($kelas_ids);
+        $dosen_map = $this->dekanservice->get_nama_dosen_by_kelas_map($kelas_ids);
+        $new_kelas = array();
 
         foreach ($kelas as $key => $value) {
-            $num = $this->dekanservice->get_dummy_update_kelas_status($value->kelas_id, '1');
-            $num2 = $this->dekanservice->get_dummy_update_kelas_status($value->kelas_id, '2');
-
-            $tmp = $this->dekanservice->get_dummy_update_kelas_row($value->kelas_id, $num, $num2);
-
-            $nama_dosen = $this->dekanservice->get_nama_dosen_kelas($value->kelas_id);
+            $nama_dosen = isset($dosen_map[$value->kelas_id]) ? $dosen_map[$value->kelas_id] : array();
 
             if(count($nama_dosen) > 0){
+                $tmp = isset($duk_map[$value->kelas_id]) ? $duk_map[$value->kelas_id] : null;
                 $new_kelas[$key] = $kelas[$key];
                 $new_kelas[$key]->data_kelas = $tmp;
                 $new_kelas[$key]->order = ($tmp && !empty($tmp->status)) ? (int) $tmp->status : 5;
@@ -465,18 +447,9 @@ class Validasinilai extends Dekan_Controller {
         $kelas = $this->input->POST('kelas');
         $level = $this->input->POST('level');
         if (!$this->_authorize_kelas($kelas, true)) return;
-        $this->dekanservice->update_dummy_update_kelas(array('id_kelas' => $kelas, 'level' => $level), array('status_dekan' => 'T','status' => '3'));
-        $nilai = $this->dekanservice->get_dummy_update_nilai($kelas, $level);
-        foreach ($nilai as $row) {
-            $data_nilai = array(
-                'nilai_harian' => $row->harian,
-                'nilai_uts' => $row->uts,
-                'nilai_uas' => $row->uas,
-                'nilai_akhir' => $row->na,
-            );
-            $this->dekanservice->update_khs_detail($row->kode_khs_detail, $data_nilai);
-        }
-        echo json_encode(array('status'=> true));
+
+        $result = $this->dekanservice->validasi_revisi_nilai_selesai($kelas, $level);
+        echo json_encode($result);
     }
     public function revisi_nilai_revisi(){
         if (strtoupper($this->input->method()) !== 'POST') {

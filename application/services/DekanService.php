@@ -242,10 +242,13 @@ class DekanService extends MY_Service {
     public function get_kelas_revisi_dekan_choose($kode_prodi, $kode_tahun_akademik) {
         return $this->db->select('kelas.kelas_id,mak.nama_matakuliah,ps.singkatan_program_studi,semester,nama_kelas,mak.kode_matakuliah')
             ->from('kelas')
-            ->join('dummy_update_kelas as dum ','dum.id_kelas = kelas.kelas_id','left')
             ->join('nama_kelas as nk', 'nk.nama_kelas_id=kelas.nama_kelas_id')
             ->join('matakuliah as mak', 'mak.id_matakuliah=kelas.id_matakuliah')
             ->join('program_studi as ps', 'ps.kode_program_studi=kelas.kode_program_studi')
+            ->where("EXISTS (
+                SELECT 1 FROM mengajar mj
+                WHERE mj.kelas_id = kelas.kelas_id
+            )")
             ->where("EXISTS (
                 SELECT 1 FROM kelas_mahasiswa km
                 JOIN krs_detail kd ON kd.kode_krs_detail = km.kode_krs_detail
@@ -254,11 +257,9 @@ class DekanService extends MY_Service {
                 WHERE km.kelas_id = kelas.kelas_id
                 AND LEFT(m.nim, 2) <= '24'
             )")
-            ->order_by('dum.status','desc')
-            ->order_by('ps.singkatan_program_studi','asc')
-            ->group_by('kelas.kelas_id')
             ->where_in('kelas.kode_program_studi', $kode_prodi)
             ->where('kelas.kode_tahun_akademik', $kode_tahun_akademik)
+            ->order_by('ps.singkatan_program_studi','asc')
             ->get()->result_object();
     }
 
@@ -436,6 +437,46 @@ class DekanService extends MY_Service {
             }
         }
         return true;
+    }
+
+    public function validasi_revisi_nilai_selesai($kelas, $level) {
+        $duk = $this->get_revisi_nilai_kelas_dekan($kelas, $level);
+        if (!$duk) {
+            return array('status' => false, 'msg' => 'Data pengajuan nilai kelas tidak ditemukan.');
+        }
+        if ($duk->status_dosen !== 'T' || $duk->status_prodi !== 'T') {
+            return array('status' => false, 'msg' => 'Nilai belum disetujui oleh Dosen atau Kaprodi.');
+        }
+        if ($duk->status_dekan === 'T') {
+            return array('status' => true, 'msg' => 'Nilai sudah divalidasi sebelumnya.');
+        }
+
+        $nilai = $this->get_dummy_update_nilai($kelas, $level);
+        if (empty($nilai)) {
+            return array('status' => false, 'msg' => 'Daftar nilai mahasiswa kosong, tidak dapat divalidasi.');
+        }
+
+        $this->db->trans_start();
+        foreach ($nilai as $row) {
+            $data_nilai = array(
+                'nilai_harian' => $row->harian,
+                'nilai_uts' => $row->uts,
+                'nilai_uas' => $row->uas,
+                'nilai_akhir' => $row->na,
+            );
+            $this->update_khs_detail($row->kode_khs_detail, $data_nilai);
+        }
+        $this->update_dummy_update_kelas(
+            array('id_kelas' => $kelas, 'level' => $level),
+            array('status_dekan' => 'T', 'status' => '3')
+        );
+        $this->db->trans_complete();
+
+        if ($this->db->trans_status() === false) {
+            return array('status' => false, 'msg' => 'Gagal menyimpan validasi nilai ke KHS.');
+        }
+
+        return array('status' => true);
     }
 
     // ===================== KPAT DEKAN =====================

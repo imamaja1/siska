@@ -28,6 +28,14 @@
     </div>
 </div>
 
+<div class="modal fade" id="modal-pesan" style="display: none;">
+    <div class="modal-dialog">
+        <div class="modal-content" id="landing-pesan">
+
+        </div>
+    </div>
+</div>
+
 <div class="modal fade bd-example-modal-lg" id="ModalNilai" tabindex="-1" role="dialog" aria-labelledby="myLargeModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-lg" role="document">
     <div class="modal-content">
@@ -55,11 +63,14 @@ function show_nilai(param1,param2) {
             "level": param2,
             "kode_ta" : $("#nilai-akademik").val(),
         },
+        beforeSend: function () {
+            $("#nilai_mahasiswa").html("<p style='text-align: center'><img src='<?= base_url("assets/siska/img/logo-ubg.gif") ?>' alt=''></p>");
+        },
         success: function (res) {
             $("#nilai_mahasiswa").html(res);
         },
         error: function () {
-            console.log('gagal');
+            $("#nilai_mahasiswa").html("<div class='alert alert-danger'>Gagal memuat data nilai mahasiswa.</div>");
         }
     })
 }
@@ -71,11 +82,14 @@ function show_mhs(param1,param2) {
             "kelas": param1,
             "level": param2,
         },
+        beforeSend: function () {
+            $("#nilai_mahasiswa").html("<p style='text-align: center'><img src='<?= base_url("assets/siska/img/logo-ubg.gif") ?>' alt=''></p>");
+        },
         success: function (res) {
             $("#nilai_mahasiswa").html(res);
         },
         error: function () {
-            console.log('gagal');
+            $("#nilai_mahasiswa").html("<div class='alert alert-danger'>Gagal memuat daftar mahasiswa.</div>");
         }
     })
 }

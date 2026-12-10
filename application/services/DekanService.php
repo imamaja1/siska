@@ -323,17 +323,16 @@ class DekanService extends MY_Service {
 
     public function get_revisi_nilai_validasi_dekan($kelas, $level, $kode_ta) {
         return $this->db->select('mah.nim,mah.nama_mahasiswa,grade,dun.harian,dun.uts,dun.uas,dun.na,mbkm.id as mbkm_id,block.id as block_id,ket')
-            ->from('dummy_update_nilai as dun,sistem_penilaian_detail as spd')
+            ->from('dummy_update_nilai as dun')
+            ->join('sistem_penilaian_detail as spd', 'dun.na BETWEEN spd.nilai_minimum AND spd.nilai_maksimum AND spd.kode_sistem_penilaian = ' . self::KODE_SISTEM_PENILAIAN_AKTIF, 'left')
             ->join('khs_detail as khd', 'khd.kode_khs_detail=dun.kode_khs_detail')
             ->join('krs_detail as kd', 'kd.kode_krs_detail=khd.kode_krs_detail')
             ->join('krs', 'krs.kode_krs=kd.kode_krs')
             ->join('mahasiswa as mah', 'mah.nim=krs.nim')
             ->join('mbkm', 'mbkm.nim = mah.nim AND mbkm.kode_ta = '.$this->db->escape($kode_ta),'left')
             ->join('block', 'block.nim = mah.nim', 'left')
-            ->where('spd.kode_sistem_penilaian', self::KODE_SISTEM_PENILAIAN_AKTIF)
             ->where('dun.kelas_id',$kelas)
             ->where('level',$level)
-            ->where('na >= spd.nilai_minimum AND na <= spd.nilai_maksimum')
             ->group_by('mah.nim')
             ->get()->result_object();
     }
@@ -356,17 +355,16 @@ class DekanService extends MY_Service {
 
     public function get_isi_nilai_divalidasi_dekan($kelas, $level, $kode_ta) {
         return $this->db->select('mah.nim,mah.nama_mahasiswa,grade,ket,dun.harian,dun.uts,dun.uas,dun.na,mbkm.id as mbkm_id,block.id as block_id')
-            ->from('dummy_update_nilai as dun,sistem_penilaian_detail as spd')
+            ->from('dummy_update_nilai as dun')
+            ->join('sistem_penilaian_detail as spd', 'dun.na BETWEEN spd.nilai_minimum AND spd.nilai_maksimum AND spd.kode_sistem_penilaian = ' . self::KODE_SISTEM_PENILAIAN_AKTIF, 'left')
             ->join('khs_detail as khd', 'khd.kode_khs_detail=dun.kode_khs_detail')
             ->join('krs_detail as kd', 'kd.kode_krs_detail=khd.kode_krs_detail')
             ->join('krs', 'krs.kode_krs=kd.kode_krs')
             ->join('mahasiswa as mah', 'mah.nim=krs.nim')
             ->join('mbkm', 'mbkm.nim = mah.nim AND mbkm.kode_ta = '.$this->db->escape($kode_ta),'left')
             ->join('block', 'block.nim = mah.nim', 'left')
-            ->where('spd.kode_sistem_penilaian', self::KODE_SISTEM_PENILAIAN_AKTIF)
             ->where('dun.kelas_id',$kelas)
             ->where('level',$level)
-            ->where('na >= spd.nilai_minimum AND na <= spd.nilai_maksimum')
             ->group_by('mah.nim')
             ->get()->result_object();
     }
@@ -378,8 +376,10 @@ class DekanService extends MY_Service {
             ->join('krs_detail as kd', 'kd.kode_krs_detail=km.kode_krs_detail')
             ->join('krs', 'krs.kode_krs=kd.kode_krs')
             ->join('mahasiswa as mah', 'mah.nim=krs.nim')
-            ->join('khs_detail as khd', 'kd.kode_krs_detail=khd.kode_krs_detail')
+            ->join('khs_detail as khd', 'kd.kode_krs_detail=khd.kode_krs_detail', 'left')
             ->where('km.kelas_id', $kelas)
+            ->group_by('mah.nim')
+            ->order_by('mah.nim', 'ASC')
             ->get()->result();
     }
 

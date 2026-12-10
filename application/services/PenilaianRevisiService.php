@@ -826,7 +826,7 @@ class PenilaianRevisiService extends MY_Service
                 'kode_dekan'  => 1,
                 'param_dekan' => 1,
                 'pesan_dekan' => $pesan_input,
-                'tgl_prodi'   => $tgl_input,
+                'tgl_dekan'   => $tgl_input,
             );
         }
         return null;

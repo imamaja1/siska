@@ -99,26 +99,17 @@
     </div>
 <?php endif; ?>
 
-<!-- ================================================================ pesan ======================================= -->
-<div class="modal fade" id="modal-pesan" style="display: none;">
-    <div class="modal-dialog">
-        <div class="modal-content" id="landing-pesan">
-
-        </div>
-    </div>
-</div>
-
 <script>
     function pesan_uas_dosen(kelas_id) {
         super_kelas_id = kelas_id;
         var url = "<?= site_url('dosen/penilaian/pesan_uas') ?>/" + kelas_id +"/dekan/dosen";
         $.ajax({
             url: url,
+            cache: false,
             success: function (res) {
                 $("#landing-pesan").html(res);
                 $("#modal-pesan").modal('show');
                 $("#pesan_dekan_" + kelas_id).addClass('btn-primary').removeClass('btn-danger').removeClass('badge-notif');
-                console.log('ada');
             }
         })
     }

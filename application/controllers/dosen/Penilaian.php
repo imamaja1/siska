@@ -332,7 +332,11 @@ class Penilaian extends Dosen_Controller {
         return $this->renderPesanView($kelas_id, $user1, $user2, 'catatan_revisi_uas', 'uas');
     }
 
-    public function pesan_all($kelas_id, $user1, $param, $user2) {
+    public function pesan_all($kelas_id, $user1, $param, $user2 = 'dosen') {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            return;
+        }
         if (!$this->_authorize_kelas($kelas_id)) return;
         $pesan_input = $this->input->post('pesan');
         $tgl_input = $this->input->post('tgl');

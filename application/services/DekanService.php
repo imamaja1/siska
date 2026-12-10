@@ -278,9 +278,12 @@ class DekanService extends MY_Service {
         if ($num2 > 0) {
             $this->db->where('status','2');
         }
-        return $this->db->order_by("CASE WHEN {$num} > 0 THEN status END", "ASC")
-            ->order_by("CASE WHEN {$num} = 0 THEN level END", "DESC")
-            ->get()->row_object();
+        if ($num > 0) {
+            $this->db->order_by('status', 'ASC');
+        } else {
+            $this->db->order_by('level', 'DESC');
+        }
+        return $this->db->get()->row_object();
     }
 
     public function get_nama_dosen_kelas($kelas_id) {
@@ -468,9 +471,12 @@ class DekanService extends MY_Service {
         if ($num2 > 0) {
             $this->db->where('status','2');
         }
-        return $this->db->order_by("CASE WHEN {$num} > 0 THEN status END", "ASC")
-            ->order_by("CASE WHEN {$num} = 0 THEN level END", "DESC")
-            ->get()->row_object();
+        if ($num > 0) {
+            $this->db->order_by('status', 'ASC');
+        } else {
+            $this->db->order_by('level', 'DESC');
+        }
+        return $this->db->get()->row_object();
     }
 
     public function get_nama_dosen_kelas_kpat($kelas_id) {

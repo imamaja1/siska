@@ -56,7 +56,9 @@
                                 <div class="btn-group">
                                     <!-- <a href="<?= base_url('dosen/dekan/validasinilai/revisi_nilai_all_mahasiswa/'.$row->kelas_id); ?>" title="Lihat Mahasiswa" class="btn btn-xs btn-info btn-flat"><i class="fa fa-eye"></i></a> -->
                                     <button class="btn btn-primary btn-xs btn-flat" data-toggle="modal" data-target="#ModalNilai" onclick="show_mhs(<?= e($row->kelas_id) ?>,<?= e($level) ?>)"><i class="fa fa-eye"></i></button>
-                                    <button class="btn btn-success btn-xs btn-flat" data-toggle="modal" data-target="#ModalNilai" onclick="show_nilai(<?= e($row->kelas_id) ?>,<?= e($level) ?>)"><i class="fa fa-check-circle"></i></button>
+                                    <?php if ($row->data_kelas) : ?>
+                                        <button class="btn btn-success btn-xs btn-flat" data-toggle="modal" data-target="#ModalNilai" onclick="show_nilai(<?= e($row->kelas_id) ?>,<?= e($level) ?>)"><i class="fa fa-check-circle"></i></button>
+                                    <?php endif; ?>
                                     <button id="pesan_dekan_<?= e($row->kelas_id) ?>" onclick="pesan_uas_dosen('<?= e($row->kelas_id) ?>')" class="btn btn-xs btn-flat btn-primary badge-notif" 
                                     <?php
                                     if (!empty($pesan_dekan[$key])) {

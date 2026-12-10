@@ -137,9 +137,9 @@
                         <i class="fa fa-angle-down pull-right"></i>
                     </a>
                     <ul class="treeview-menu">
-                        <!-- <li class="<?= isset($a_validasi_nilai_uts_prodi) ? $a_validasi_nilai_uts_prodi : ''; ?>"><a href="<?php echo site_url('dosen/kaprodi/validasinilai/validasi_nilai_uts'); ?>"><i class="fa fa-circle-o"></i> UTS</a></li>
-                        <li class="<?= isset($a_validasi_nilai_uts_prodi) ? $a_validasi_nilai_uas_prodi : ''; ?>"><a href="<?php echo site_url('dosen/kaprodi/validasinilai/validasi_nilai_uas'); ?>"><i class="fa fa-circle-o"></i> Harian & UAS</a></li> -->
-                        <li class="<?= isset($a_validasi_nilai_uas_prodi) ? $a_validasi_nilai_uas_prodi : ''; ?>"><a href="<?php echo site_url('dosen/kaprodi/validasinilai/validasi_nilai_revisi'); ?>"><i class="fa fa-circle-o"></i>Penilaian Mahasiswa</a></li>
+                        <!-- <li class="<?= isset($a_validasi_nilai_uts_prodi) ? $a_validasi_nilai_uts_prodi : ''; ?>"><a href="<?php echo site_url('dosen/kaprodi/Validasinilai/validasi_nilai_uts'); ?>"><i class="fa fa-circle-o"></i> UTS</a></li>
+                        <li class="<?= isset($a_validasi_nilai_uts_prodi) ? $a_validasi_nilai_uas_prodi : ''; ?>"><a href="<?php echo site_url('dosen/kaprodi/Validasinilai/validasi_nilai_uas'); ?>"><i class="fa fa-circle-o"></i> Harian & UAS</a></li> -->
+                        <li class="<?= isset($a_validasi_nilai_uas_prodi) ? $a_validasi_nilai_uas_prodi : ''; ?>"><a href="<?php echo site_url('dosen/kaprodi/Validasinilai/validasi_nilai_revisi'); ?>"><i class="fa fa-circle-o"></i>Penilaian Mahasiswa</a></li>
                     </ul>
                 </li>
           <li class="<?= isset($a_validasi_nilai_kaprodi_kpat) ? $a_validasi_nilai_kaprodi_kpat : ''; ?> treeview">
@@ -218,9 +218,9 @@
                         <i class="fa fa-angle-down pull-right"></i>
                     </a>
                     <ul class="treeview-menu">
-                        <!-- <li class="<?= isset($a_validasi_nilai_uts_dekan) ? $a_validasi_nilai_uts_dekan : ''; ?>"><a href="<?php echo site_url('dosen/dekan/validasinilai/validasi_nilai_uts'); ?>"><i class="fa fa-circle-o"></i> UTS</a></li>
-                        <li class="<?= isset($a_validasi_nilai_uas_dekan) ? $a_validasi_nilai_uas_dekan : ''; ?>"><a href="<?php echo site_url('dosen/dekan/validasinilai/validasi_nilai_uas'); ?>"><i class="fa fa-circle-o"></i> Harian & UAS</a></li> -->
-                        <li class="<?= isset($a_validasi_nilai_uas_dekan) ? $a_validasi_nilai_uas_dekan : ''; ?>"><a href="<?php echo site_url('dosen/dekan/validasinilai/validasi_nilai_revisi'); ?>"><i class="fa fa-circle-o"></i> Penilaian Mahasiswa</a></li>
+                        <!-- <li class="<?= isset($a_validasi_nilai_uts_dekan) ? $a_validasi_nilai_uts_dekan : ''; ?>"><a href="<?php echo site_url('dosen/dekan/Validasinilai/validasi_nilai_uts'); ?>"><i class="fa fa-circle-o"></i> UTS</a></li>
+                        <li class="<?= isset($a_validasi_nilai_uas_dekan) ? $a_validasi_nilai_uas_dekan : ''; ?>"><a href="<?php echo site_url('dosen/dekan/Validasinilai/validasi_nilai_uas'); ?>"><i class="fa fa-circle-o"></i> Harian & UAS</a></li> -->
+                        <li class="<?= isset($a_validasi_nilai_uas_dekan) ? $a_validasi_nilai_uas_dekan : ''; ?>"><a href="<?php echo site_url('dosen/dekan/Validasinilai/validasi_nilai_revisi'); ?>"><i class="fa fa-circle-o"></i> Penilaian Mahasiswa</a></li>
                     </ul>
                 </li>
                 <!-- <li class="<?= isset($a_update_nilai_dekan) ? $a_update_nilai_dekan : ''; ?> treeview">

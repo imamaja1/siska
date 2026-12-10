@@ -48,7 +48,7 @@
 <script>
 function show_nilai(param1,param2) {
     $.ajax({
-        url: '<?= site_url('dosen/dekan/validasinilai/revisi_nilai_validasi')?>',
+        url: '<?= site_url('dosen/dekan/Validasinilai/revisi_nilai_validasi')?>',
         type: 'post',
         data: {
             "kelas": param1,
@@ -65,7 +65,7 @@ function show_nilai(param1,param2) {
 }
 function show_mhs(param1,param2) {
     $.ajax({
-        url: '<?= site_url('dosen/dekan/validasinilai/revisi_nilai_validasi_mhs')?>',
+        url: '<?= site_url('dosen/dekan/Validasinilai/revisi_nilai_validasi_mhs')?>',
         type: 'post',
         data: {
             "kelas": param1,
@@ -92,21 +92,25 @@ function selesai(param1,param2) {
             confirmButtonText: 'Ya'
         }).then(function () {
             $.ajax({
-                url: '<?= site_url('dosen/dekan/validasinilai/revisi_nilai_selesai')?>',
+                url: '<?= site_url('dosen/dekan/Validasinilai/revisi_nilai_selesai')?>',
                 type: 'post',
+                dataType: 'json',
                 data: {
                     "kelas": param1,
                     "level": param2,
                 },
                 success: function (res) {
-                    if (res) {
+                    if (res && res.status) {
+                        swal("Success", "Nilai berhasil divalidasi", "success");
                         refres();
                         $('#ModalNilai').modal('hide');
                         // location.reload();
+                    } else {
+                        swal("Gagal", (res && res.msg) ? res.msg : "Gagal memvalidasi nilai", "error");
                     }
                 },
                 error: function () {
-                    console.log('gagal');
+                    swal("Error", "Terjadi kesalahan saat memvalidasi nilai", "error");
                 }
             })
         });
@@ -124,7 +128,7 @@ function revisi(param1,param2) {
         cancelButtonText: 'Tidak',
         confirmButtonText: 'Ya'
     }).then(function () {
-        if( pesan == '') {
+        if ($.trim(pesan) === '') {
             swal({
                 title: '',
                 html: "Pesan Tidak Boleh <strong>KOSONG</strong> Jika Menekan tombol Revisi.",
@@ -134,21 +138,25 @@ function revisi(param1,param2) {
             })
         }else{
             $.ajax({
-                url: '<?= site_url('dosen/dekan/validasinilai/revisi_nilai_revisi')?>',
+                url: '<?= site_url('dosen/dekan/Validasinilai/revisi_nilai_revisi')?>',
                 type: 'post',
+                dataType: 'json',
                 data: {
                     "kelas": param1,
                     "level": param2,
                     "pesan": pesan,
                 },
                 success: function (res) {
-                    if (res) {
+                    if (res && res.status) {
+                        swal("Success", "Revisi nilai berhasil dikirim", "success");
                         refres();
                         $('#ModalNilai').modal('hide');
+                    } else {
+                        swal("Gagal", (res && res.msg) ? res.msg : "Gagal mengirim revisi", "error");
                     }
                 },
                 error: function () {
-                    console.log('gagal');
+                    swal("Error", "Terjadi kesalahan saat mengirim revisi", "error");
                 }
             })
         }
@@ -156,23 +164,13 @@ function revisi(param1,param2) {
 }
 
 function autoload2() {
-    var url = "<?= site_url('dosen/dekan/validasinilai/choose_nilai_revisi') ?>";
-    $.ajax({
-        url: url,
-        beforeSend: function () {
-            var html = "<p style='text-align: center'><img src='<?= base_url("assets/siska/img/logo-ubg.gif") ?>' alt=''></p>";
-            $("#landing-nilai").html(html);
-        },
-        success: function (res) {
-            $("#landing-nilai").html(res);
-        }
-    })
+    refres();
 }
 
 $(document).ready(function () {
     autoload2();
     $("#nilai-akademik").change(function (e) {
-        var url = "<?= site_url('dosen/dekan/validasinilai/choose_nilai_revisi') ?>";
+        var url = "<?= site_url('dosen/dekan/Validasinilai/choose_nilai_revisi') ?>";
         var data = $(this).serialize();
         $.ajax({
             url: url,
@@ -190,7 +188,7 @@ $(document).ready(function () {
 })
 
 function refres() {
-    const url = "<?= site_url('dosen/dekan/validasinilai/choose_nilai_revisi') ?>";
+    const url = "<?= site_url('dosen/dekan/Validasinilai/choose_nilai_revisi') ?>";
     $.ajax({
         url: url,
         data: {

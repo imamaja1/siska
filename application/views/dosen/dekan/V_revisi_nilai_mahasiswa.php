@@ -34,7 +34,7 @@
         <?php endforeach; ?>
     </tbody>
 </table>
-<?php if ($nilai): ?>
+<?php if ($nilai && !empty($kelas)): ?>
 <?php if ($kelas->status_dosen == 'T' && $kelas->status_prodi == 'T' && $kelas->status_dekan != 'T'):?>
  <div class="row" style="margin-top: 15px">
      <div class="col-md-12 col-xs-12">

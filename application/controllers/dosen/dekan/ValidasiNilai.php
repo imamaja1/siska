@@ -35,7 +35,7 @@ class Validasinilai extends Dekan_Controller {
         $prodi = $this->Fakultas_model->getProdiFromDekan($id_dekan);
         $kode_prodi = array_column($prodi, 'kode_program_studi');
         $kode_tahun_akademik = ta_kode();
-        $kelas = $this->dekanservice->get_kelas_validasi($kode_prodi, $kode_tahun_akademik);
+        $kelas = empty($kode_prodi) ? array() : $this->dekanservice->get_kelas_validasi($kode_prodi, $kode_tahun_akademik);
 
         $data['content'] = 'dosen/dekan/V_penilaian';
         $data['judul'] = 'Validas Nilai';
@@ -49,7 +49,7 @@ class Validasinilai extends Dekan_Controller {
         $prodi = $this->Fakultas_model->getProdiFromDekan($id_dekan);
         $kode_prodi = array_column($prodi, 'kode_program_studi');
         $kode_tahun_akademik = ta_kode();
-        $kelas = $this->dekanservice->get_kelas_uts_dekan($kode_prodi, $kode_tahun_akademik);
+        $kelas = empty($kode_prodi) ? array() : $this->dekanservice->get_kelas_uts_dekan($kode_prodi, $kode_tahun_akademik);
         $data['kelas'] = $kelas;
 
         $pesan_dosen = array();
@@ -66,7 +66,7 @@ class Validasinilai extends Dekan_Controller {
         $prodi = $this->Fakultas_model->getProdiFromDekan($id_dekan);
         $kode_prodi = array_column($prodi, 'kode_program_studi');
         $kode_tahun_akademik = ta_kode();
-        $kelas = $this->dekanservice->get_kelas_uas_dekan($kode_prodi, $kode_tahun_akademik);
+        $kelas = empty($kode_prodi) ? array() : $this->dekanservice->get_kelas_uas_dekan($kode_prodi, $kode_tahun_akademik);
 
         $data['kelas'] = $kelas;
 
@@ -126,9 +126,13 @@ class Validasinilai extends Dekan_Controller {
     }
 
     public function revisi_uas($kelas_id = null) {
-        $note = htmlspecialchars($this->input->post('catatan_prodi'));
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            return;
+        }
+        $note = htmlspecialchars((string) $this->input->post('catatan_prodi'));
         if ($kelas_id === null) {
-            $kelas_id = htmlspecialchars($this->input->post('kelas_id'));
+            $kelas_id = htmlspecialchars((string) $this->input->post('kelas_id'));
         }
         if (!$this->_authorize_kelas($kelas_id)) return;
 
@@ -136,14 +140,18 @@ class Validasinilai extends Dekan_Controller {
         $this->dekanservice->insert_kelas_validasi(['kelas_id' => $kelas_id, 'isian' => 'R', 'validasi_dekan' => 'R', 'validasi_prodi' => 'R']);
 
         $query_dosen_kelas = $this->dekanservice->get_query_dosen_kelas_dekan($kelas_id);
-
         $query_prodi = $this->dekanservice->get_query_prodi_dekan($kelas_id);
-
         $query_fakultas = $this->dekanservice->get_query_fakultas_dekan($kelas_id);
 
-        $message_text = "*SIAKAD UBG* - Catatan " . $query_fakultas['nama_dosen'] . " selaku Dekan " . $query_fakultas['nama_fakultas'] . " untuk nilai akhir matakuliah " . $query_dosen_kelas['kdmk'] . " - " . $query_dosen_kelas['nama_matakuliah'] . " Kelas " . $query_dosen_kelas['nama_kelas'] . " Semester " . $query_dosen_kelas['semester'] . ", yaitu: " . $note . ", Kode Kelas *[". $query_dosen_kelas['kelas_id'] ."]*";
-        kirim_ke_telegram($query_dosen_kelas['chatid'], $message_text);
-        kirim_ke_telegram($query_prodi['chatid'], $message_text);
+        if ($query_dosen_kelas && $query_fakultas) {
+            $message_text = "*SIAKAD UBG* - Catatan " . $query_fakultas['nama_dosen'] . " selaku Dekan " . $query_fakultas['nama_fakultas'] . " untuk nilai akhir matakuliah " . $query_dosen_kelas['kdmk'] . " - " . $query_dosen_kelas['nama_matakuliah'] . " Kelas " . $query_dosen_kelas['nama_kelas'] . " Semester " . $query_dosen_kelas['semester'] . ", yaitu: " . $note . ", Kode Kelas *[". $query_dosen_kelas['kelas_id'] ."]*";
+            if (!empty($query_dosen_kelas['chatid'])) {
+                kirim_ke_telegram($query_dosen_kelas['chatid'], $message_text);
+            }
+            if ($query_prodi && !empty($query_prodi['chatid'])) {
+                kirim_ke_telegram($query_prodi['chatid'], $message_text);
+            }
+        }
 
         $massage1 = array('kelas_id' => $kelas_id,
                             'pesan_dekan' => $note,
@@ -157,9 +165,13 @@ class Validasinilai extends Dekan_Controller {
     }
 
     public function revisi_uts($kelas_id = null) {
-        $note = htmlspecialchars($this->input->post('catatan_prodi'));
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            return;
+        }
+        $note = htmlspecialchars((string) $this->input->post('catatan_prodi'));
         if ($kelas_id === null) {
-            $kelas_id = htmlspecialchars($this->input->post('kelas_id'));
+            $kelas_id = htmlspecialchars((string) $this->input->post('kelas_id'));
         }
         if (!$this->_authorize_kelas($kelas_id)) return;
 
@@ -167,14 +179,18 @@ class Validasinilai extends Dekan_Controller {
         $this->dekanservice->insert_kelas_validasi(['kelas_id' => $kelas_id, 'isian_uts' => 'R', 'validasi_dekan_uts' => 'R', 'validasi_prodi_uts' => 'R']);
 
         $query_dosen_kelas = $this->dekanservice->get_query_dosen_kelas_dekan($kelas_id);
-
         $query_prodi = $this->dekanservice->get_query_prodi_dekan($kelas_id);
-
         $query_fakultas = $this->dekanservice->get_query_fakultas_dekan($kelas_id);
 
-        $message_text = "*SIAKAD UBG* - Catatan " . $query_fakultas['nama_dosen'] . " selaku Dekan " . $query_fakultas['nama_fakultas'] . " untuk nilai akhir matakuliah " . $query_dosen_kelas['kdmk'] . " - " . $query_dosen_kelas['nama_matakuliah'] . " Kelas " . $query_dosen_kelas['nama_kelas'] . " Semester " . $query_dosen_kelas['semester'] . ", yaitu: " . $note . ", Kode Kelas *[". $query_dosen_kelas['kelas_id'] ."]*";
-        kirim_ke_telegram($query_dosen_kelas['chatid'], $message_text);
-        kirim_ke_telegram($query_prodi['chatid'], $message_text);
+        if ($query_dosen_kelas && $query_fakultas) {
+            $message_text = "*SIAKAD UBG* - Catatan " . $query_fakultas['nama_dosen'] . " selaku Dekan " . $query_fakultas['nama_fakultas'] . " untuk nilai akhir matakuliah " . $query_dosen_kelas['kdmk'] . " - " . $query_dosen_kelas['nama_matakuliah'] . " Kelas " . $query_dosen_kelas['nama_kelas'] . " Semester " . $query_dosen_kelas['semester'] . ", yaitu: " . $note . ", Kode Kelas *[". $query_dosen_kelas['kelas_id'] ."]*";
+            if (!empty($query_dosen_kelas['chatid'])) {
+                kirim_ke_telegram($query_dosen_kelas['chatid'], $message_text);
+            }
+            if ($query_prodi && !empty($query_prodi['chatid'])) {
+                kirim_ke_telegram($query_prodi['chatid'], $message_text);
+            }
+        }
 
         $massage1 = array('kelas_id' => $kelas_id,
                             'pesan_dekan' => $note,
@@ -214,11 +230,15 @@ class Validasinilai extends Dekan_Controller {
         }
 
         $query_dosen_kelas = $this->dekanservice->get_query_dosen_kelas_dekan($kelas_id);
-
         $query_fakultas = $this->dekanservice->get_query_fakultas_dekan($kelas_id);
 
-        $message_text = "*SIAKAD UBG* - Nilai akhir matakuliah " . $query_dosen_kelas['kdmk'] . " - " . $query_dosen_kelas['nama_matakuliah'] . " Kelas " . $query_dosen_kelas['nama_kelas'] . " Semester " . $query_dosen_kelas['semester'] . ", sudah disetujui oleh " . $query_fakultas['nama_dosen'] . " selaku Dekan " . $query_fakultas['nama_fakultas'] . ", nilai per matakuliah dapat dicetak pada menu penilaian untuk keperluan BKD/Lainnya, Kode Kelas *[". $query_dosen_kelas['kelas_id'] ."]*";
-        kirim_ke_telegram($query_dosen_kelas['chatid'], $message_text);
+        $message_text = '';
+        if ($query_dosen_kelas && $query_fakultas) {
+            $message_text = "*SIAKAD UBG* - Nilai akhir matakuliah " . $query_dosen_kelas['kdmk'] . " - " . $query_dosen_kelas['nama_matakuliah'] . " Kelas " . $query_dosen_kelas['nama_kelas'] . " Semester " . $query_dosen_kelas['semester'] . ", sudah disetujui oleh " . $query_fakultas['nama_dosen'] . " selaku Dekan " . $query_fakultas['nama_fakultas'] . ", nilai per matakuliah dapat dicetak pada menu penilaian untuk keperluan BKD/Lainnya, Kode Kelas *[". $query_dosen_kelas['kelas_id'] ."]*";
+            if (!empty($query_dosen_kelas['chatid'])) {
+                kirim_ke_telegram($query_dosen_kelas['chatid'], $message_text);
+            }
+        }
 
         $massage1 = array('kelas_id' => $kelas_id,
                             'pesan_dekan' => $message_text,
@@ -257,11 +277,15 @@ class Validasinilai extends Dekan_Controller {
         $this->dekanservice->insert_kelas_validasi(['kelas_id' => $kelas_id, 'isian' => 'T', 'validasi_prodi' => 'T', 'validasi_dekan' => 'T']);
 
         $query_dosen_kelas = $this->dekanservice->get_query_dosen_kelas_dekan($kelas_id);
-
         $query_fakultas = $this->dekanservice->get_query_fakultas_dekan($kelas_id);
 
-        $message_text = "*SIAKAD UBG* - Nilai akhir matakuliah " . $query_dosen_kelas['kdmk'] . " - " . $query_dosen_kelas['nama_matakuliah'] . " Kelas " . $query_dosen_kelas['nama_kelas'] . " Semester " . $query_dosen_kelas['semester'] . ", sudah disetujui oleh " . $query_fakultas['nama_dosen'] . " selaku Dekan " . $query_fakultas['nama_fakultas'] . ", nilai per matakuliah dapat dicetak pada menu penilaian untuk keperluan BKD/Lainnya, Kode Kelas *[". $query_dosen_kelas['kelas_id'] ."]*";
-        kirim_ke_telegram($query_dosen_kelas['chatid'], $message_text);
+        $message_text = '';
+        if ($query_dosen_kelas && $query_fakultas) {
+            $message_text = "*SIAKAD UBG* - Nilai akhir matakuliah " . $query_dosen_kelas['kdmk'] . " - " . $query_dosen_kelas['nama_matakuliah'] . " Kelas " . $query_dosen_kelas['nama_kelas'] . " Semester " . $query_dosen_kelas['semester'] . ", sudah disetujui oleh " . $query_fakultas['nama_dosen'] . " selaku Dekan " . $query_fakultas['nama_fakultas'] . ", nilai per matakuliah dapat dicetak pada menu penilaian untuk keperluan BKD/Lainnya, Kode Kelas *[". $query_dosen_kelas['kelas_id'] ."]*";
+            if (!empty($query_dosen_kelas['chatid'])) {
+                kirim_ke_telegram($query_dosen_kelas['chatid'], $message_text);
+            }
+        }
 
         $massage1 = array('kelas_id' => $kelas_id,
                             'pesan_dekan' => $message_text,
@@ -280,7 +304,7 @@ class Validasinilai extends Dekan_Controller {
         $kode_prodi = array_column($dekan, 'kode_program_studi');
         $kode_tahun_akademik = ta_kode();
 
-        $kelas = $this->dekanservice->get_kelas_validasi($kode_prodi, $kode_tahun_akademik);
+        $kelas = empty($kode_prodi) ? array() : $this->dekanservice->get_kelas_validasi($kode_prodi, $kode_tahun_akademik);
 
         $data['content'] = 'dosen/dekan/V_penilaian_uas';
         $data['judul'] = 'Validas Nilai UAS';
@@ -298,7 +322,7 @@ class Validasinilai extends Dekan_Controller {
         $kode_prodi = array_column($dekan, 'kode_program_studi');
         $kode_tahun_akademik = ta_kode();
 
-        $kelas = $this->dekanservice->get_kelas_validasi_simple($kode_prodi, $kode_tahun_akademik);
+        $kelas = empty($kode_prodi) ? array() : $this->dekanservice->get_kelas_validasi_simple($kode_prodi, $kode_tahun_akademik);
 
         $data['content'] = 'dosen/dekan/V_penilaian_uts';
         $data['judul'] = 'Validas Nilai UTS';
@@ -320,7 +344,7 @@ class Validasinilai extends Dekan_Controller {
 
         $kode_prodi = array_column($dekan, 'kode_program_studi');
 
-        $kelas = $this->dekanservice->get_kelas_revisi_dekan($kode_prodi, $kode_tahun_akademik);
+        $kelas = empty($kode_prodi) ? array() : $this->dekanservice->get_kelas_revisi_dekan($kode_prodi, $kode_tahun_akademik);
 
         foreach ($kelas as $key => $value) {
             $num = $this->dekanservice->get_dummy_update_kelas_status($value->kelas_id, '1');
@@ -354,7 +378,7 @@ class Validasinilai extends Dekan_Controller {
 
         $kode_prodi = array_column($dekan, 'kode_program_studi');
 
-        $kelas = $this->dekanservice->get_kelas_revisi_dekan_choose($kode_prodi, $kode_tahun_akademik);
+        $kelas = empty($kode_prodi) ? array() : $this->dekanservice->get_kelas_revisi_dekan_choose($kode_prodi, $kode_tahun_akademik);
         $new_kelas = [];
 
         foreach ($kelas as $key => $value) {
@@ -368,7 +392,7 @@ class Validasinilai extends Dekan_Controller {
             if(count($nama_dosen) > 0){
                 $new_kelas[$key] = $kelas[$key];
                 $new_kelas[$key]->data_kelas = $tmp;
-                $new_kelas[$key]->order = $tmp ? ($tmp->status ?: '5') : '5';
+                $new_kelas[$key]->order = ($tmp && !empty($tmp->status)) ? (int) $tmp->status : 5;
                 $new_kelas[$key]->dosen_pengampu = $nama_dosen;
             }
         }
@@ -380,9 +404,11 @@ class Validasinilai extends Dekan_Controller {
 
     function customSort($array) {
         usort($array, function($a, $b) {
-            $order = [2, 3, 1, 4, 5];
-            $indexA = array_search($a->order, $order);
-            $indexB = array_search($b->order, $order);
+            $order = array(2, 3, 1, 4, 5);
+            $indexA = array_search((int) $a->order, $order, true);
+            $indexB = array_search((int) $b->order, $order, true);
+            $indexA = ($indexA === false) ? 99 : $indexA;
+            $indexB = ($indexB === false) ? 99 : $indexB;
             return $indexA - $indexB;
         });
         return $array;
@@ -431,6 +457,11 @@ class Validasinilai extends Dekan_Controller {
         $this->load->view('dosen/dekan/V_revisi_nilai_mahasiswa', $data);
     }
     public function revisi_nilai_selesai(){
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            echo json_encode(array('status' => false, 'msg' => 'Method not allowed'));
+            return;
+        }
         $kelas = $this->input->POST('kelas');
         $level = $this->input->POST('level');
         if (!$this->_authorize_kelas($kelas, true)) return;
@@ -448,10 +479,19 @@ class Validasinilai extends Dekan_Controller {
         echo json_encode(array('status'=> true));
     }
     public function revisi_nilai_revisi(){
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            echo json_encode(array('status' => false, 'msg' => 'Method not allowed'));
+            return;
+        }
         $kelas = $this->input->POST('kelas');
         $level = $this->input->POST('level');
         $pesan = $this->input->POST('pesan');
         if (!$this->_authorize_kelas($kelas, true)) return;
+        if (trim((string) $pesan) === '') {
+            echo json_encode(array('status' => false, 'msg' => 'Pesan revisi tidak boleh kosong'));
+            return;
+        }
 
         $this->dekanservice->update_dummy_update_kelas(array('id_kelas' => $kelas, 'level' => $level), array('status_prodi' => 'R','status_dosen' => 'R','status_dekan' => 'R','status' => '4'));
 
@@ -468,6 +508,10 @@ class Validasinilai extends Dekan_Controller {
     }
 
     public function revisi_nilai_all_mahasiswa(){
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            return;
+        }
         $kelas = $this->input->POST('kelas');
         if (!$this->_authorize_kelas($kelas)) return;
         $ta = tahun_akademik();

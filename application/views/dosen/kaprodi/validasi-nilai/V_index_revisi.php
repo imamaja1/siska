@@ -177,7 +177,7 @@ function autoload2() {
 $(document).ready(function () {
     autoload2();
     $("#nilai-akademik").change(function (e) {
-        var url = "<?= site_url('dosen/kaprodi/validasinilai/choose_nilai_revisi') ?>";
+        var url = "<?= site_url('dosen/kaprodi/Validasinilai/choose_nilai_revisi') ?>";
         var data = $(this).serialize();
         $.ajax({
             url: url,
@@ -195,7 +195,7 @@ $(document).ready(function () {
 })
 
 function refres() {
-    const url = "<?= site_url('dosen/kaprodi/validasinilai/choose_nilai_revisi') ?>";
+    const url = "<?= site_url('dosen/kaprodi/Validasinilai/choose_nilai_revisi') ?>";
     $.ajax({
         url: url,
         data: {

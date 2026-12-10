@@ -191,6 +191,7 @@ class Kelas_model extends CI_Model
                 ->like('krs.nim', (string) $keyword, 'after')
                 ->or_like('nama_mahasiswa', (string) $keyword)
             ->group_end()
+            ->group_by('krs.nim')
             ->order_by('krs.nim asc')
             ->limit(6)
             ->get()->result();
@@ -210,6 +211,35 @@ class Kelas_model extends CI_Model
             ->join('krs', 'krs.kode_krs=kd.kode_krs')
             ->join('mahasiswa as mah', 'mah.nim=krs.nim')
             ->where('kd.kode_krs_detail', $kode_krs_detail)
+            ->get()->row_object();
+    }
+
+    /**
+     * Cek apakah mahasiswa (berdasarkan kode_krs_detail) sudah terdaftar di kelas mana pun
+     * pada matakuliah dan tahun akademik yang sama, untuk mencegah duplikasi akibat KRS ganda.
+     */
+    function cek_exis_nim_by_krs_detail($kode_krs_detail)
+    {
+        $target = $this->db->select('krs.nim, kd.id_matakuliah, krs.kode_tahun_akademik')
+            ->from('krs_detail as kd')
+            ->join('krs', 'krs.kode_krs = kd.kode_krs')
+            ->where('kd.kode_krs_detail', $kode_krs_detail)
+            ->get()->row_object();
+
+        if (!$target) {
+            return $this->cek_exis($kode_krs_detail);
+        }
+
+        return $this->db->select('km.kelas_mahasiswa_id, km.kelas_id, nk.nama_kelas, mah.nim, mah.nama_mahasiswa, kd.status')
+            ->from('kelas_mahasiswa as km')
+            ->join('kelas', 'kelas.kelas_id=km.kelas_id')
+            ->join('nama_kelas as nk', 'kelas.nama_kelas_id=nk.nama_kelas_id')
+            ->join('krs_detail as kd', 'kd.kode_krs_detail=km.kode_krs_detail')
+            ->join('krs', 'krs.kode_krs=kd.kode_krs')
+            ->join('mahasiswa as mah', 'mah.nim=krs.nim')
+            ->where('krs.nim', $target->nim)
+            ->where('kelas.id_matakuliah', $target->id_matakuliah)
+            ->where('kelas.kode_tahun_akademik', $target->kode_tahun_akademik)
             ->get()->row_object();
     }
 

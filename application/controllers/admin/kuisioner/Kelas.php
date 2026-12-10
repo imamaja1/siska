@@ -200,7 +200,7 @@ class Kelas extends Admin_Controller {
             ));
             return;
         }
-        $cek_exis = $this->kelas_model->cek_exis($kode_krs_detail);
+        $cek_exis = $this->kelas_model->cek_exis_nim_by_krs_detail($kode_krs_detail);
         if (!empty($cek_exis)) {
             $res['status'] = 0;
             $res['message'] = "Data atas nama <strong>" . e($cek_exis->nama_mahasiswa) . "</strong> sudah ada di <strong>kelas " . e($cek_exis->nama_kelas) . "</strong>";
@@ -451,12 +451,17 @@ class Kelas extends Admin_Controller {
         }
         $added = 0;
         $skipped_kpat = 0;
+        $skipped_duplicate = 0;
         foreach ($kode_krs_detail as $value) {
             if ($value === '') {
                 continue;
             }
             if ($this->kuisionerservice->isKrsKpat($value)) {
                 $skipped_kpat++;
+                continue;
+            }
+            if ($this->kuisionerservice->isMahasiswaInMatakuliahKelas($value)) {
+                $skipped_duplicate++;
                 continue;
             }
             $data_insert = array(
@@ -466,8 +471,12 @@ class Kelas extends Admin_Controller {
             $this->kuisionerservice->insertKelasMahasiswa($data_insert);
             $added++;
         }
-        if ($added === 0 && $skipped_kpat > 0) {
+        if ($added === 0 && $skipped_kpat > 0 && $skipped_duplicate === 0) {
             echo json_encode(array('status' => 0, 'message' => 'Mahasiswa KRS KPAT tidak dapat dimasukkan ke kelas reguler'));
+            return;
+        }
+        if ($added === 0 && $skipped_duplicate > 0) {
+            echo json_encode(array('status' => 0, 'message' => 'Mahasiswa sudah terdaftar di kelas untuk matakuliah ini'));
             return;
         }
         $res = array('status' => 1, 'message' => 'Data berhasil ditambahkan');
@@ -498,6 +507,40 @@ class Kelas extends Admin_Controller {
             echo json_encode($res);
         } else {
             echo json_encode(array('status' => 0, 'message' => 'Gagal mengeluarkan mahasiswa dari kelas'));
+        }
+    }
+
+    public function duplicate_kelas($id_matakuliah, $kode_tahun_akademik) {
+        $matakuliah = get_matakuliah($id_matakuliah);
+        $data['id_matakuliah'] = $id_matakuliah;
+        $data['kode_tahun_akademik'] = $kode_tahun_akademik;
+        $data['kode_matakuliah'] = $matakuliah ? $matakuliah->kode_matakuliah : '';
+        $data['nama_matakuliah'] = $matakuliah ? $matakuliah->nama_matakuliah : '';
+        $data['duplicates'] = $this->kuisionerservice->getDuplicateKelasMahasiswa($id_matakuliah, $kode_tahun_akademik);
+        $this->load->view('admin/kelas/partial/V_duplicate_kelas', $data);
+    }
+
+    public function hapus_duplicate_kelas($kelas_mahasiswa_id) {
+        if (strtoupper($this->input->method()) !== 'POST') {
+            $this->output->set_status_header(405);
+            echo json_encode(array('status' => 0, 'message' => 'Method not allowed'));
+            return;
+        }
+        $result = $this->kuisionerservice->deleteDuplicateKelasMahasiswa($kelas_mahasiswa_id);
+        if (!empty($result['status'])) {
+            $res = array(
+                'status' => 1,
+                'nim' => $result['nim'],
+                'remaining' => $result['remaining'],
+                'message' => $result['message']
+            );
+            $this->_attach_summary($res);
+            echo json_encode($res);
+        } else {
+            echo json_encode(array(
+                'status' => 0,
+                'message' => !empty($result['message']) ? $result['message'] : 'Gagal mengeluarkan mahasiswa dari kelas'
+            ));
         }
     }
 

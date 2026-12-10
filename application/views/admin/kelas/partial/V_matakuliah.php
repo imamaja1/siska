@@ -72,6 +72,13 @@
                                                 class="btn btn-xs <?= !empty($row->has_unassigned) ? 'btn-danger' : 'btn-default' ?>"
                                                 title="<?= !empty($row->has_unassigned) ? 'Ada mahasiswa KRS belum masuk kelas' : 'Lihat Kelas' ?>"><i class="fa fa-eye"></i> View
                                         </button>
+                                        <?php if (!empty($row->has_duplicate)): ?>
+                                            <button id="btn-duplicate-kelas-<?= e($row->id_matakuliah) ?>" onclick="duplicate_kelas('<?= $row->id_matakuliah ?>')"
+                                                    data-duplicate-count="<?= (int) ($row->duplicate_count ?? 0) ?>"
+                                                    class="btn btn-xs btn-warning"
+                                                    title="Ada mahasiswa duplikat di kelas"><i class="fa fa-copy"></i> Duplicate
+                                            </button>
+                                        <?php endif; ?>
                                         <?php if (!empty($row->has_error)): ?>
                                             <button id="btn-error-kelas-<?= e($row->id_matakuliah) ?>" onclick="error_kelas('<?= $row->id_matakuliah ?>')"
                                                     data-error-count="<?= (int) ($row->error_count ?? 0) ?>"
@@ -115,6 +122,7 @@
                                                 var $rows = matakuliahTable ? $(matakuliahTable.rows().nodes()) : $('#landing-matakuliah table tbody tr');
                                                 var unMap = res.unassigned_map || {};
                                                 var errMap = res.error_map || {};
+                                                var dupMap = res.duplicate_map || {};
 
                                                 $rows.find('[id^="btn-view-kelas-"]').each(function () {
                                                     var $btn = $(this);
@@ -134,6 +142,17 @@
                                                     var cnt = parseInt(errMap[mkId] || 0, 10);
                                                     if (cnt > 0) {
                                                         $btn.attr('data-error-count', cnt);
+                                                    } else {
+                                                        $btn.remove();
+                                                    }
+                                                });
+
+                                                $rows.find('[id^="btn-duplicate-kelas-"]').each(function () {
+                                                    var $btn = $(this);
+                                                    var mkId = String($btn.attr('id')).replace('btn-duplicate-kelas-', '');
+                                                    var cnt = parseInt(dupMap[mkId] || 0, 10);
+                                                    if (cnt > 0) {
+                                                        $btn.attr('data-duplicate-count', cnt);
                                                     } else {
                                                         $btn.remove();
                                                     }
@@ -188,6 +207,22 @@
 
                                             function error_kelas(id_matakuliah) {
                                                 var url = "<?= site_url('admin/kuisioner/kelas/error_kelas') ?>/" + id_matakuliah + "/" + kode_tahun_akademik_mega;
+                                                $.ajax({
+                                                    url: url,
+                                                    type: 'get',
+                                                    cache: false,
+                                                    beforeSend: function () {
+                                                        $('#landing-modal-error-kelas').html(loader);
+                                                    },
+                                                    success: function (data) {
+                                                        $('#landing-modal-error-kelas').html(data);
+                                                        $('#modal-error-kelas').modal('show');
+                                                    }
+                                                });
+                                            }
+
+                                            function duplicate_kelas(id_matakuliah) {
+                                                var url = "<?= site_url('admin/kuisioner/kelas/duplicate_kelas') ?>/" + id_matakuliah + "/" + kode_tahun_akademik_mega;
                                                 $.ajax({
                                                     url: url,
                                                     type: 'get',

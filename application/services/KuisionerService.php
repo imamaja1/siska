@@ -64,10 +64,13 @@ class KuisionerService extends MY_Service {
         foreach ($rows as $r) {
             $err_jml = isset($summary['error_map'][(string) $r->id_matakuliah]) ? $summary['error_map'][(string) $r->id_matakuliah] : 0;
             $un_jml = isset($summary['unassigned_map'][(string) $r->id_matakuliah]) ? $summary['unassigned_map'][(string) $r->id_matakuliah] : 0;
+            $dup_jml = isset($summary['duplicate_map'][(string) $r->id_matakuliah]) ? $summary['duplicate_map'][(string) $r->id_matakuliah] : 0;
             $r->error_count = $err_jml;
             $r->unassigned_count = $un_jml;
+            $r->duplicate_count = $dup_jml;
             $r->has_error = ($err_jml > 0);
             $r->has_unassigned = ($un_jml > 0);
+            $r->has_duplicate = ($dup_jml > 0);
         }
 
         return $rows;
@@ -100,6 +103,7 @@ class KuisionerService extends MY_Service {
         $mk_ids = array_values(array_unique($mk_ids));
         $error_map = array();
         $unassigned_map = array();
+        $duplicate_map = array();
         $error_mhs = 0;
         $error_mk = 0;
         $unassigned_mhs = 0;
@@ -133,7 +137,7 @@ class KuisionerService extends MY_Service {
                 }
             }
 
-            $un_sql = "SELECT kd.id_matakuliah, COUNT(DISTINCT kd.kode_krs_detail) AS jml
+            $un_sql = "SELECT kd.id_matakuliah, COUNT(DISTINCT krs.nim) AS jml
                 FROM krs
                 JOIN krs_detail kd ON kd.kode_krs = krs.kode_krs
                 JOIN status_perkuliahan sp ON sp.nim = krs.nim AND sp.kode_tahun_akademik = krs.kode_tahun_akademik
@@ -143,6 +147,16 @@ class KuisionerService extends MY_Service {
                   AND krs.semester NOT IN ('K')
                   AND km.kelas_mahasiswa_id IS NULL
                   AND kd.id_matakuliah IN ({$mk_in})
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM kelas k_ex
+                      JOIN kelas_mahasiswa km_ex ON km_ex.kelas_id = k_ex.kelas_id
+                      JOIN krs_detail kd_ex ON kd_ex.kode_krs_detail = km_ex.kode_krs_detail
+                      JOIN krs krs_ex ON krs_ex.kode_krs = kd_ex.kode_krs
+                      WHERE k_ex.kode_tahun_akademik = krs.kode_tahun_akademik
+                        AND k_ex.id_matakuliah = kd.id_matakuliah
+                        AND krs_ex.nim = krs.nim
+                  )
                 GROUP BY kd.id_matakuliah";
             $un_rows = $this->db->query($un_sql, array($tahun_akademik))->result();
             foreach ($un_rows as $ur) {
@@ -151,6 +165,27 @@ class KuisionerService extends MY_Service {
                     $unassigned_map[(string) $ur->id_matakuliah] = $jml;
                     $unassigned_mk++;
                     $unassigned_mhs += $jml;
+                }
+            }
+
+            $dup_sql = "SELECT t.id_matakuliah, COUNT(*) AS jml
+                FROM (
+                    SELECT k_dup.id_matakuliah, krs_dup.nim
+                    FROM kelas k_dup
+                    JOIN kelas_mahasiswa km_dup ON km_dup.kelas_id = k_dup.kelas_id
+                    JOIN krs_detail kd_dup ON kd_dup.kode_krs_detail = km_dup.kode_krs_detail
+                    JOIN krs krs_dup ON krs_dup.kode_krs = kd_dup.kode_krs
+                    WHERE k_dup.kode_tahun_akademik = ?
+                      AND k_dup.id_matakuliah IN ({$mk_in})
+                    GROUP BY k_dup.id_matakuliah, krs_dup.nim
+                    HAVING COUNT(*) > 1
+                ) t
+                GROUP BY t.id_matakuliah";
+            $dup_rows = $this->db->query($dup_sql, array($tahun_akademik))->result();
+            foreach ($dup_rows as $dr) {
+                $jml = (int) $dr->jml;
+                if ($jml > 0) {
+                    $duplicate_map[(string) $dr->id_matakuliah] = $jml;
                 }
             }
         }
@@ -162,6 +197,7 @@ class KuisionerService extends MY_Service {
             'unassigned_mk' => $unassigned_mk,
             'error_map' => $error_map,
             'unassigned_map' => $unassigned_map,
+            'duplicate_map' => $duplicate_map,
         );
     }
 
@@ -179,21 +215,63 @@ class KuisionerService extends MY_Service {
     }
 
     public function getMahasiswaWithoutKelas($kode_tahun_akademik, $matakuliah_id, $kode_krs_detail) {
-        $this->db->select('mah.nim, mah.nama_mahasiswa, kd.kode_krs_detail')
+        $ta_esc = $this->db->escape($kode_tahun_akademik);
+        $mk_esc = $this->db->escape($matakuliah_id);
+
+        $this->db->select('mah.nim, mah.nama_mahasiswa, MIN(kd.kode_krs_detail) AS kode_krs_detail', false)
             ->from('krs')
             ->join('krs_detail as kd', 'krs.kode_krs=kd.kode_krs')
             ->join('mahasiswa as mah', 'krs.nim=mah.nim')
-            ->join('status_perkuliahan as sp', "sp.nim=krs.nim and sp.kode_tahun_akademik=".$this->db->escape($kode_tahun_akademik))
+            ->join('status_perkuliahan as sp', "sp.nim=krs.nim and sp.kode_tahun_akademik=" . $ta_esc)
             ->where('krs.kode_tahun_akademik', $kode_tahun_akademik)
             ->where('kd.id_matakuliah', $matakuliah_id)
             ->where_not_in('kd.status', array('K'))
-            ->where_not_in('krs.semester', array('K'));
+            ->where_not_in('krs.semester', array('K'))
+            ->where("NOT EXISTS (
+                SELECT 1
+                FROM kelas k_ex
+                JOIN kelas_mahasiswa km_ex ON km_ex.kelas_id = k_ex.kelas_id
+                JOIN krs_detail kd_ex ON kd_ex.kode_krs_detail = km_ex.kode_krs_detail
+                JOIN krs krs_ex ON krs_ex.kode_krs = kd_ex.kode_krs
+                WHERE k_ex.kode_tahun_akademik = {$ta_esc}
+                  AND k_ex.id_matakuliah = {$mk_esc}
+                  AND krs_ex.nim = krs.nim
+            )", null, false);
 
         if (!empty($kode_krs_detail)) {
             $this->db->where_not_in('kd.kode_krs_detail', $kode_krs_detail);
         }
 
-        return $this->db->get()->result();
+        return $this->db->group_by('mah.nim')->get()->result();
+    }
+
+    /**
+     * Cek apakah mahasiswa dari kode_krs_detail sudah terdaftar di kelas mana pun
+     * pada matakuliah dan tahun akademik yang sama.
+     */
+    public function isMahasiswaInMatakuliahKelas($kode_krs_detail) {
+        $target = $this->db->select('krs.nim, kd.id_matakuliah, krs.kode_tahun_akademik')
+            ->from('krs_detail as kd')
+            ->join('krs', 'krs.kode_krs = kd.kode_krs')
+            ->where('kd.kode_krs_detail', $kode_krs_detail)
+            ->get()->row();
+
+        if (!$target) {
+            return false;
+        }
+
+        $exists = $this->db->select('km.kelas_mahasiswa_id')
+            ->from('kelas_mahasiswa as km')
+            ->join('kelas', 'kelas.kelas_id = km.kelas_id')
+            ->join('krs_detail as kd', 'kd.kode_krs_detail = km.kode_krs_detail')
+            ->join('krs', 'krs.kode_krs = kd.kode_krs')
+            ->where('krs.nim', $target->nim)
+            ->where('kelas.id_matakuliah', $target->id_matakuliah)
+            ->where('kelas.kode_tahun_akademik', $target->kode_tahun_akademik)
+            ->limit(1)
+            ->get()->row();
+
+        return !empty($exists);
     }
 
     public function isKrsKpat($kode_krs_detail) {
@@ -258,6 +336,91 @@ class KuisionerService extends MY_Service {
     public function deleteErrorKelasMahasiswa($kelas_mahasiswa_id) {
         $this->db->where('kelas_mahasiswa_id', $kelas_mahasiswa_id)->delete('kuisioner');
         return $this->db->where('kelas_mahasiswa_id', $kelas_mahasiswa_id)->delete('kelas_mahasiswa');
+    }
+
+    public function getDuplicateKelasMahasiswa($id_matakuliah, $kode_tahun_akademik) {
+        $sql = "SELECT
+                km.kelas_mahasiswa_id,
+                km.kode_krs_detail,
+                k.kelas_id,
+                nk.nama_kelas,
+                krs.kode_krs,
+                krs.nim,
+                mah.nama_mahasiswa,
+                kd.status AS kd_status,
+                COUNT(kuis.kelas_mahasiswa_id) AS jml_kuisioner,
+                COUNT(khd.kode_krs_detail) AS jml_nilai
+            FROM kelas k
+            JOIN nama_kelas nk ON nk.nama_kelas_id = k.nama_kelas_id
+            JOIN kelas_mahasiswa km ON km.kelas_id = k.kelas_id
+            JOIN krs_detail kd ON kd.kode_krs_detail = km.kode_krs_detail
+            JOIN krs ON krs.kode_krs = kd.kode_krs
+            LEFT JOIN mahasiswa mah ON mah.nim = krs.nim
+            LEFT JOIN kuisioner kuis ON kuis.kelas_mahasiswa_id = km.kelas_mahasiswa_id
+            LEFT JOIN khs_detail khd ON khd.kode_krs_detail = km.kode_krs_detail
+            WHERE k.id_matakuliah = ?
+              AND k.kode_tahun_akademik = ?
+              AND krs.nim IN (
+                  SELECT krs_sub.nim
+                  FROM kelas k_sub
+                  JOIN kelas_mahasiswa km_sub ON km_sub.kelas_id = k_sub.kelas_id
+                  JOIN krs_detail kd_sub ON kd_sub.kode_krs_detail = km_sub.kode_krs_detail
+                  JOIN krs krs_sub ON krs_sub.kode_krs = kd_sub.kode_krs
+                  WHERE k_sub.id_matakuliah = ?
+                    AND k_sub.kode_tahun_akademik = ?
+                  GROUP BY krs_sub.nim
+                  HAVING COUNT(*) > 1
+              )
+            GROUP BY km.kelas_mahasiswa_id
+            ORDER BY krs.nim ASC, nk.nama_kelas ASC, km.kelas_mahasiswa_id ASC";
+
+        return $this->db->query($sql, array($id_matakuliah, $kode_tahun_akademik, $id_matakuliah, $kode_tahun_akademik))->result();
+    }
+
+    public function deleteDuplicateKelasMahasiswa($kelas_mahasiswa_id) {
+        $row = $this->db->select('krs.nim, k.id_matakuliah, k.kode_tahun_akademik')
+            ->from('kelas_mahasiswa as km')
+            ->join('kelas as k', 'k.kelas_id = km.kelas_id')
+            ->join('krs_detail as kd', 'kd.kode_krs_detail = km.kode_krs_detail')
+            ->join('krs', 'krs.kode_krs = kd.kode_krs')
+            ->where('km.kelas_mahasiswa_id', $kelas_mahasiswa_id)
+            ->get()->row();
+
+        if (!$row) {
+            return array('status' => false, 'message' => 'Data kelas mahasiswa tidak ditemukan');
+        }
+
+        $count_row = $this->db->select('COUNT(*) AS jml')
+            ->from('kelas_mahasiswa as km')
+            ->join('kelas as k', 'k.kelas_id = km.kelas_id')
+            ->join('krs_detail as kd', 'kd.kode_krs_detail = km.kode_krs_detail')
+            ->join('krs', 'krs.kode_krs = kd.kode_krs')
+            ->where('krs.nim', $row->nim)
+            ->where('k.id_matakuliah', $row->id_matakuliah)
+            ->where('k.kode_tahun_akademik', $row->kode_tahun_akademik)
+            ->get()->row();
+
+        $total = $count_row ? (int) $count_row->jml : 0;
+        if ($total <= 1) {
+            return array(
+                'status' => false,
+                'message' => 'Tidak dapat dihapus: minimal harus tersisa 1 entri mahasiswa di kelas untuk matakuliah ini'
+            );
+        }
+
+        $this->db->where('kelas_mahasiswa_id', $kelas_mahasiswa_id)->delete('kuisioner');
+        $deleted = $this->db->where('kelas_mahasiswa_id', $kelas_mahasiswa_id)->delete('kelas_mahasiswa');
+
+        if (!$deleted) {
+            return array('status' => false, 'message' => 'Gagal mengeluarkan mahasiswa dari kelas');
+        }
+
+        return array(
+            'status' => true,
+            'nim' => $row->nim,
+            'remaining' => $total - 1,
+            'message' => 'Data duplikat berhasil dikeluarkan dari kelas'
+        );
     }
 
     public function insertKelasMahasiswa($data) {

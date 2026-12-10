@@ -210,6 +210,15 @@
                     selec2init();
                 }
             });
+            $(document).on('show.bs.modal', '.modal', function () {
+                $(this).removeAttr('aria-hidden');
+            }).on('hide.bs.modal', '.modal', function () {
+                if (document.activeElement && (this === document.activeElement || this.contains(document.activeElement))) {
+                    document.activeElement.blur();
+                }
+            }).on('hidden.bs.modal', '.modal', function () {
+                $(this).attr('aria-hidden', 'true');
+            });
         </script>
 
     <?php $this->load->view('csrf_js'); ?>
